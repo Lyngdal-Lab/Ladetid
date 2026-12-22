@@ -543,11 +543,12 @@ def main():
     if log and "DK1" not in log:
         log = {"DK1": log}
     tuning = os.environ.get("TUNE") == "true"
-    if state.get("notified") == str(today) and not test and not tuning:
+    morning = os.environ.get("MORNING") == "true"   # opdaterer kun appen: ingen besked og ingen måling
+    if state.get("notified") == str(today) and not (test or tuning or morning):
         print("Allerede sendt i dag"); return
     prices = fetch_prices()
     last_day = prices[AREAS[0]].dropna().index[-1].tz_convert(TZ).date()
-    if last_day <= today and local.hour < 15 and not test and not tuning:
+    if last_day <= today and local.hour < 15 and not (test or tuning or morning):
         print("Morgendagens priser er ikke klar, prøver igen ved næste kørsel"); return
     wx = fetch_weather(now)
     days = pd.date_range(HISTORY_START, last_day)
@@ -576,7 +577,7 @@ def main():
         dump("model.json", {a: model[a] for a in AREAS})
         print("Læring gemt"); return
     at = pd.Timestamp(today).tz_localize(TZ).replace(hour=NOTIFY_HOUR)
-    for r in RECIPIENTS:
+    for r in [] if morning else RECIPIENTS:
         rows = [{"t": x["t"], "known": x["known"], **{n: add_costs(x[k], x["t"], fees, grids[r["grid"]])
                  for n, k in (("p", "spot"), ("lo", "lo"), ("hi", "hi"))}}
                 for x in out[r["area"]]["rows"] if x["t"] >= max(at, now.ceil("h"))]
@@ -590,7 +591,9 @@ def main():
         a["rows"] = [[int(x["t"].timestamp()), round(float(x["spot"]), 4), round(float(x["lo"]), 4),
                       round(float(x["hi"]), 4), int(x["known"])] for x in a["rows"]]
     model = {a: model[a] for a in AREAS}
-    dump("state.json", state); dump("log.json", log); dump("model.json", model)
+    if not morning:
+        dump("state.json", state); dump("log.json", log)
+    dump("model.json", model)
     dump("data.json", {"v": 2, "updated": now.isoformat(), "areas": out, "fees": fees, "grids": grids, "status": status})
 
 

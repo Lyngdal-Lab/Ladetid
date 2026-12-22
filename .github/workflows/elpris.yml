@@ -1,6 +1,7 @@
 name: Elpris
 on:
   schedule:            # UTC. Kører før kl. 16 dansk tid, både sommer og vinter; notifikationen planlægges til kl. 16.
+    - cron: "41 5 * * *"    # morgen: frisk vejrudsigt i appen, ingen besked
     - cron: "17 12 * * *"
     - cron: "7 13 * * *"
     - cron: "7 14 * * *"
@@ -12,6 +13,10 @@ on:
         description: "Send notifikation med det samme"
         type: boolean
         default: true
+      morning:
+        description: "Opdater kun appen, uden notifikation"
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency: elpris
@@ -28,6 +33,7 @@ jobs:
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           TEST: ${{ inputs.test }}
+          MORNING: ${{ github.event.schedule == '41 5 * * *' || inputs.morning }}
           TUNE: ${{ github.event.schedule == '23 1 * * 0' }}
       - name: Gem data
         run: |
