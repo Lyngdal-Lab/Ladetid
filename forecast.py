@@ -120,14 +120,14 @@ def features(wx, idx):
     f["sun_dk"] = w["jylland_shortwave_radiation"]
     f["sun_de"] = (w["nordtyskland_shortwave_radiation"] + w["sydtyskland_shortwave_radiation"]) / 2
     f["temp"] = (w["jylland_temperature_2m"] + w["nordtyskland_temperature_2m"] + w["sydtyskland_temperature_2m"]) / 3
-    f["date"], f["hour"], f["dow"] = loc.date, loc.hour, loc.dayofweek
+    f["date"], f["hour"], f["dow"] = loc.date, loc.hour, loc.day_of_week
     f["wind_day"] = (f.wind_sea + f.wind_land + f.wind_de).groupby(f.date).transform("mean")
     f["sun_day"] = f.sun_de.groupby(f.date).transform("mean")
     dk, de = holidays.country_holidays("DK"), holidays.country_holidays("DE")
     f["wind_uk"], f["wind_baltic"], f["wind_se"], f["wind_nl"] = (
         pc("doggerbanke"), pc("oestersoe"), pc("sydsverige"), pc("holland"))
     f["temp_no"] = w.get("sydnorge_temperature_2m", zero)
-    doy = loc.dayofyear * 2 * np.pi / 365.25
+    doy = loc.day_of_year * 2 * np.pi / 365.25
     f["doy_sin"], f["doy_cos"] = np.sin(doy), np.cos(doy)
     f["hol"] = [int(d in dk or d in de or (d.month, d.day) in ((12, 24), (12, 31))) for d in f.date]
     return f
@@ -301,7 +301,7 @@ def best_windows(rows, n):
 def label(w, today):
     s, e = w["start"].tz_convert(TZ), w["end"].tz_convert(TZ)
     d = (s.date() - today).days
-    day = {0: "i dag", 1: "i morgen"}.get(d) or f"{['man','tir','ons','tor','fre','lør','søn'][s.dayofweek]} {s.day}/{s.month}"
+    day = {0: "i dag", 1: "i morgen"}.get(d) or f"{['man','tir','ons','tor','fre','lør','søn'][s.day_of_week]} {s.day}/{s.month}"
     return f"{day} kl. {s:%H}–{e:%H}"
 
 
@@ -390,7 +390,10 @@ def main():
 
     models = fit(train, use)
     raw, rlo, rhi = (pd.Series(k.predict(X[feats(use)]) + X.level, X.index) for k in models)
-    rlo, rhi, naive = np.minimum(rlo, raw), np.maximum(rhi, raw), X.level + X.level_h
+    # De tre modeller trænes hver for sig og kan krydse hinanden. Sortering gør dem indbyrdes konsistente.
+    q3 = np.sort(np.column_stack([rlo, raw, rhi]), axis=1)
+    rlo, raw, rhi = (pd.Series(q3[:, i], X.index) for i in range(3))
+    naive = X.level + X.level_h
     lf = log_frame(log, price)
     corr = learn_from_errors(lf)
     days_out = pd.Series([(t.date() - today).days for t in X.index.tz_convert(TZ)], X.index)
