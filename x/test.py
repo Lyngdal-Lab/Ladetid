@@ -1,23 +1,29 @@
-import requests,json,pandas as pd,io
+import requests,json,pandas as pd,io,re
 H={'User-Agent':'Ladetid (privat elprisprognose)'}
-g=lambda u,**p:requests.get(u,params=p,timeout=180,headers=H)
-def sec(n,f):
-    print('=====',n)
-    try:f()
-    except Exception as e:print('FEJL',type(e).__name__,str(e)[:300])
-def u1():
-    for u in ['https://www.edf.fr/doaat/export/light/csv','https://doaat.edf.fr/export/light/csv','https://doaat.edf.fr/indisponibilites/list']:
+g=lambda u,**p:requests.get(u,params=p,timeout=280,headers=H)
+def show(n,d):
+    print('=====',n,d.shape);print(list(d.columns));print(d.head(2).T.to_string())
+def go():
+    r=g('https://www.edf.fr/doaat/export/light/csv')
+    for enc in('utf-8','cp1252'):
+        try:t=r.content.decode(enc);print('enc',enc);break
+        except UnicodeDecodeError:pass
+    d=pd.read_csv(io.StringIO(t.split('\n',1)[1]),sep=';',decimal=',');show('LIVE',d)
+    n=d[d['Filière'].str.startswith('Nucl')]
+    for c in('Status','Type','Cause'):print(n[c].value_counts().head(12).to_string())
+    print(n[['Date de début','Date de fin','Date de publication']].agg(['min','max']).to_string())
+    print('enheder',n.Nom.nunique());m=n.groupby('Nom')['Puissance maximale (MW)'].max();print(m.sum());print(n[n.Status!='Active'].groupby('Status').size())
+    k=n[n['Puissance disponible (MW)'].notna()];x=k.groupby('Identifiant');print(x.size().describe());i=x.size().idxmax();print(k[k.Identifiant==i].drop(columns=['Information complémentaire']).tail(5).to_string())
+    for s in ['historique-des-indisponibilites-des-moyens-de-production-de-edf-sa-depuis-2015','indisponibilites-des-moyens-de-production-edf-sa']:
+        b='https://opendata.edf.fr/data-fair/api/v1/datasets/'+s
+        r=g(b);print('=====',s,r.status_code)
+        j=r.json();print({k:j.get(k) for k in('count','dataUpdatedAt','license','frequency')},[f['key'] for f in j.get('schema',[])])
+        r=g(b+'/lines',size=2);print(r.status_code,r.text[:1500])
+        r=g(b+'/raw');print(r.status_code,len(r.content),repr(r.content[:700].decode('utf-8','replace')))
         try:
-            r=g(u);print(u,r.status_code,r.headers.get('content-type'),len(r.content),r.url);print(repr(r.content.decode('latin-1')[:1800]))
-        except Exception as e:print(u,type(e).__name__)
-def u2():
-    for u in ['https://opendata.edf.fr/robots.txt','https://opendata.edf.fr/api/explore/v2.1/catalog/datasets?limit=5']:
-        r=g(u);print(u,r.status_code,r.text[:300])
-    r=g('https://www.data.gouv.fr/api/1/datasets/',q='indisponibilites moyens de production EDF',page_size=8)
-    for d in r.json()['data']:print(d['title'],d.get('last_update'),[(x['format'],x['url']) for x in d['resources'][:4]] if isinstance(d['resources'],list) else d['resources'])
-def tar():
-    out=[]
-    r=g('https://api.energidataservice.dk/dataset/DatahubPricelist',limit=0,start='2026-10-01',end='2026-12-22',filter=json.dumps({"ChargeType":["D03"],"ResolutionDuration":["PT1H"]}));v=pd.DataFrame(r.json()['records'])
-    v=v[(v.ValidTo.fillna('2099')>'2026-12-22')&(v.Price18.astype(float)>v.Price12.astype(float)*1.5)]
-    print(v[['ChargeOwner','GLN_Number','ChargeTypeCode','Note','Price1','Price12','Price18','ValidFrom','ValidTo']].sort_values('ChargeOwner').to_string())
-for n,f in [('DOAAT',u1),('GOUV',u2),('TARIF',tar)]:sec(n,f)
+            t=r.content.decode('utf-8','replace');sep=';' if t[:500].count(';')>t[:500].count(',') else ','
+            d=pd.read_csv(io.StringIO(t),sep=sep,low_memory=False);print(d.shape)
+            for c in d.columns:
+                if 'date' in c.lower():print(c,d[c].dropna().astype(str).min(),d[c].dropna().astype(str).max())
+        except Exception as e:print('FEJL',e)
+go()
