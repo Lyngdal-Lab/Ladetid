@@ -1,6 +1,7 @@
 name: Elpris
 on:
   schedule:            # UTC. Kører før kl. 16 dansk tid, både sommer og vinter; notifikationen planlægges til kl. 16.
+    - cron: "17 12 * * *"
     - cron: "7 13 * * *"
     - cron: "7 14 * * *"
     - cron: "7 15 * * *"
