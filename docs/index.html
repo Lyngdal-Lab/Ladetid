@@ -9,7 +9,8 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,sans-serif;padding:calc(14px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));-webkit-text-size-adjust:100%}
 main{max-width:600px;margin:auto}h2{font-size:18px;margin:0;letter-spacing:-.01em}.m{color:var(--mut);font-size:14px;margin:0}
 .top button{all:unset;cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:0 16px;height:42px;font-size:15px;font-weight:600}
-.top{display:flex;justify-content:space-between;align-items:center;padding:0 4px 10px}.top b{font-size:20px}
+.top{display:flex;justify-content:space-between;align-items:center;padding:0 4px 10px}.top b{font-size:20px}.act{display:flex;gap:8px;flex:none}#ref{width:42px;padding:0;display:grid;place-items:center}#ref.on svg{animation:r .8s linear infinite}@keyframes r{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){#ref.on svg{animation:none;opacity:.4}}
+#pl{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;scrollbar-width:none}#pl button{all:unset;box-sizing:border-box;cursor:pointer;flex:none;max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;height:44px;line-height:42px;padding:0 18px;border:1px solid var(--line);border-radius:22px;background:var(--card);color:var(--mut);font-weight:600}#pl [aria-pressed=true]{background:var(--hero);border-color:var(--hero);color:var(--heroink)}#pl .add{font-weight:500;background:none;border-style:dashed}
 .hero{background:var(--hero);color:var(--heroink);border-radius:20px;padding:18px}
 .hero p{margin:0}.hero .s{color:var(--heromut);font-size:15px}.hero h1{font-size:33px;line-height:1.08;letter-spacing:-.025em;margin:4px 0 14px}
 .nums{display:flex;gap:26px}.nums b{display:block;font-size:22px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}.nums span{font-size:13px;color:var(--heromut)}
@@ -19,7 +20,7 @@ main{max-width:600px;margin:auto}h2{font-size:18px;margin:0;letter-spacing:-.01e
 .step{display:flex;align-items:center;background:var(--soft);border-radius:12px}.step button{all:unset;width:44px;height:44px;text-align:center;font-size:23px;color:var(--c);cursor:pointer}.step output{min-width:54px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--c);outline-offset:2px}
 .row{padding:5px 0}select{font:inherit;font-weight:600;color:inherit;background:var(--soft);border:0;border-radius:12px;height:44px;padding:0 12px;max-width:62%}
-#sup{font:inherit;font-weight:600;color:inherit;background:var(--soft);border:0;border-radius:12px;height:44px;width:92px;padding:0 12px;text-align:right}#done{all:unset;box-sizing:border-box;cursor:pointer;width:100%;text-align:center;background:var(--hero);color:var(--heroink);font-weight:600;border-radius:12px;height:46px;margin-top:10px}
+#name{font:inherit;font-weight:600;color:inherit;background:var(--soft);border:0;border-radius:12px;height:44px;width:180px;padding:0 12px;text-align:right}#del{all:unset;box-sizing:border-box;cursor:pointer;width:100%;text-align:center;color:#c8372d;height:44px;line-height:44px;margin-top:4px}#sup{font:inherit;font-weight:600;color:inherit;background:var(--soft);border:0;border-radius:12px;height:44px;width:92px;padding:0 12px;text-align:right}#done{all:unset;box-sizing:border-box;cursor:pointer;width:100%;text-align:center;background:var(--hero);color:var(--heroink);font-weight:600;border-radius:12px;height:46px;margin-top:10px}
 .seg{display:flex;background:var(--soft);border-radius:11px;padding:3px}.seg button{all:unset;cursor:pointer;padding:0 14px;height:36px;line-height:36px;border-radius:9px;font-size:15px;color:var(--mut)}.seg [aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:600}
 #read{min-height:46px;margin:12px 0 6px;font-variant-numeric:tabular-nums}#read b{display:block;font-size:19px}#read span{color:var(--mut);font-size:14px}
 .ch{position:relative;margin:0 -16px}#ax{position:absolute;left:0;top:0;pointer-events:none;background:var(--card)}
@@ -31,14 +32,16 @@ summary{cursor:pointer;font-weight:600;font-size:17px;min-height:32px;display:fl
 table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums;margin-top:10px}td,th{padding:8px 0;border-top:1px solid var(--line);text-align:left}th{font-size:13px;color:var(--mut);font-weight:500}td:last-child:not(:first-child),th:last-child{text-align:right}td+td,th+th{padding-left:10px}
 [hidden]{display:none!important}
 </style></head><body><main>
-<div class="top"><div><b>Ladetid</b><p class="m" id="upd">Henter…</p></div><button id="cog" aria-expanded="false" aria-controls="set"></button></div>
+<div class="top"><div><b>Ladetid</b><p class="m" id="upd">Henter…</p></div><div class="act"><button id="ref" aria-label="Hent nyeste priser"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button><button id="cog" aria-expanded="false" aria-controls="set"></button></div></div>
+<div id="pl" role="group" aria-label="Skift sted"></div>
 <section class="sec" id="set" hidden style="margin:0 0 12px"><h2 id="seth">Indstillinger</h2>
-<p class="m" id="setm" style="margin:4px 0 6px">Gemmes kun på denne telefon.</p>
+<p class="m" id="setm" style="margin:4px 0 6px"></p>
+<div class="row"><label for="name">Navn på stedet</label><input id="name" maxlength="20" autocomplete="off"></div>
 <div class="row"><label for="area">Prisområde</label><select id="area"><option value="DK1">Vest for Storebælt</option><option value="DK2">Øst for Storebælt</option></select></div>
 <div class="row"><label for="grid">Netselskab</label><select id="grid"></select></div>
 <div class="row"><label for="kw">Ladeeffekt</label><select id="kw"><option value="2.3">2,3 kW</option><option value="3.7">3,7 kW</option><option value="7.4">7,4 kW</option><option value="11">11 kW</option><option value="22">22 kW</option></select></div>
 <div class="row"><label for="sup">Elselskabets tillæg<br><span class="m">øre/kWh inkl. moms</span></label><input id="sup" type="number" inputmode="decimal" min="0" max="200" step="any" placeholder="0"></div>
-<button id="done">Færdig</button></section>
+<button id="done">Færdig</button><button id="del" hidden>Fjern stedet</button></section>
 <section class="hero"><p class="s" id="k">Bedste tidspunkt at lade</p><h1 id="h">&nbsp;</h1>
 <div class="nums" id="nums"></div><p id="note"></p></section>
 <section class="sec">
@@ -63,9 +66,12 @@ const key=t=>new Date(t).toLocaleDateString('sv',Z),wd=(t,o='long')=>new Date(t)
 const cap=s=>s[0].toUpperCase()+s.slice(1);
 const rel=t=>{const n=Date.now(),k=key(t);return k==key(n)?'i dag':k==key(n+24*H)?'i morgen':wd(t)};
 const span=w=>hh(w.s)+'–'+hh(w.e);
-let D,S={area:'DK1',grid:'5790000610099',n:4,kw:11,sup:0,ok:0},dl=0,first=true;
-try{Object.assign(S,JSON.parse(localStorage.ladetid2||'{}'))}catch{}
-const keep=()=>{try{localStorage.ladetid2=JSON.stringify(S)}catch{}};
+const NEW={name:'Hjemme',area:'DK1',grid:'5790000610099',n:4,kw:11,sup:0};
+let D,P={list:[{...NEW}],cur:0,ok:0},S,dl=0,first=true;
+try{const o=JSON.parse(localStorage.ladetid3||'null'),g=JSON.parse(localStorage.ladetid2||'null');
+ if(o&&o.list?.length)P={...P,...o,list:o.list.map(x=>({...NEW,...x}))};else if(g){const{ok,...x}=g;P.list=[{...NEW,...x}];P.ok=ok}}catch{}
+if(!P.list[P.cur])P.cur=0;S=P.list[P.cur];
+const keep=()=>{try{localStorage.ladetid3=JSON.stringify(P)}catch{}};
 function rows(){const g=D.grids[S.grid].days;return D.areas[S.area].rows.map(([u,p,lo,hi,k])=>{const t=u*1e3,d=key(t),h=hr(t),q=g[d],a=(D.fees[d]+q[h<6?0:h>=17&&h<21?2:1])*1.25+S.sup/100;return{t,p:p*1.25+a,lo:lo*1.25+a,hi:hi*1.25+a,known:!!k}})}
 const JET=[[26,152,80],[145,207,96],[255,225,77],[252,141,60],[215,48,39],[128,8,30]];
 const jet=v=>{const x=Math.min(.9999,Math.max(0,v))*5,i=x|0,f=x-i;return`rgb(${JET[i].map((c,k)=>Math.round(c+(JET[i+1][k]-c)*f))})`};
@@ -139,15 +145,25 @@ const view=v=>{$('g').hidden=v!=1;$('w').hidden=v!=2;$('v1').setAttribute('aria-
 $('v1').onclick=()=>view(1);$('v2').onclick=()=>view(2);
 document.querySelectorAll('.step button').forEach(b=>b.onclick=()=>{const v=S.n+ +b.dataset.d;if(v>=1&&v<=12){S.n=v;keep();draw()}});
 const panel=o=>{$('set').hidden=!o;$('cog').setAttribute('aria-expanded',o)};
-$('cog').onclick=()=>panel($('set').hidden);$('done').onclick=()=>{S.ok=1;keep();panel(false);scrollTo(0,0)};
+const texts=()=>{$('seth').textContent=P.ok?'Indstillinger for '+S.name:'Velkommen til Ladetid';$('setm').textContent=(P.ok?'':'Vælg, hvor du bor, og hvordan du lader. ')+'Netselskabet står på elregningen. Valgene gemmes kun på denne telefon.';$('del').hidden=P.list.length<2;$('del').textContent='Fjern '+S.name};
+function fields(){for(const k of['name','area','grid','kw'])$(k).value=S[k];$('sup').value=S.sup||'';texts()}
+function places(){const b=P.list.map((p,i)=>{const e=document.createElement('button');e.textContent=p.name;e.setAttribute('aria-pressed',i==P.cur);e.onclick=()=>go2(i);return e});
+ const a=document.createElement('button');a.className='add';a.textContent='+ Tilføj sted';a.onclick=()=>{const w=S.area=='DK1';P.list.push({...NEW,name:P.list.some(p=>p.name=='Sommerhus')?'Nyt sted':'Sommerhus',area:w?'DK2':'DK1',grid:w?'5790000705184':'5790001089030',n:S.n,kw:S.kw});go2(P.list.length-1);panel(true)};
+ $('pl').replaceChildren(...b,...(P.list.length<5?[a]:[]))}
+function go2(i){P.cur=i;S=P.list[i];dl=0;keep();places();fields();info();draw()}
+$('cog').onclick=()=>panel($('set').hidden);$('done').onclick=()=>{P.ok=1;keep();texts();panel(false);scrollTo(0,0)};
+$('del').onclick=()=>{if(P.list.length>1&&confirm('Fjern '+S.name+'?')){P.list.splice(P.cur,1);panel(false);go2(0)}};
+$('name').onchange=e=>{S.name=e.target.value.trim()||'Uden navn';e.target.value=S.name;keep();places();texts()};
 for(const k of['area','grid','kw','sup'])$(k).onchange=e=>{const v=e.target.value;S[k]=k=='kw'?+v:k=='sup'?Math.max(0,+v||0):v;keep();info();draw()};
+$('ref').onclick=async()=>{const b=$('ref'),o=D?.updated;if(b.classList.contains('on'))return;b.classList.add('on');const[ok]=await Promise.all([load(),new Promise(r=>setTimeout(r,600))]);b.classList.remove('on');
+ const t=$('upd').textContent;$('upd').textContent=!ok?'Ingen forbindelse, prøv igen':D.updated==o?'Du har den nyeste prognose':'Ny prognose hentet';if(D)setTimeout(stamp,2500)};
 $('dl').onchange=e=>{dl=+e.target.value;draw()};
-const load=()=>fetch('data.json?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;const u=Date.parse(d.updated);
- $('upd').textContent=`Opdateret ${rel(u)} kl. ${new Date(u).toLocaleTimeString('da-DK',{...Z,hour:'2-digit',minute:'2-digit'})}`;
+const stamp=()=>{const u=Date.parse(D.updated);$('upd').textContent=`Opdateret ${rel(u)} kl. ${new Date(u).toLocaleTimeString('da-DK',{...Z,hour:'2-digit',minute:'2-digit'})}`};
+const load=()=>fetch('data.json?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;stamp();
  $('grid').innerHTML=Object.entries(d.grids).sort((a,b)=>a[1].name.localeCompare(b[1].name,'da')).map(([k,g])=>`<option value="${k}">${g.name}</option>`).join('');
- for(const k of['area','grid','kw'])$(k).value=S[k];$('sup').value=S.sup||'';
- if(!S.ok&&first){$('seth').textContent='Velkommen til Ladetid';$('setm').textContent='Vælg, hvor du bor, og hvordan du lader. Netselskabet står på din elregning. Valgene gemmes kun på denne telefon.';panel(true)}
- info();draw()}).catch(e=>{if(!D){$('upd').textContent='';$('h').textContent='Ingen data';$('note').textContent='Tjek din forbindelse, og prøv igen.'}else console.error(e)});
+ if(!d.grids[S.grid])S.grid=Object.keys(d.grids)[0];
+ if($('set').hidden||first)fields();places();if(!P.ok&&first)panel(true);
+ info();draw();return true}).catch(e=>{if(!D){$('upd').textContent='';$('h').textContent='Ingen data';$('note').textContent='Tjek din forbindelse, og prøv igen.'}else console.error(e)});
 function info(){const d=D.areas[S.area],a=Object.entries(d.accuracy),q=d.learning,num=v=>v.toFixed(1).replace('.',','),st=D.status||{},on=g=>q.active.includes(g)?'Bruges i prognosen.':'Gør ikke prognosen bedre lige nu, så det er slået fra.';
  $('fac').innerHTML=(st.hydro_no2!=null?`<p style="margin:0 0 10px"><b>Vand i Sydvestnorge:</b> ${num(st.hydro_no2*100)} % fyldt, ${num(Math.abs(st.hydro_no2_dev)*100)} procentpoint ${st.hydro_no2_dev<0?'under':'over'} normalen. <span class="m">${on('Vand i norske magasiner')}</span></p>`:'')+(st.nuclear_out_gw!=null?`<p style="margin:0 0 10px"><b>Fransk atomkraft ude af drift i morgen:</b> ${num(st.nuclear_out_gw)} GW. <span class="m">${on('Fransk atomkraft ude af drift')}</span></p>`:'')+(st.gas!=null?`<p style="margin:0"><b>Gas og CO₂:</b> ${num(st.gas)} €/MWh og ${num(st.co2)} €/ton. <span class="m">${on('Gas- og CO2-priser')}</span></p>`:'');
  $('acct').textContent=`I test på de seneste 28 dage rammer den i gennemsnit ${kr(d.backtest.model)} kr/kWh ved siden af. Et simpelt ugegennemsnit rammer ${kr(d.backtest.naiv)} ved siden af. Tallene gælder fire dage efter den sidst kendte dag og bruger de vejrudsigter, der fandtes dengang.`;
