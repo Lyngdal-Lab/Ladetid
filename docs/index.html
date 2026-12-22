@@ -22,7 +22,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .row{padding:5px 0}select{font:inherit;font-weight:600;color:inherit;background:var(--soft);border:0;border-radius:12px;height:44px;padding:0 12px;max-width:62%}
 #name{font:inherit;font-weight:600;color:inherit;background:var(--soft);border:0;border-radius:12px;height:44px;width:180px;padding:0 12px;text-align:right}#del{all:unset;box-sizing:border-box;cursor:pointer;width:100%;text-align:center;color:#c8372d;height:44px;line-height:44px;margin-top:4px}#sup{font:inherit;font-weight:600;color:inherit;background:var(--soft);border:0;border-radius:12px;height:44px;width:92px;padding:0 12px;text-align:right}#done{all:unset;box-sizing:border-box;cursor:pointer;width:100%;text-align:center;background:var(--hero);color:var(--heroink);font-weight:600;border-radius:12px;height:46px;margin-top:10px}
 .seg{display:flex;background:var(--soft);border-radius:11px;padding:3px}.seg button{all:unset;cursor:pointer;padding:0 14px;height:36px;line-height:36px;border-radius:9px;font-size:15px;color:var(--mut)}.seg [aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:600}
-#read{min-height:46px;margin:12px 0 6px;font-variant-numeric:tabular-nums}#read b{display:block;font-size:19px}#read span{color:var(--mut);font-size:14px}
+#risk{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#f5b301 18%,var(--card));font-size:15px}#heat u.r{display:grid;place-items:center;text-decoration:none;color:#fff;text-shadow:0 0 3px #000,0 0 2px #000;font-weight:800;font-size:14px}#heat u.r:after{content:"!"}#read{min-height:46px;margin:12px 0 6px;font-variant-numeric:tabular-nums}#read b{display:block;font-size:19px}#read span{color:var(--mut);font-size:14px}
 .ch{position:relative;margin:0 -16px}#ax{position:absolute;left:0;top:0;pointer-events:none;background:var(--card)}
 #sc{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}#sc::-webkit-scrollbar{display:none}svg{display:block}svg text{fill:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}svg .d{fill:var(--ink);font-weight:600;font-size:13px}
 .key{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:10px}.key .wh{width:2px;height:14px;background:var(--ink);opacity:.6;vertical-align:-3px;margin-left:4px}.key .un{background:repeating-linear-gradient(45deg,var(--c2) 0 2px,transparent 2px 4px);border:1px solid var(--c2)}.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
@@ -50,6 +50,7 @@ table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:ta
 <p class="m" id="need" style="padding-top:8px"></p></section>
 <section class="sec"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Priser</h2><div class="seg"><button id="v1" aria-pressed="true">Graf</button><button id="v2" aria-pressed="false">Hele ugen</button></div></div>
 <div id="read"></div>
+<p id="risk" hidden></p>
 <div id="g"><div class="ch"><div id="sc"></div><div id="ax"></div></div><div class="key"><span><i style="background:linear-gradient(90deg,#1a9850,#ffe14d,#d73027);width:34px"></i>Billig til dyr</span><span><i class="wh"></i>Usikkerhed</span><span><i style="background:var(--win);height:4px;width:16px;vertical-align:3px"></i>Bedste periode</span></div></div>
 <div id="w" hidden><div id="heat"></div><div id="scale"></div><div class="ends"><span id="smin"></span><span id="smax"></span></div><p class="m" style="margin-top:8px">Farverne viser ugens priser fra billigst til dyrest. Rammen er bedste periode.</p></div>
 </section>
@@ -72,7 +73,7 @@ try{const o=JSON.parse(localStorage.ladetid3||'null'),g=JSON.parse(localStorage.
  if(o&&o.list?.length)P={...P,...o,list:o.list.map(x=>({...NEW,...x}))};else if(g){const{ok,...x}=g;P.list=[{...NEW,...x}];P.ok=ok}}catch{}
 if(!P.list[P.cur])P.cur=0;S=P.list[P.cur];
 const keep=()=>{try{localStorage.ladetid3=JSON.stringify(P)}catch{}};
-function rows(){const g=D.grids[S.grid].days;return D.areas[S.area].rows.map(([u,p,lo,hi,k])=>{const t=u*1e3,d=key(t),h=hr(t),q=g[d],a=(D.fees[d]+q[h<6?0:h>=17&&h<21?2:1])*1.25+S.sup/100;return{t,p:p*1.25+a,lo:lo*1.25+a,hi:hi*1.25+a,known:!!k}})}
+function rows(){const g=D.grids[S.grid].days;return D.areas[S.area].rows.map(([u,p,lo,hi,k,risk])=>{const t=u*1e3,d=key(t),h=hr(t),q=g[d],a=(D.fees[d]+q[h<6?0:h>=17&&h<21?2:1])*1.25+S.sup/100;return{t,p:p*1.25+a,lo:lo*1.25+a,hi:hi*1.25+a,known:!!k,risk:!!risk}})}
 const JET=[[26,152,80],[145,207,96],[255,225,77],[252,141,60],[215,48,39],[128,8,30]];
 const jet=v=>{const x=Math.min(.9999,Math.max(0,v))*5,i=x|0,f=x-i;return`rgb(${JET[i].map((c,k)=>Math.round(c+(JET[i+1][k]-c)*f))})`};
 function review(){const L=D.areas[S.area].review||[],r=L[L.length-1];
@@ -111,7 +112,7 @@ function draw(){
  $('note').textContent=B.i==0?'Du kan lige så godt starte med det samme.':
   !B.k&&kn?`Vil du være sikker på prisen, så lad ${rel(kn.s)} kl. ${span(kn)} til ${kr(kn.p)} kr/kWh.`:save>=1?`Ca. ${Math.round(save)} kr billigere end at starte kl. ${hh(now.s)}.`:'';
  // graf
- const pw=10,L=44,h=236,t0=20,b0=184,mx=Math.max(...R.map(r=>r.hi))*1.04,mn=Math.min(0,...R.map(r=>r.lo)),st=[.25,.5,1,2,5].find(s=>(mx-mn)/s<=5)||10,y=v=>b0-(v-mn)/(mx-mn)*(b0-t0),x=i=>L+i*pw,w=x(R.length)+16;
+ const pw=10,L=44,h=236,t0=20,b0=184,RB=R.reduce((o,r,i)=>{if(r.risk){const l=o[o.length-1];if(l&&i-l[1]<=2)l[1]=i;else o.push([i,i])}return o},[]),mx=Math.max(...R.map(r=>r.hi))*(RB.length?1.16:1.04),mn=Math.min(0,...R.map(r=>r.lo)),st=[.25,.5,1,2,5].find(s=>(mx-mn)/s<=5)||10,y=v=>b0-(v-mn)/(mx-mn)*(b0-t0),x=i=>L+i*pw,w=x(R.length)+16;
  let grid='',ax='';for(let v=Math.ceil(mn/st)*st;v<=mx;v+=st){grid+=`<line x1="0" x2="${w}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>`;ax+=`<text x="16" y="${y(v)+4}">${kr(v).replace(/0$/,'')}</text>`}
  const pmin=Math.min(...R.map(r=>r.p)),pmax=Math.max(...R.map(r=>r.p)),col=r=>jet((r.p-pmin)/(pmax-pmin||1)),k0=R.findIndex(r=>!r.known);
  let s=`<svg width="${w}" height="${h}" role="img" aria-label="Elpris time for time"><rect x="${x(B.i)-1}" y="${t0}" width="${n*pw+2}" height="${b0-t0}" rx="5" fill="var(--ink)" opacity=".13"/>${grid}`;
@@ -123,17 +124,19 @@ function draw(){
   if(q==0||(i==0&&q<17)){s+=`<text class="d" x="${x(i)+3}" y="${b0+40}">${cap(rel(r.t))} ${dm(r.t)}</text>`}});
  if(hr(R[0].t)>=17&&hr(R[0].t)<20)s+=`<text class="d" x="${x(0)}" y="${b0+40}">I dag</text>`;
  if(k0>0)s+=`<line x1="${x(k0)}" x2="${x(k0)}" y1="2" y2="${b0}" stroke="var(--mut)" stroke-dasharray="3 3"/><text x="${x(k0)+5}" y="12">Prognose</text>`;
+ RB.forEach(([a,b])=>{const c=(x(a)+x(b+1))/2,v=Math.max(t0+16,y(Math.max(...R.slice(a,b+1).map(r=>r.hi)))-5);s+=`<g role="img" aria-label="Risiko for meget høje priser"><path d="M${c} ${v-15}l9 15h-18z" fill="#f5b301" stroke="#f5b301" stroke-width="2" stroke-linejoin="round"/><path d="M${c} ${v-10}v5m0 2.6v.1" stroke="#1a1a19" stroke-width="2" stroke-linecap="round"/></g>`});
  s+=`<rect x="${x(B.i)}" y="${b0+1}" width="${n*pw}" height="4" rx="2" fill="var(--win)"/>`;
  s+=`<rect id="cur" pointer-events="none" y="${t0}" width="${pw}" height="${b0-t0}" fill="var(--ink)" opacity=".16" visibility="hidden"/></svg>`;
  $('sc').innerHTML=s;$('ax').innerHTML=`<svg width="${L}" height="${h}">${ax}</svg>`;
- const show=i=>{const r=R[i];if(!r)return;pick=r.t;const c=$('cur');c.setAttribute('x',x(i));c.setAttribute('visibility','visible');$('read').innerHTML=`<b>${kr(r.p)} kr/kWh</b><span>${cap(rel(r.t))} kl. ${hh(r.t)}–${hh(r.t+H)}, ${r.known?'kendt pris':`prognose, sandsynligvis ${kr(r.lo)}–${kr(r.hi)}`}</span>`};
+ const show=i=>{const r=R[i];if(!r)return;pick=r.t;const c=$('cur');c.setAttribute('x',x(i));c.setAttribute('visibility','visible');$('read').innerHTML=`<b>${kr(r.p)} kr/kWh</b><span>${cap(rel(r.t))} kl. ${hh(r.t)}–${hh(r.t+H)}, ${r.known?'kendt pris':`prognose, sandsynligvis ${kr(r.lo)}–${kr(r.hi)}`}${r.risk?'. Risiko for meget høj pris':''}</span>`};
+ {const e=$('risk');e.hidden=!RB.length;const l=RB.map(([a,b])=>`${rel(R[a].t)} kl. ${hh(R[a].t)}–${hh(R[b].t+H)}`);e.textContent=RB.length?`⚠ Risiko for meget høje priser ${l.slice(0,3).join(', ')}${l.length>3?` og ${l.length-3} ${l.length==4?'periode':'perioder'} mere`:''}. Prisen kan blive meget højere end vist.`:''}
  const sv=$('sc').firstChild,at=e=>show(Math.floor((e.clientX-sv.getBoundingClientRect().left-L)/pw));sv.onclick=at;sv.onpointermove=e=>{if(e.pointerType=='mouse')at(e)};
  $('read').innerHTML='<b>Tryk på en time</b><span>for at se prisen og usikkerheden.</span>';
  // uge
  const ps=R.map(r=>r.p),lo=Math.min(...ps),hi=Math.max(...ps),G={};R.forEach((r,i)=>(G[key(r.t)]??=[]).push([r,i]));
  let q='<span></span>'+[0,6,12,18].map(v=>`<span style="grid-column:span 6">${String(v).padStart(2,'0')}</span>`).join('');
  for(const g of Object.values(G)){q+=`<span>${cap(wd(g[0][0].t,'short'))} ${dm(g[0][0].t).split('/')[0]}</span>`;const by={};g.forEach(([r,i])=>by[hr(r.t)]=[r,i]);
-  for(let v=0;v<24;v++){const c=by[v];q+=c?`<u data-i="${c[1]}" class="${c[1]>=B.i&&c[1]<B.i+n?'w':''}" style="background:${jet((c[0].p-lo)/(hi-lo||1))}"></u>`:'<i></i>'}}
+  for(let v=0;v<24;v++){const c=by[v];q+=c?`<u data-i="${c[1]}" class="${c[1]>=B.i&&c[1]<B.i+n?'w':''}${c[0].risk?' r':''}" style="background:${jet((c[0].p-lo)/(hi-lo||1))}"></u>`:'<i></i>'}}
  $('heat').innerHTML=q;$('scale').style.background=`linear-gradient(90deg,${[0,.2,.4,.6,.8,1].map(jet)})`;$('smin').textContent='Billigst '+kr(lo);$('smax').textContent='Dyrest '+kr(hi);$('heat').onclick=e=>{if(e.target.dataset.i)show(+e.target.dataset.i)};
  // dage
  const P={};ok.forEach(w=>{const z=key(w.s);if(!P[z]||w.p<P[z].p)P[z]=w});
