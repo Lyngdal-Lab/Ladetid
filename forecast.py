@@ -12,7 +12,7 @@ RECIPIENTS = [{"secret": "NTFY_TOPIC", "area": "DK1", "grid": "5790000610099", "
 NOTIFY_HOUR = 16
 HISTORY_START = "2024-01-01"
 MIN_SAVING = 0.10           # kr/kWh, før det kan betale sig at vente
-TUNE_EVERY = 7              # dage mellem hver gang modellen afprøver kilder og indstillinger
+TUNE_EVERY = 7              # modellen afprøver kilder og indstillinger hver uge (se tidsplanen i elpris.yml)
 LOG_DAYS = 90
 # Netselskaber: GLN -> (visningsnavn, kode for Nettarif C). Alle bruger tidsinddelingen 0-6, 17-21 og resten.
 GRIDS = {
@@ -127,7 +127,7 @@ def fetch_weather(now):
     if parts:
         old = pd.concat(([old] if old is not None else []) + parts)
         old = old[~old.index.duplicated(keep="last")].sort_index()
-        if not f.exists() or len(parts) > 1 or now.dayofweek == 6:
+        if not f.exists() or len(parts) > 1 or now.day_of_week == 6:
             DATA.mkdir(exist_ok=True)
             old.round(1).to_csv(f)
     new = both(fc, {"past_days": 3, "forecast_days": 10})
@@ -288,7 +288,7 @@ def daily_context(price, areas, wx, last_day, extra):
     hi = price.groupby(pd.to_datetime(price.index.tz_convert(TZ).date)).agg(lambda x: x.max() - x.min()).reindex(days)
     c["spread"] = hi.rolling(7, min_periods=4).mean()
     for a in ("DE", "NO2", "SE3", "SE4", "DK1", "DK2"):
-        c[f"lvl_{a}"] = daily(areas[a]).rolling(7, min_periods=4).mean() if a in areas else np.nan
+        c[f"lvl_{a}"] = daily(areas.get(a, price)).rolling(7, min_periods=4).mean()   # eget område giver 0 i forskel
     f = features(wx, wx.index)
     c["_wind"] = daily(f.wind_sea + f.wind_land + f.wind_de).rolling(7, min_periods=4).mean()
     c["_sun"], c["_temp"] = (daily(f[k]).rolling(7, min_periods=4).mean() for k in ("sun_de", "temp"))
@@ -348,7 +348,7 @@ def cv(train, cfg, last_day, offsets=(0, 28, 56, 84, 182, 273), days=28):
 
 def tune(train, last_day, old):
     """Afprøver kilder og indstillinger. En ændring beholdes kun, hvis den hjælper mindst 1 % og i de fleste perioder."""
-    t = train[train.lead.isin([1, 3, 5, 7])]
+    t = train[train.lead.isin([1, 4, 7])]
     usable = [g for g, c in GROUPS.items() if t[c].notna().mean().min() > .8]
     best = {**DEFAULT, **{k: old[k] for k in DEFAULT if k in old}}
     best["groups"] = [g for g in best["groups"] if g in usable]
@@ -488,9 +488,9 @@ def forecast_area(area, prices, wx, extra, cfg, log, now, today):
 
     # Ugentlig selvforbedring
     age = (pd.Timestamp(today) - pd.Timestamp(cfg.get("tuned", "2000-01-01"))).days
-    if age >= TUNE_EVERY or cfg.get("sources") != sorted(GROUPS):
+    if os.environ.get("TUNE") == "true" or age >= 2 * TUNE_EVERY:   # normalt om natten; ellers som nødløsning
         print("Afprøver datakilder og indstillinger:")
-        cfg = {**tune(train, last_day, cfg), "tuned": str(today), "sources": sorted(GROUPS)}
+        cfg = {**tune(train, last_day, cfg), "tuned": str(today)}
     cfg = {**DEFAULT, **cfg}
 
     stop = (pd.Timestamp(today) + pd.Timedelta(days=8)).tz_localize(TZ).tz_convert("UTC")
@@ -541,11 +541,12 @@ def main():
     state, log, model = load("state.json", {}), load("log.json", {}), load("model.json", {})
     if log and "DK1" not in log:
         log = {"DK1": log}
-    if state.get("notified") == str(today) and not test:
+    tuning = os.environ.get("TUNE") == "true"
+    if state.get("notified") == str(today) and not test and not tuning:
         print("Allerede sendt i dag"); return
     prices = fetch_prices()
     last_day = prices[AREAS[0]].dropna().index[-1].tz_convert(TZ).date()
-    if last_day <= today and local.hour < 15 and not test:
+    if last_day <= today and local.hour < 15 and not test and not tuning:
         print("Morgendagens priser er ikke klar, prøver igen ved næste kørsel"); return
     wx = fetch_weather(now)
     days = pd.date_range(HISTORY_START, last_day)
@@ -569,6 +570,10 @@ def main():
         rows, info, model[a], log[a] = forecast_area(a, prices, wx, extra.drop(columns="_fill", errors="ignore"),
                                                      model.get(a, {}), log.get(a, {}), now, today)
         out[a] = {"rows": rows, **info}
+    dump = lambda n, o: (DOCS / n).write_text(json.dumps(o, ensure_ascii=False, separators=(",", ":")))
+    if tuning and not test:
+        dump("model.json", {a: model[a] for a in AREAS})
+        print("Læring gemt"); return
     at = pd.Timestamp(today).tz_localize(TZ).replace(hour=NOTIFY_HOUR)
     for r in RECIPIENTS:
         rows = [{"t": x["t"], "known": x["known"], **{n: add_costs(x[k], x["t"], fees, grids[r["grid"]])
@@ -584,7 +589,6 @@ def main():
         a["rows"] = [[int(x["t"].timestamp()), round(float(x["spot"]), 4), round(float(x["lo"]), 4),
                       round(float(x["hi"]), 4), int(x["known"])] for x in a["rows"]]
     model = {a: model[a] for a in AREAS}
-    dump = lambda n, o: (DOCS / n).write_text(json.dumps(o, ensure_ascii=False, separators=(",", ":")))
     dump("state.json", state); dump("log.json", log); dump("model.json", model)
     dump("data.json", {"v": 2, "updated": now.isoformat(), "areas": out, "fees": fees, "grids": grids, "status": status})
 

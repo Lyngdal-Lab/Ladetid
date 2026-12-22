@@ -4,6 +4,7 @@ on:
     - cron: "7 13 * * *"
     - cron: "7 14 * * *"
     - cron: "7 15 * * *"
+    - cron: "23 1 * * 0"   # ugentlig læring natten til søndag
   workflow_dispatch:
     inputs:
       test:
@@ -26,6 +27,7 @@ jobs:
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           TEST: ${{ inputs.test }}
+          TUNE: ${{ github.event.schedule == '23 1 * * 0' }}
       - name: Gem data
         run: |
           git config user.name elpris-bot

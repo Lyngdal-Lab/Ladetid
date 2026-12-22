@@ -13,6 +13,7 @@ jobs:
       - run: python forecast.py
         env:
           TEST: "true"
+          TUNE: "true"
       - name: Gem data
         run: |
           git config user.name elpris-bot
