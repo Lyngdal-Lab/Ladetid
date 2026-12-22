@@ -11,31 +11,33 @@ NOW = pd.Timestamp.now("UTC"); TZ = F.TZ
 t0 = time.time()
 say = lambda *a: print(f"[{time.time()-t0:5.0f}s]", *a, flush=True)
 
-def prev_weather():
-    end = (NOW - pd.Timedelta(days=2)).floor("D"); parts = []
-    s = pd.Timestamp("2024-03-10", tz="UTC")
+def prev_chunk(s, e):
+    f = f"cache/prev_{s:%Y%m%d}_{e:%Y%m%d}.pkl"
+    if not os.path.exists(f):
+        out = []
+        for pts, var in ((F.POINTS, F.VARS), (F.EXTRA_POINTS, "wind_speed_100m,temperature_2m")):
+            names = ",".join(f"{v}_previous_day{k}" for v in var.split(",") for k in range(1, 8))
+            for i in range(6):
+                try:
+                    out.append(F._weather("https://previous-runs-api.open-meteo.com/v1/forecast", pts, names,
+                               {"start_date": f"{s:%Y-%m-%d}", "end_date": f"{e:%Y-%m-%d}"})); break
+                except Exception as ex:
+                    say("venter", s.date(), repr(ex)[:120]); time.sleep(45)
+        pd.concat(out, axis=1).astype("float32").to_pickle(f)
+    say(f); return pd.read_pickle(f)
+
+def prev_weather(end):
+    from concurrent.futures import ThreadPoolExecutor
+    s, jobs = pd.Timestamp("2024-03-10", tz="UTC"), []
     while s < end:
-        e = min(s + pd.Timedelta(days=59), end); f = f"cache/prev_{s:%Y%m%d}_{e:%Y%m%d}.pkl"
-        if not os.path.exists(f):
-            out = []
-            for pts, var in ((F.POINTS, F.VARS), (F.EXTRA_POINTS, "wind_speed_100m,temperature_2m")):
-                names = ",".join(f"{v}_previous_day{k}" for v in var.split(",") for k in range(1, 8))
-                for i in range(6):
-                    try:
-                        out.append(F._weather("https://previous-runs-api.open-meteo.com/v1/forecast", pts, names,
-                                   {"start_date": f"{s:%Y-%m-%d}", "end_date": f"{e:%Y-%m-%d}"})); break
-                    except Exception as ex:
-                        say("venter", s.date(), repr(ex)[:120]); time.sleep(60)
-                time.sleep(12)
-            pd.concat(out, axis=1).astype("float32").to_pickle(f)
-        parts.append(pd.read_pickle(f)); s = e + pd.Timedelta(days=1)
-    d = pd.concat(parts); say("vejrudsigter", d.shape, "dækning", round(float(d.notna().mean().mean()), 3))
+        e = min(s + pd.Timedelta(days=59), end); jobs.append((s, e)); s = e + pd.Timedelta(days=1)
+    with ThreadPoolExecutor(3) as ex: d = pd.concat(ex.map(lambda j: prev_chunk(*j), jobs))
     return {k: d[[c for c in d if c.endswith(f"previous_day{k}")]].rename(columns=lambda c: c.replace(f"_previous_day{k}", "")) for k in range(1, 8)}
 
 def fuels(days):
     g = pd.DataFrame(F.get(F.EDS + "GasDailyBalancingPrice", {"start": "2024-01-01", "limit": 0, "columns": "GasDay,EEXSpotIndexEUR_MWh,THEPriceDKK_kWh"})["records"])
     g = g.set_index(pd.to_datetime(g.GasDay)).sort_index().EEXSpotIndexEUR_MWh.astype(float)
-    c = pd.DataFrame(F.get("https://energy-api.instrat.pl/api/prices/co2", {"date_from": "01-01-2024T00:00:00Z", "date_to": f"{NOW:%d-%m-%Y}T00:00:00Z"}))
+    r = requests.get("https://energy-api.instrat.pl/api/prices/co2", params={"date_from": "01-01-2024T00:00:00Z", "date_to": f"{NOW:%d-%m-%Y}T00:00:00Z"}, headers=F.UA, timeout=60); r.raise_for_status(); c = pd.DataFrame(r.json())
     c = c.set_index(pd.to_datetime(c.date).dt.tz_localize(None).dt.normalize()).sort_index().price.astype(float).groupby(level=0).last()
     # kendt dagen før: referencedagen er i morgen, prognosen laves i dag, seneste sikre tal er fra i går
     al = pd.date_range("2024-01-01", days[-1])
@@ -45,10 +47,16 @@ def fuels(days):
     x = pd.DataFrame({"ccgt": ccgt, "ccgt_d": ccgt - ccgt.rolling(7, min_periods=3).mean(), "gas": g, "co2": c}).shift(2)
     return x.reindex(days)
 
-prices = F.fetch_prices(); say("priser", prices.shape)
-wx = F.fetch_weather(NOW); pw = prev_weather()
-last_day = prices.DK1.dropna().index[-1].tz_convert(TZ).date(); days = pd.date_range(F.HISTORY_START, last_day)
-ext = F.nuclear_table(F.fetch_outages(), days).join(F.hydro_table(days).drop(columns="_fill")).join(fuels(days)); say("ekstra ok")
+END = pd.Timestamp("2026-12-20", tz="UTC")
+if not os.path.exists("cache/base.pkl"):
+    prices = F.fetch_prices(); say("priser", prices.shape)
+    last_day = prices.DK1.dropna().index[-1].tz_convert(TZ).date(); days = pd.date_range(F.HISTORY_START, last_day)
+    fu = fuels(days); say(fu.tail(2).to_string())
+    ext = F.nuclear_table(F.fetch_outages(), days).join(F.hydro_table(days).drop(columns="_fill")).join(fu)
+    pd.to_pickle((prices, F.fetch_weather(NOW), ext, last_day), "cache/base.pkl"); say("grunddata ok")
+prices, wx, ext, last_day = pd.read_pickle("cache/base.pkl")
+pw = prev_weather(END); say("vejrudsigter", pw[1].shape, round(float(pw[7].notna().mean().mean()), 3))
+if "hent" in sys.argv: sys.exit()
 MODEL = json.load(open("docs/model.json"))
 FUEL = ["ccgt", "ccgt_d", "ccgt_rel"]
 TAR = lambda h: np.where(h < 6, .0615, np.where((h >= 17) & (h < 21), .5539, .1846)) + .123
