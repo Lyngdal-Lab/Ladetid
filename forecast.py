@@ -3,6 +3,9 @@ import io, json, os, time
 from datetime import timedelta
 from pathlib import Path
 import holidays, numpy as np, pandas as pd, requests
+from joblib import Parallel, delayed
+from sklearn.linear_model import LassoLarsIC
+from sklearn.preprocessing import RobustScaler
 from sklearn.ensemble import HistGradientBoostingRegressor as HGB
 
 # ---------- Indstillinger ----------
@@ -55,6 +58,7 @@ GROUPS = {
     "Nedbør og temperatur i Norge": ["rain_no", "temp_no"],
     "Fransk atomkraft ude af drift": ["nuc_out", "nuc_delta"],
     "Vand i norske magasiner": ["hyd_no2", "hyd_no", "hyd_change"],
+    "Gas- og CO2-priser": ["ccgt", "ccgt_d", "ccgt_rel"],
     "Prisens retning": ["trend", "spread"],
     "Årstid": ["doy_sin", "doy_cos"],
 }
@@ -132,6 +136,52 @@ def fetch_weather(now):
             old.round(1).to_csv(f)
     new = both(fc, {"past_days": 3, "forecast_days": 10})
     return new.combine_first(old).interpolate(limit=3)
+
+
+def archived_forecasts(now, update):
+    """Vejrudsigter, som de så ud 1-7 dage før. Lærer modellen, hvor usikkert vejret er. Udvides en gang om ugen."""
+    parts = []
+    for f in (DATA / "forecasts.npz", DATA / "forecasts_new.npz"):
+        if f.exists():
+            z = np.load(f)
+            d = pd.DataFrame(z["v"].astype("float32"), pd.to_datetime(z["t"], unit="s", utc=True), z["c"]).replace(-9999, np.nan)
+            parts.append(d / np.where(d.columns.str.contains("shortwave"), 1, 10).astype("float32"))
+    end = (now - pd.Timedelta(days=2)).floor("D")
+    start = parts[-1].index[-1].floor("D") + pd.Timedelta(days=1)
+    if update and start <= end:
+        try:
+            new = []
+            while start <= end:
+                stop, out = min(start + pd.Timedelta(days=29), end), []
+                for pts, var in ((POINTS, VARS), (EXTRA_POINTS, "wind_speed_100m,temperature_2m")):
+                    names = ",".join(f"{v}_previous_day{k}" for v in var.split(",") for k in range(1, 8))
+                    out.append(_weather("https://previous-runs-api.open-meteo.com/v1/forecast", pts, names,
+                                        {"start_date": f"{start:%Y-%m-%d}", "end_date": f"{stop:%Y-%m-%d}"}))
+                new.append(pd.concat(out, axis=1)[parts[0].columns]); start = stop + pd.Timedelta(days=1)
+            tail = pd.concat(parts[1:] + new)
+            i = pd.DataFrame({c: (tail[c] * (1 if "shortwave" in c else 10)).round() for c in tail}).fillna(-9999).astype("int16")
+            np.savez_compressed(DATA / "forecasts_new.npz", v=i.to_numpy(), c=np.array(i.columns, dtype="U"), t=i.index.as_unit("s").asi8)
+            parts = [parts[0], tail]
+        except Exception as e:
+            print("Arkivet med vejrudsigter blev ikke udvidet:", repr(e))
+    d = pd.concat(parts)
+    return {k: d[[c for c in d if c.endswith(f"previous_day{k}")]].rename(columns=lambda c: c.replace(f"_previous_day{k}", ""))
+            for k in range(1, 8)}
+
+
+def fuel_table(days):
+    """Hvad det omtrent koster at lave strøm på gas, kr/kWh. Kun priser, der var kendt dagen før prognosen."""
+    g = pd.DataFrame(get(EDS + "GasDailyBalancingPrice", {"start": HISTORY_START, "limit": 0,
+                                                         "columns": "GasDay,EEXSpotIndexEUR_MWh"})["records"])
+    g = g.set_index(pd.to_datetime(g.GasDay)).sort_index().EEXSpotIndexEUR_MWh.astype(float)
+    r = requests.get("https://energy-api.instrat.pl/api/prices/co2", headers=UA, timeout=60, params={
+        "date_from": "01-01-2024T00:00:00Z", "date_to": f"{days[-1]:%d-%m-%Y}T00:00:00Z"})
+    r.raise_for_status()
+    c = pd.DataFrame(r.json())
+    c = c.set_index(pd.to_datetime(c.date).dt.tz_localize(None).dt.normalize()).sort_index().price.astype(float).groupby(level=0).last()
+    g, c = g.reindex(days).ffill(limit=7), c.reindex(days).ffill(limit=12)
+    cost = (2 * g + .4 * c) * 7.46 / 1000
+    return pd.DataFrame({"ccgt": cost, "ccgt_d": cost - cost.rolling(7, min_periods=3).mean(), "_gas": g, "_co2": c}).shift(2)
 
 
 def fetch_outages():
@@ -311,8 +361,57 @@ def with_level(f, lead, lvl, byh, ctx):
     f["nuc_delta"] = f.nuc_out - c.get("nuc_base", np.nan)
     for k in GROUPS["Priser i nabolandene"]:
         f[k] = c[k] - f.level
+    f["ccgt"], f["ccgt_d"] = c.get("ccgt", np.nan), c.get("ccgt_d", np.nan)
+    f["ccgt_rel"] = f.ccgt - f.level
     f["wind_rel"], f["sun_rel"], f["temp_rel"] = f.wind_day - c._wind, f.sun_day - c._sun, f.temp - c._temp
     return f
+
+
+def lear_inputs(f, price):
+    """Tilføjer det, den lineære model skal bruge: døgnpriser den sidst kendte dag og dagen før samt ugedage."""
+    f = f.copy()
+    l = price.index.tz_convert(TZ)
+    h = price.groupby([pd.to_datetime(l.date), l.hour]).mean().unstack().ffill(axis=1)
+    ref = pd.to_datetime(f.date) - pd.to_timedelta(f.lead, unit="D")
+    new = {f"h{c}_{k}": h[c].reindex(ref - pd.Timedelta(days=k)).values - f.level.values for k in (0, 1) for c in h}
+    new |= {f"dow{k}": (f.dow == k).astype(float).values for k in range(7)}
+    return pd.concat([f, pd.DataFrame(new, f.index)], axis=1)
+
+
+LEAR = (["wind_sea", "wind_land", "wind_de", "sun_dk", "sun_de", "temp", "wind_day", "sun_day", "wind_uk", "wind_baltic",
+         "wind_se", "wind_nl", "wind_rel", "sun_rel", "temp_rel", "level", "level_h", "trend", "spread", "hol", "hyd_no2",
+         "hyd_change", "nuc_out", "nuc_delta", "ccgt", "ccgt_d", "ccgt_rel"] + GROUPS["Priser i nabolandene"]
+        + [f"dow{k}" for k in range(7)] + [f"h{c}_{k}" for k in (0, 1) for c in range(24)])
+
+
+def _lear_one(tr, te, cols):
+    tr, ok = tr.dropna(subset=cols + ["price"]), te.dropna(subset=cols)
+    if len(tr) < 150 or not len(ok):
+        return pd.Series(dtype=float)
+    sc, y = RobustScaler(), (tr.price - tr.level).to_numpy()
+    med = np.median(y); mad = np.median(np.abs(y - med)) * 1.4826 + 1e-6
+    A = np.clip(np.nan_to_num(sc.fit_transform(tr[cols])), -8, 8)
+    B = np.clip(np.nan_to_num(sc.transform(ok[cols])), -8, 8)
+    m = LassoLarsIC(criterion="aic", max_iter=2000).fit(A, np.arcsinh((y - med) / mad))
+    return pd.Series(np.sinh(np.clip(m.predict(B), -6, 6)) * mad + med + ok.level.to_numpy(), ok.index)
+
+
+def lear(tr, te):
+    """LEAR: en lineær model pr. time på døgnet og antal dage frem."""
+    cols = [c for c in LEAR if te[c].notna().all() and tr[c].notna().mean() > .5]
+    jobs = [(g, te[(te.lead == k[0]) & (te.hour == k[1])], cols) for k, g in tr.groupby(["lead", "hour"])]
+    out = Parallel(-1)(delayed(_lear_one)(*j) for j in jobs if len(j[1]))
+    return pd.concat(out)
+
+
+def combine(tr_mix, tr_real, te, cfg, quantiles):
+    """2/3 beslutningstræer og 1/3 LEAR. Vægtene er valgt på et års test. Mangler LEAR en time, bruges træerne alene."""
+    q = [pd.Series(m.predict(te[feats(cfg)]) + te.level, te.index) for m in fit(tr_mix, cfg, quantiles)]
+    try:
+        q3 = lear(tr_real, te).reindex(te.index).fillna(q[0])
+    except Exception as e:
+        print("LEAR fejlede, bruger kun træerne:", repr(e)); q3 = q[0]
+    return (2 * q[0] + q3) / 3, q
 
 
 def feats(cfg):
@@ -476,7 +575,7 @@ def notify(secret, title, body, at=None):
     return True
 
 
-def forecast_area(area, prices, wx, extra, cfg, log, now, today):
+def forecast_area(area, prices, wx, old_fc, extra, cfg, log, now, today):
     """Prognose for ét prisområde: spotpris i kr/kWh ekskl. moms med usikkerhedsinterval."""
     print("==", area)
     price, areas = prices[area].dropna(), prices.drop(columns=area)
@@ -486,6 +585,10 @@ def forecast_area(area, prices, wx, extra, cfg, log, now, today):
     ctx = daily_context(price, areas, wx[wx.index <= last_known], last_day, extra)
     f = features(wx, price.index); f["price"] = price
     train = pd.concat([with_level(f, L, lvl, byh, ctx) for L in range(1, 9)]).dropna(subset=BASE + ["price"])
+
+    # Samme dage igen, men med vejret, som det var forudsagt på det tidspunkt
+    real = pd.concat([with_level(features(old_fc[min(L + 1, 7)], price.index).assign(price=price), L, lvl, byh, ctx)
+                      for L in range(1, 8)]).dropna(subset=BASE + ["price"])
 
     # Ugentlig selvforbedring
     age = (pd.Timestamp(today) - pd.Timestamp(cfg.get("tuned", "2000-01-01"))).days
@@ -503,16 +606,18 @@ def forecast_area(area, prices, wx, extra, cfg, log, now, today):
         raise SystemExit("Vejrprognosen dækker ikke hele ugen")
     use = {**cfg, "groups": [g for g in cfg["groups"] if g in GROUPS and X[GROUPS[g]].notna().mean().min() > .8]}
 
-    # Test på de seneste 28 dage, som modellen ikke har set. Vejret er her næsten perfekt, så tallet er optimistisk.
-    d = pd.to_datetime(train.date); cut = pd.Timestamp(last_day) - pd.Timedelta(days=28)
-    tr, te = train[d <= cut], train[(d > cut) & (train.lead == 4)]
-    m = fit(tr, use, (None,))[0]
-    bt = {"model": round(float((m.predict(te[feats(use)]) + te.level - te.price).abs().mean() * 1.25), 3),
+    # Test på de seneste 28 dage i arkivet, som modellen ikke har set, med de vejrudsigter, der fandtes dengang.
+    d, dr = pd.to_datetime(train.date), pd.to_datetime(real.date)
+    cut = dr.max() - pd.Timedelta(days=28)
+    te = real[(dr > cut) & (real.lead == 4)]
+    old = real[(dr <= cut) & (real.lead == 4)]
+    bp, _ = combine(pd.concat([train[d <= cut], real[dr <= cut]]), lear_inputs(old, price), lear_inputs(te, price), use, (None,))
+    bt = {"model": round(float((bp.to_numpy() - te.price.to_numpy()).__abs__().mean() * 1.25), 3),
           "naiv": round(float((te.level + te.level_h - te.price).abs().mean() * 1.25), 3)}
 
-    q3 = np.column_stack([k.predict(X[feats(use)]) + X.level for k in fit(train, use, (.1, None, .9))])
-    # De tre modeller trænes hver for sig og kan krydse hinanden. Sortering gør dem indbyrdes konsistente.
-    rlo, raw, rhi = (pd.Series(c, X.index) for c in np.sort(q3, axis=1).T)
+    raw, (gb, q10, q90) = combine(pd.concat([train, real]), lear_inputs(real, price), lear_inputs(X, price), use, (None, .1, .9))
+    # Intervallet følger med bedste bud og kan ikke vende omvendt
+    rlo, rhi = raw - (gb - q10).clip(lower=0), raw + (q90 - gb).clip(lower=0)
     naive = X.level + X.level_h
     lf = log_frame(log, price)
     corr = learn_from_errors(lf)
@@ -564,12 +669,19 @@ def main():
         status["hydro_no2"], status["hydro_no2_dev"] = (round(float(extra[c].iloc[-1]), 3) for c in ("_fill", "hyd_no2"))
     except Exception as e:
         print("Norske magasiner mangler i dag:", repr(e))
+    try:
+        fuel = fuel_table(days)
+        extra = extra.join(fuel.drop(columns=["_gas", "_co2"]))
+        status["gas"], status["co2"] = round(float(fuel._gas.iloc[-1]), 1), round(float(fuel._co2.iloc[-1]), 1)
+    except Exception as e:
+        print("Gas og CO2 mangler i dag:", repr(e))
     print(status)
+    old_fc = archived_forecasts(now, tuning)
     fees, grids = tariffs([today + timedelta(days=i) for i in range(9)])
 
     out, sent = {}, False
     for a in AREAS:
-        rows, info, model[a], log[a] = forecast_area(a, prices, wx, extra.drop(columns="_fill", errors="ignore"),
+        rows, info, model[a], log[a] = forecast_area(a, prices, wx, old_fc, extra.drop(columns="_fill", errors="ignore"),
                                                      model.get(a, {}), log.get(a, {}), now, today)
         out[a] = {"rows": rows, **info}
     dump = lambda n, o: (DOCS / n).write_text(json.dumps(o, ensure_ascii=False, separators=(",", ":")))
