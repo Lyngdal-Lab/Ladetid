@@ -4,61 +4,138 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Ladetid">
 <link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><title>Ladetid</title>
 <style>
-:root{color-scheme:light dark;--bg:#f4f5f2;--card:#fcfcfb;--ink:#16201c;--mut:#5d6863;--line:#dfe3df;--c:#2a78d6;--win:#1baf7a}
-@media(prefers-color-scheme:dark){:root{--bg:#111513;--card:#1a1a19;--ink:#eef2ef;--mut:#a3ada8;--line:#343a37;--c:#3987e5;--win:#199e70}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,system-ui,sans-serif;padding:calc(20px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
-main{max-width:640px;margin:auto}h1{font-size:28px;line-height:1.15;margin:2px 0 6px;letter-spacing:-.02em}h2{font-size:17px;margin:26px 0 8px}
-.m{color:var(--mut);font-size:14px;margin:4px 0}.big{font-size:20px;margin:0}
-label{display:flex;justify-content:space-between;align-items:center;margin:20px 0 10px}select{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit}
-#box{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow-x:auto}svg{display:block;touch-action:pan-x pan-y}
-svg text{fill:var(--mut);font-size:12px}#tip{min-height:22px;font-variant-numeric:tabular-nums}
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:11px 4px;border-bottom:1px solid var(--line);text-align:left}th{font-size:13px;color:var(--mut);font-weight:500}td:last-child,th:last-child{text-align:right}.best td{font-weight:650}small{color:var(--mut);font-weight:400;display:block}
+:root{color-scheme:light dark;--bg:#f1f3ef;--card:#fcfcfb;--ink:#14201a;--mut:#5a665f;--line:#dde2dc;--c:#2a78d6;--c2:#9dc3ee;--win:#12805a;--win2:#6cc3a0;--hero:#12663f;--heroink:#f3f8f4;--heromut:#c3dccd;--soft:#e7ebe5}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1311;--card:#1a1d1b;--ink:#edf2ee;--mut:#a2ada6;--line:#313834;--c:#4a93e8;--c2:#2b527f;--win:#35b886;--win2:#1f7557;--hero:#124a31;--heromut:#a9cdb9;--soft:#262c28}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,sans-serif;padding:calc(14px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));-webkit-text-size-adjust:100%}
+main{max-width:600px;margin:auto}h2{font-size:18px;margin:0;letter-spacing:-.01em}.m{color:var(--mut);font-size:14px;margin:0}
+.top button{all:unset;cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:0 16px;height:42px;font-size:15px;font-weight:600}
+.top{display:flex;justify-content:space-between;align-items:center;padding:0 4px 10px}.top b{font-size:20px}
+.hero{background:var(--hero);color:var(--heroink);border-radius:20px;padding:18px}
+.hero p{margin:0}.hero .s{color:var(--heromut);font-size:15px}.hero h1{font-size:33px;line-height:1.08;letter-spacing:-.025em;margin:4px 0 14px}
+.nums{display:flex;gap:26px}.nums b{display:block;font-size:22px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}.nums span{font-size:13px;color:var(--heromut)}
+#note{margin-top:14px;font-size:15px}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px}.row+.row{border-top:1px solid var(--line)}
+.step{display:flex;align-items:center;background:var(--soft);border-radius:12px}.step button{all:unset;width:44px;height:44px;text-align:center;font-size:23px;color:var(--c);cursor:pointer}.step output{min-width:54px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+.row{padding:5px 0}select{font:inherit;font-weight:600;color:inherit;background:var(--soft);border:0;border-radius:12px;height:44px;padding:0 12px;max-width:62%}
+#sup{font:inherit;font-weight:600;color:inherit;background:var(--soft);border:0;border-radius:12px;height:44px;width:92px;padding:0 12px;text-align:right}#done{all:unset;box-sizing:border-box;cursor:pointer;width:100%;text-align:center;background:var(--hero);color:var(--heroink);font-weight:600;border-radius:12px;height:46px;margin-top:10px}
+.seg{display:flex;background:var(--soft);border-radius:11px;padding:3px}.seg button{all:unset;cursor:pointer;padding:0 14px;height:36px;line-height:36px;border-radius:9px;font-size:15px;color:var(--mut)}.seg [aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:600}
+#read{min-height:46px;margin:12px 0 6px;font-variant-numeric:tabular-nums}#read b{display:block;font-size:19px}#read span{color:var(--mut);font-size:14px}
+.ch{position:relative;margin:0 -16px}#ax{position:absolute;left:0;top:0;pointer-events:none;background:var(--card)}
+#sc{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}#sc::-webkit-scrollbar{display:none}svg{display:block}svg text{fill:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}svg .d{fill:var(--ink);font-weight:600;font-size:13px}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:10px}.key .un{background:repeating-linear-gradient(45deg,var(--c2) 0 2px,transparent 2px 4px);border:1px solid var(--c2)}.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+#heat{display:grid;grid-template-columns:44px repeat(24,1fr);gap:3px 1px;align-items:center;font-size:12px;color:var(--mut)}#heat u{height:30px;background:var(--c);border-radius:2px;cursor:pointer}#heat u.w{box-shadow:inset 0 -5px var(--win)}#heat span{white-space:nowrap}
+.day{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:1fr auto 84px;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}.day b{font-weight:600}.day em small{font-weight:400;white-space:nowrap}.day small{display:block;color:var(--mut);font-size:13px}.day em{font-style:normal;text-align:right;font-weight:600;font-size:18px}.day.best em,.day.best b{color:var(--win)}
+summary{cursor:pointer;font-weight:600;font-size:17px;min-height:32px;display:flex;align-items:center;justify-content:space-between;list-style:none}summary::-webkit-details-marker{display:none}summary:after{content:"";width:9px;height:9px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg);margin-right:4px}details[open] summary:after{transform:rotate(-135deg)}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums;margin-top:10px}td,th{padding:8px 0;border-top:1px solid var(--line);text-align:left}th{font-size:13px;color:var(--mut);font-weight:500}td:last-child,th:last-child{text-align:right}
+[hidden]{display:none!important}
 </style></head><body><main>
-<p class="m" id="upd">Henter…</p><h1 id="h"></h1><p class="big" id="p"></p><p class="m" id="b"></p>
-<label>Timer, du skal lade <select id="n"></select></label>
-<div id="box"></div><p class="m" id="tip">Swipe for at se hele ugen. Tryk for at se en time.</p>
-<p class="m">Fuld linje: kendt pris. Stiplet: prognose med usikkerhed. Grønt: billigste periode.</p>
-<h2>Bedste periode hver dag</h2><table><thead><tr><th>Start</th><th>Tid</th><th>kr/kWh</th></tr></thead><tbody id="d"></tbody></table>
-<h2>Hvor god er prognosen?</h2><p class="m" id="a"></p><table id="acc"></table>
-<h2>Hvad har modellen lært?</h2><p class="m" id="l"></p><table><thead><tr><th>Afprøvet</th><th>Resultat</th><th>Forbedring</th></tr></thead><tbody id="src"></tbody></table>
-<p class="m">Priserne er inkl. moms, Dinels nettarif og afgifter, uden elselskabets eget tillæg. Data: Energinet (Energi Data Service) og Open-Meteo.</p>
+<div class="top"><div><b>Ladetid</b><p class="m" id="upd">Henter…</p></div><button id="cog" aria-expanded="false" aria-controls="set"></button></div>
+<section class="sec" id="set" hidden style="margin:0 0 12px"><h2 id="seth">Indstillinger</h2>
+<p class="m" id="setm" style="margin:4px 0 6px">Gemmes kun på denne telefon.</p>
+<div class="row"><label for="area">Prisområde</label><select id="area"><option value="DK1">Vest for Storebælt</option><option value="DK2">Øst for Storebælt</option></select></div>
+<div class="row"><label for="grid">Netselskab</label><select id="grid"></select></div>
+<div class="row"><label for="kw">Ladeeffekt</label><select id="kw"><option value="2.3">2,3 kW</option><option value="3.7">3,7 kW</option><option value="7.4">7,4 kW</option><option value="11">11 kW</option><option value="22">22 kW</option></select></div>
+<div class="row"><label for="sup">Elselskabets tillæg<br><span class="m">øre/kWh inkl. moms</span></label><input id="sup" type="number" inputmode="decimal" min="0" max="200" step="any" placeholder="0"></div>
+<button id="done">Færdig</button></section>
+<section class="hero"><p class="s" id="k">Bedste tidspunkt at lade</p><h1 id="h">&nbsp;</h1>
+<div class="nums" id="nums"></div><p id="note"></p></section>
+<section class="sec">
+<div class="row"><span>Antal ladetimer</span><div class="step"><button data-d="-1" aria-label="Færre timer">−</button><output id="n"></output><button data-d="1" aria-label="Flere timer">+</button></div></div>
+<div class="row"><label for="dl">Færdig senest</label><select id="dl"></select></div>
+<p class="m" id="need" style="padding-top:8px"></p></section>
+<section class="sec"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Priser</h2><div class="seg"><button id="v1" aria-pressed="true">Graf</button><button id="v2" aria-pressed="false">Hele ugen</button></div></div>
+<div id="read"></div>
+<div id="g"><div class="ch"><div id="sc"></div><div id="ax"></div></div><div class="key"><span><i style="background:var(--c)"></i>Kendt pris</span><span><i style="background:var(--c2)"></i>Prognose</span><span><i class="un"></i>Usikkerhed</span><span><i style="background:var(--win)"></i>Bedste periode</span></div></div>
+<div id="w" hidden><div id="heat"></div><div class="key"><span>Jo kraftigere blå, jo dyrere. Grøn streg er bedste periode.</span></div></div>
+</section>
+<section class="sec"><h2 style="margin-bottom:8px">Bedste periode hver dag</h2><div id="days"></div></section>
+<details class="sec"><summary>Hvor god er prognosen?</summary><p class="m" id="acct" style="margin-top:8px"></p><table id="acc"></table></details>
+<details class="sec"><summary>Hvad påvirker prisen lige nu?</summary><div id="fac" style="margin-top:8px"></div></details>
+<details class="sec"><summary>Hvad har modellen lært?</summary><p class="m" id="l" style="margin-top:8px"></p><table><thead><tr><th>Afprøvet</th><th>Resultat</th><th>Forbedring</th></tr></thead><tbody id="src"></tbody></table></details>
+<p class="m" style="padding:14px 4px 0;font-size:13px"><span id="inc"></span> Data: Energinet (Energi Data Service), Open-Meteo, EDF og NVE.</p>
 </main><script>
 const $=i=>document.getElementById(i),Z={timeZone:'Europe/Copenhagen'},H=36e5;
-const kr=x=>x.toFixed(2).replace('.',','),hh=t=>new Date(t).toLocaleString('da-DK',{...Z,hour:'2-digit',hourCycle:'h23'}).replace(/\D/g,'').padStart(2,'0');
-const day=t=>new Date(t).toLocaleDateString('da-DK',{...Z,weekday:'short',day:'numeric',month:'numeric'}),key=t=>new Date(t).toLocaleDateString('sv',Z);
-let D;
+const kr=x=>x.toFixed(2).replace('.',','),hr=t=>+new Date(t).toLocaleString('en-GB',{...Z,hour:'2-digit',hourCycle:'h23'}),hh=t=>String(hr(t)).padStart(2,'0');
+const key=t=>new Date(t).toLocaleDateString('sv',Z),wd=(t,o='long')=>new Date(t).toLocaleDateString('da-DK',{...Z,weekday:o}).replace('.',''),dm=t=>{const[,m,d]=key(t).split('-');return+d+'/'+ +m};
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+const rel=t=>{const n=Date.now(),k=key(t);return k==key(n)?'i dag':k==key(n+24*H)?'i morgen':wd(t)};
+const span=w=>hh(w.s)+'–'+hh(w.e);
+let D,S={area:'DK1',grid:'5790000610099',n:4,kw:11,sup:0,ok:0},dl=0,first=true;
+try{Object.assign(S,JSON.parse(localStorage.ladetid2||'{}'))}catch{}
+const keep=()=>{try{localStorage.ladetid2=JSON.stringify(S)}catch{}};
+function rows(){const g=D.grids[S.grid].days;return D.areas[S.area].rows.map(([u,p,lo,hi,k])=>{const t=u*1e3,d=key(t),h=hr(t),q=g[d],a=(D.fees[d]+q[h<6?0:h>=17&&h<21?2:1])*1.25+S.sup/100;return{t,p:p*1.25+a,lo:lo*1.25+a,hi:hi*1.25+a,known:!!k}})}
 function draw(){
- const n=+$('n').value,R=D.rows.filter(r=>r.t+H>Date.now());
- if(R.length<n){$('h').textContent='Data er forældede';$('b').textContent='Tjek Actions på GitHub.';$('box').innerHTML='';$('d').innerHTML='';return}
- const W=[];for(let i=0;i+n<=R.length;i++){const w=R.slice(i,i+n),a=k=>w.reduce((s,r)=>s+r[k],0)/n;W.push({s:w[0].t,e:w[n-1].t+H,p:a('p'),lo:a('lo'),hi:a('hi'),k:w.every(r=>r.known)})}
- const min=a=>a.reduce((x,y)=>y.p<x.p?y:x),B=min(W),K=W.filter(w=>w.k),k=K.length?min(K):null;
- const T=w=>day(w.s)+' kl. '+hh(w.s)+'–'+hh(w.e);
- $('h').textContent=T(B);$('p').textContent=(B.k?'':'ca. ')+kr(B.p)+' kr/kWh'+(B.k?'':' (prognose)');
- $('b').textContent=B.k||!k?'Billigste periode den næste uge.':'Kan du ikke vente, er den bedste kendte periode '+T(k)+' til '+kr(k.p)+' kr/kWh.';
- const pw=4.2,L=38,h=230,t0=22,b0=204,w=L+R.length*pw+8,mx=Math.max(...R.map(r=>r.hi)),mn=Math.min(0,...R.map(r=>r.lo));
- const st=[.25,.5,1,2,5].find(s=>(mx-mn)/s<=5)||10,y=v=>b0-(v-mn)/(mx*1.05-mn)*(b0-t0),x=i=>L+i*pw;
- let s=`<svg width="${w}" height="${h}" role="img" aria-label="Elpris time for time">`;
- for(let v=Math.ceil(mn/st)*st;v<=mx;v+=st)s+=`<line x1="${L}" x2="${w}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="4" y="${y(v)+4}">${kr(v)}</text>`;
- s+=`<text x="4" y="13">kr/kWh</text>`;
- const bi=R.findIndex(r=>r.t==B.s);s+=`<rect x="${x(bi)}" y="${t0}" width="${n*pw}" height="${b0-t0}" fill="var(--win)" opacity=".35"/>`;
- let last;R.forEach((r,i)=>{const q=key(r.t);if(q!=last){if(i)s+=`<line x1="${x(i)}" x2="${x(i)}" y1="${t0}" y2="${b0}" stroke="var(--line)"/>`;const left=R.slice(i).filter(z=>key(z.t)==q).length;if(left>13)s+=`<text x="${x(i)+4}" y="${h-9}">${day(r.t)}</text>`;last=q}});
- const step=(a,f,i0)=>a.map((r,j)=>`${j?'L':'M'}${x(i0+j)} ${y(f(r))}L${x(i0+j+1)} ${y(f(r))}`).join('');
- const nk=R.filter(r=>r.known).length,A=R.slice(0,nk),F=R.slice(nk);
- if(F.length)s+=`<path fill="var(--c)" opacity=".18" d="${step(F,r=>r.hi,nk)}${F.map((_,j)=>{const i=F.length-1-j;return`L${x(nk+i+1)} ${y(F[i].lo)}L${x(nk+i)} ${y(F[i].lo)}`}).join('')}Z"/><path fill="none" stroke="var(--c)" stroke-width="2" stroke-dasharray="5 3" d="${step(F,r=>r.p,nk)}"/>`;
- if(nk)s+=`<path fill="none" stroke="var(--c)" stroke-width="2" d="${step(A,r=>r.p,0)}"/>`;
- s+=`<line id="cur" y1="${t0}" y2="${b0}" stroke="var(--ink)" visibility="hidden"/></svg>`;$('box').innerHTML=s;
- const sv=$('box').firstChild,mv=e=>{const i=Math.floor((e.clientX-sv.getBoundingClientRect().left-L)/pw),r=R[i];if(!r)return;const c=$('cur');c.setAttribute('x1',x(i+.5));c.setAttribute('x2',x(i+.5));c.setAttribute('visibility','visible');$('tip').textContent=`${day(r.t)} kl. ${hh(r.t)}–${hh(r.t+H)}: ${kr(r.p)} kr/kWh`+(r.known?'':` (prognose, ${kr(r.lo)} til ${kr(r.hi)})`)};
- sv.onpointermove=mv;sv.onpointerdown=mv;
- const G={};W.forEach(w=>{const q=key(w.s);if(!G[q]||w.p<G[q].p)G[q]=w});
- $('d').innerHTML=Object.values(G).map(w=>`<tr class="${w.s==B.s?'best':''}"><td>${day(w.s)}</td><td>${hh(w.s)}–${hh(w.e)}</td><td>${kr(w.p)}<small>${w.k?'kendt':kr(w.lo)+' til '+kr(w.hi)}</small></td></tr>`).join('');
+ if(!D.grids[S.grid])S.grid=Object.keys(D.grids)[0];
+ const R=rows().filter(r=>r.t+H>Date.now()),n=S.n,kwh=n*S.kw;
+ $('n').textContent=n;$('need').textContent=`Ca. ${Math.round(kwh)} kWh ved ${String(S.kw).replace('.',',')} kW`;
+ $('cog').textContent=D.grids[S.grid].name.replace(/ \(.*/,'')+' · '+(S.area=='DK1'?'Vest':'Øst');
+ $('inc').textContent=`Inkl. moms, nettarif (${D.grids[S.grid].name}) og afgifter, ${S.sup?'og elselskabets tillæg':'uden elselskabets tillæg'}.`;
+ if(R.length<n+1){$('h').textContent='Priserne er forældede';$('note').textContent='Prognosen er ikke blevet opdateret. Se under Actions på GitHub.';return}
+ // frister: hver morgen kl. 07
+ const M=R.filter(r=>hr(r.t)==7).map(r=>r.t);
+ $('dl').innerHTML='<option value="0">Når som helst i ugen</option>'+M.map(t=>`<option value="${t}">${cap(rel(t))} kl. 07</option>`).join('');
+ if(!M.includes(dl))dl=0;$('dl').value=dl;
+ const W=[];for(let i=0;i+n<=R.length;i++){const w=R.slice(i,i+n),a=k=>w.reduce((s,r)=>s+r[k],0)/n;W.push({i,s:w[0].t,e:w[n-1].t+H,p:a('p'),lo:a('lo'),hi:a('hi'),k:w.every(r=>r.known)})}
+ const min=a=>a.reduce((x,y)=>y.p<x.p?y:x),ok=W.filter(w=>!dl||w.e<=dl);
+ if(!ok.length){$('h').textContent='Kan ikke nås';$('nums').innerHTML='';$('note').textContent=`Der skal bruges ${n} timer. Vælg en senere frist, eller færre timer.`;$('days').innerHTML='';return}
+ const B=min(ok),K=ok.filter(w=>w.k),kn=K.length?min(K):null,now=W[0],save=(now.p-B.p)*kwh;
+ $('k').textContent=B.k?'Bedste tidspunkt at lade':'Bedste tidspunkt at lade, ifølge prognosen';
+ $('h').innerHTML=`${cap(rel(B.s))}<br>kl. ${span(B)}`;
+ $('nums').innerHTML=`<div><b>${B.k?kr(B.p):kr(B.lo)+'–'+kr(B.hi)}</b><span>kr/kWh${B.k?'':', bedste bud '+kr(B.p)}</span></div><div><b>${B.k?Math.round(B.p*kwh):Math.round(B.lo*kwh)+'–'+Math.round(B.hi*kwh)} kr</b><span>for opladningen</span></div>`;
+ $('note').textContent=B.i==0?'Du kan lige så godt starte med det samme.':
+  !B.k&&kn?`Vil du være sikker på prisen, så lad ${rel(kn.s)} kl. ${span(kn)} til ${kr(kn.p)} kr/kWh.`:save>=1?`Ca. ${Math.round(save)} kr billigere end at starte kl. ${hh(now.s)}.`:'';
+ // graf
+ const pw=10,L=44,h=236,t0=10,b0=184,mx=Math.max(...R.map(r=>r.hi))*1.04,mn=Math.min(0,...R.map(r=>r.lo)),st=[.25,.5,1,2,5].find(s=>(mx-mn)/s<=5)||10,y=v=>b0-(v-mn)/(mx-mn)*(b0-t0),x=i=>L+i*pw,w=x(R.length)+16;
+ let grid='',ax='';for(let v=Math.ceil(mn/st)*st;v<=mx;v+=st){grid+=`<line x1="0" x2="${w}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>`;ax+=`<text x="16" y="${y(v)+4}">${kr(v).replace(/0$/,'')}</text>`}
+ let s=`<svg width="${w}" height="${h}" role="img" aria-label="Elpris time for time"><defs>${[['hb','--c2'],['hg','--win2']].map(([d,c])=>`<pattern id="${d}" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="var(${c})" opacity=".22"/><rect width="2" height="5" fill="var(${c})"/></pattern>`).join('')}</defs>${grid}`,M2='';
+ R.forEach((r,i)=>{const q=hr(r.t),inB=i>=B.i&&i<B.i+n,c=inB?(r.known?'--win':'--win2'):r.known?'--c':'--c2',a=y(Math.max(r.p,0)),z=y(Math.min(r.p,0));
+  if(q==0)s+=`<line x1="${x(i)}" x2="${x(i)}" y1="${t0}" y2="${h-4}" stroke="var(--line)"/>`;
+  if(r.known)s+=`<rect data-i="${i}" x="${x(i)+1}" y="${a}" width="${pw-2}" height="${Math.max(z-a,1)}" rx="2" fill="var(${c})"/>`;
+  else{const l=y(r.lo),u=y(r.hi);s+=`<rect data-i="${i}" x="${x(i)+1}" y="${Math.min(l,y(0))}" width="${pw-2}" height="${Math.max(Math.abs(y(0)-l),1)}" fill="var(${c})"/><rect x="${x(i)}" y="${u}" width="${pw}" height="${Math.max(l-u,1)}" fill="url(#${inB?'hg':'hb'})"/>`;
+   M2+=`${M2?'L':'M'}${x(i)} ${y(r.p)}L${x(i+1)} ${y(r.p)}`}
+  if(q%6==0)s+=`<line x1="${x(i)}" x2="${x(i)}" y1="${b0}" y2="${b0+5}" stroke="var(--mut)"/><text x="${x(i)}" y="${b0+19}" text-anchor="${q?'middle':'start'}" dx="${q?0:3}">${hh(r.t)}</text>`;
+  if(q==0||(i==0&&q<17)){s+=`<text class="d" x="${x(i)+3}" y="${b0+40}">${cap(rel(r.t))} ${dm(r.t)}</text>`}});
+ if(hr(R[0].t)>=17)s+=`<text class="d" x="${x(0)}" y="${b0+40}">I dag</text>`;
+ if(M2)s+=`<path d="${M2}" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`;
+ s+=`<rect id="cur" pointer-events="none" y="${t0}" width="${pw}" height="${b0-t0}" fill="var(--ink)" opacity=".16" visibility="hidden"/></svg>`;
+ $('sc').innerHTML=s;$('ax').innerHTML=`<svg width="${L}" height="${h}">${ax}</svg>`;
+ const show=i=>{const r=R[i];if(!r)return;pick=r.t;const c=$('cur');c.setAttribute('x',x(i));c.setAttribute('visibility','visible');$('read').innerHTML=`<b>${kr(r.p)} kr/kWh</b><span>${cap(rel(r.t))} kl. ${hh(r.t)}–${hh(r.t+H)}, ${r.known?'kendt pris':`prognose, sandsynligvis ${kr(r.lo)}–${kr(r.hi)}`}</span>`};
+ const sv=$('sc').firstChild,at=e=>show(Math.floor((e.clientX-sv.getBoundingClientRect().left-L)/pw));sv.onclick=at;sv.onpointermove=e=>{if(e.pointerType=='mouse')at(e)};
+ $('read').innerHTML='<b>Tryk på en time</b><span>for at se prisen og usikkerheden.</span>';
+ // uge
+ const ps=R.map(r=>r.p),lo=Math.min(...ps),hi=Math.max(...ps),G={};R.forEach((r,i)=>(G[key(r.t)]??=[]).push([r,i]));
+ let q='<span></span>'+[0,6,12,18].map(v=>`<span style="grid-column:span 6">${String(v).padStart(2,'0')}</span>`).join('');
+ for(const g of Object.values(G)){q+=`<span>${cap(wd(g[0][0].t,'short'))} ${dm(g[0][0].t).split('/')[0]}</span>`;const by={};g.forEach(([r,i])=>by[hr(r.t)]=[r,i]);
+  for(let v=0;v<24;v++){const c=by[v];q+=c?`<u data-i="${c[1]}" class="${c[1]>=B.i&&c[1]<B.i+n?'w':''}" style="background:color-mix(in srgb,var(--c) ${Math.round(12+88*(c[0].p-lo)/(hi-lo||1))}%,var(--card))"></u>`:'<i></i>'}}
+ $('heat').innerHTML=q;$('heat').onclick=e=>{if(e.target.dataset.i)show(+e.target.dataset.i)};
+ // dage
+ const P={};ok.forEach(w=>{const z=key(w.s);if(!P[z]||w.p<P[z].p)P[z]=w});
+ const go=i=>$('sc').scrollTo({left:Math.max(0,x(i)-L-60),behavior:first?'auto':'smooth'});
+ $('days').innerHTML=Object.values(P).map(w=>`<button class="day ${w.s==B.s?'best':''}" data-i="${w.i}"><span><b>${cap(rel(w.s))}</b><small>${dm(w.s)}, ${w.k?'kendt pris':R[w.i].known?'delvis prognose':'prognose'}</small></span><span>kl. ${span(w)}</span><em>${kr(w.p)}${w.k?'':`<small>${kr(w.lo)}–${kr(w.hi)}</small>`}</em></button>`).join('');
+ $('days').onclick=e=>{const b=e.target.closest('.day');if(b){view(1);go(+b.dataset.i);show(+b.dataset.i);$('g').scrollIntoView({block:'center',behavior:'smooth'})}};
+ first=false;
 }
-fetch('data.json?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;d.rows.forEach(r=>r.t=Date.parse(r.t));
- for(let i=1;i<=10;i++)$('n').add(new Option(i,i,i==d.hours,i==d.hours));$('n').onchange=draw;
- $('upd').textContent='Opdateret '+new Date(d.updated).toLocaleString('da-DK',{...Z,weekday:'long',hour:'2-digit',minute:'2-digit'});
- const a=Object.entries(d.accuracy),q=d.learning;
- $('a').textContent=`Test på de seneste 28 dage: ${kr(d.backtest.model)} kr/kWh i gennemsnitlig fejl, mod ${kr(d.backtest.naiv)} for et simpelt ugegennemsnit. Testen bruger næsten perfekt vejr, så den er optimistisk.`;
- $('acc').innerHTML=a.length?'<tr><th>Udsendte prognoser</th><th>Fejl</th><th>Ugegennemsnit</th></tr>'+a.map(([k,v])=>`<tr><td>${k} ${k=='1'?'dag':'dage'} frem<small>${v.n} ${v.n==1?'prognose':'prognoser'}</small></td><td>${kr(v.mae)}</td><td>${kr(v.naiv)}</td></tr>`).join(''):'<tr><td>De udsendte prognoser bliver målt her, når de rigtige priser kendes.</td></tr>';
- $('l').textContent=`Modellen trænes hver dag, nu på ${q.days} dages priser. Den afprøver kilder og indstillinger en gang om ugen, senest ${q.tuned}. `+(q.corrected.length?'Den justerer også efter sine egne tidligere fejl.':'Den begynder at justere efter sine egne fejl, når der er mindst 10 målte prognoser.');
- $('src').innerHTML=q.tried.map(t=>`<tr><td>${t.name}</td><td>${t.kept||q.active.includes(t.name)?'Bruges':'Bruges ikke'}</td><td>${(t.gain>0?'+':'')+t.gain.toFixed(1).replace('.',',')} %</td></tr>`).join('');
- draw()}).catch(()=>{$('upd').textContent='Ingen data endnu. Kør workflowet "Elpris" under Actions på GitHub først.'});
+const view=v=>{$('g').hidden=v!=1;$('w').hidden=v!=2;$('v1').setAttribute('aria-pressed',v==1);$('v2').setAttribute('aria-pressed',v==2)};
+$('v1').onclick=()=>view(1);$('v2').onclick=()=>view(2);
+document.querySelectorAll('.step button').forEach(b=>b.onclick=()=>{const v=S.n+ +b.dataset.d;if(v>=1&&v<=12){S.n=v;keep();draw()}});
+const panel=o=>{$('set').hidden=!o;$('cog').setAttribute('aria-expanded',o)};
+$('cog').onclick=()=>panel($('set').hidden);$('done').onclick=()=>{S.ok=1;keep();panel(false);scrollTo(0,0)};
+for(const k of['area','grid','kw','sup'])$(k).onchange=e=>{const v=e.target.value;S[k]=k=='kw'?+v:k=='sup'?Math.max(0,+v||0):v;keep();info();draw()};
+$('dl').onchange=e=>{dl=+e.target.value;draw()};
+const load=()=>fetch('data.json?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;const u=Date.parse(d.updated);
+ $('upd').textContent=`Opdateret ${rel(u)} kl. ${new Date(u).toLocaleTimeString('da-DK',{...Z,hour:'2-digit',minute:'2-digit'})}`;
+ $('grid').innerHTML=Object.entries(d.grids).sort((a,b)=>a[1].name.localeCompare(b[1].name,'da')).map(([k,g])=>`<option value="${k}">${g.name}</option>`).join('');
+ for(const k of['area','grid','kw'])$(k).value=S[k];$('sup').value=S.sup||'';
+ if(!S.ok&&first){$('seth').textContent='Velkommen til Ladetid';$('setm').textContent='Vælg, hvor du bor, og hvordan du lader. Netselskabet står på din elregning. Valgene gemmes kun på denne telefon.';panel(true)}
+ info();draw()}).catch(e=>{if(!D){$('upd').textContent='';$('h').textContent='Ingen data';$('note').textContent='Tjek din forbindelse, og prøv igen.'}else console.error(e)});
+function info(){const d=D.areas[S.area],a=Object.entries(d.accuracy),q=d.learning,num=v=>v.toFixed(1).replace('.',','),st=D.status||{},on=g=>q.active.includes(g)?'Bruges i prognosen.':'Ændrer ikke prognosen nok til at blive brugt.';
+ $('fac').innerHTML=(st.hydro_no2!=null?`<p style="margin:0 0 10px"><b>Vand i Sydvestnorge:</b> ${num(st.hydro_no2*100)} % fyldt, ${num(Math.abs(st.hydro_no2_dev)*100)} procentpoint ${st.hydro_no2_dev<0?'under':'over'} normalen. <span class="m">${on('Vand i norske magasiner')}</span></p>`:'')+(st.nuclear_out_gw!=null?`<p style="margin:0"><b>Fransk atomkraft ude af drift i morgen:</b> ${num(st.nuclear_out_gw)} GW. <span class="m">${on('Fransk atomkraft ude af drift')}</span></p>`:'');
+ $('acct').textContent=`I test på de seneste 28 dage rammer den i gennemsnit ${kr(d.backtest.model)} kr/kWh ved siden af. Et simpelt ugegennemsnit rammer ${kr(d.backtest.naiv)} ved siden af. Testen bruger næsten perfekt vejr, så den er optimistisk.`;
+ $('acc').innerHTML=a.length?'<tr><th>Udsendte prognoser</th><th>Fejl</th><th>Ugegennemsnit</th></tr>'+a.map(([k,v])=>`<tr><td>${k} ${k=='1'?'dag':'dage'} frem (${v.n})</td><td>${kr(v.mae)}</td><td>${kr(v.naiv)}</td></tr>`).join(''):'<tr><td>De udsendte prognoser bliver målt her, når de rigtige priser kendes.</td></tr>';
+ $('l').textContent=`Den trænes hver dag, nu på ${q.days} dages priser, og afprøver kilder og indstillinger en gang om ugen. `+(q.corrected.length?'Den justerer også efter sine egne tidligere fejl.':'Den begynder at justere efter sine egne fejl, når der er mindst 10 målte prognoser.');
+ $('src').innerHTML=q.tried.map(t=>`<tr><td>${t.name}</td><td>${t.kept||q.active.includes(t.name)?'Bruges':'Fravalgt'}</td><td>${(t.gain>0?'+':'')+num(t.gain)} %</td></tr>`).join('');
+}
+load();document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 </script></body></html>
