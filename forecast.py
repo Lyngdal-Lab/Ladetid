@@ -489,7 +489,8 @@ def log_frame(log, price):
     """Tidligere udsendte prognoser sat over for de priser, der faktisk kom."""
     out = []
     for issue, vals in log.items():
-        for t, (raw, naive, lo, hi, final) in vals.items():
+        for t, v in vals.items():
+            raw, naive, lo, hi, final = v[:5]
             ts = pd.Timestamp(int(t), unit="s", tz="UTC")
             if ts in price.index:
                 out.append((issue, (ts.tz_convert(TZ).date() - pd.Timestamp(issue).date()).days,
@@ -514,6 +515,27 @@ def learn_from_errors(lf):
         k = float(np.quantile((g.y - mid).abs() / half, .8))
         out[int(lead)] = (float(w), float(np.clip(1 + trust * (k - 1), .7, 5)))
     return out
+
+
+def review(log, price, n=14):
+    """Hvor godt ramte prognosen? For hvert døgn med kendte priser bruges den sidste prognose, før priserne kom."""
+    l = price.index.tz_convert(TZ)
+    by_day, out = {d: g for d, g in price[l.date >= pd.Timestamp(min(log, default="2099-01-01")).date()].groupby(
+        lambda t: t.tz_convert(TZ).date())}, []
+    for d, act in sorted(by_day.items()):
+        keys = [str(int(t.timestamp())) for t in act.index]
+        issue = max((i for i, v in log.items() if all(k in v for k in keys)), default=None)
+        if issue is None or len(act) < 23:
+            continue
+        v = np.array([[log[issue][k][4], *(log[issue][k][5:7] or log[issue][k][2:4])] for k in keys], dtype=float)
+        a = act.to_numpy()
+        out.append({"d": str(d), "issue": issue, "mae": round(float(np.abs(v[:, 0] - a).mean() * 1.25), 3),
+                    "bias": round(float((v[:, 0] - a).mean() * 1.25), 3), "n": len(a),
+                    "hit": int(((a >= v[:, 1] - .005) & (a <= v[:, 2] + .005)).sum()),
+                    "rows": [[int(k), *(round(float(x), 3) for x in r), round(float(y), 3)] for k, r, y in zip(keys, v, a)]})
+    for r in out[:-1]:
+        del r["rows"]       # kun det nyeste døgn vises time for time
+    return out[-n:]
 
 
 def live_accuracy(lf):
@@ -631,9 +653,10 @@ def forecast_area(area, prices, wx, old_fc, extra, cfg, log, now, today):
     for t in pd.date_range(start, stop, freq="1h", inclusive="left"):
         v = [price[t]] * 3 if t in price.index else [mid[t], lo[t], hi[t]]
         rows.append({"t": t, "spot": v[0], "lo": v[1], "hi": v[2], "known": t in price.index})
+    rev = review(log, price)
     print("Test:", bt, "| bruger:", use["groups"], use["leaves"], use["half_life"])
-    log[str(today)] = {str(int(t.timestamp())): [round(float(z[t]), 3) for z in (raw, naive, rlo, rhi, mid)] for t in raw.index}
-    info = {"backtest": bt, "accuracy": live_accuracy(lf),
+    log[str(today)] = {str(int(t.timestamp())): [round(float(z[t]), 3) for z in (raw, naive, rlo, rhi, mid, lo, hi)] for t in raw.index}
+    info = {"backtest": bt, "accuracy": live_accuracy(lf), "review": rev,
             "learning": {"days": int(d.nunique()), "tuned": cfg.get("tuned"), "active": use["groups"],
                          "tried": cfg.get("tried", []), "corrected": sorted(corr)}}
     return rows, info, cfg, dict(sorted(log.items())[-LOG_DAYS:])
@@ -694,6 +717,10 @@ def main():
                  for n, k in (("p", "spot"), ("lo", "lo"), ("hi", "hi"))}}
                 for x in out[r["area"]]["rows"] if x["t"] >= max(at, now.ceil("h"))]
         title, body = advice(rows, today, r["hours"])
+        rev = out[r["area"]]["review"][-1:]
+        if rev and rev[0]["d"] == str(today + timedelta(days=1)):
+            body += (f"\nPrognosen for i morgen ramte {kr(rev[0]['mae'])}/kWh ved siden af. "
+                     f"{rev[0]['hit']} af {rev[0]['n']} timer lå inden for usikkerheden.")
         print(title, "\n" + body)
         sent |= notify(r["secret"], title, body, None if test or now > at - pd.Timedelta(seconds=30) else at)
     if sent and not test:
