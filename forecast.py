@@ -418,9 +418,28 @@ def combine(tr_mix, tr_real, te, cfg, quantiles):
 GROWTH = np.array([.207, .231, .246, .270, .293, .305, .308]) / .270
 
 
+# Lige efter den sidst kendte pris er fejlen meget mindre. Faktor og ankervægt time for time det første døgn.
+FIRST = np.array([.39, .39, .44, .49, .50, .55, .63, .71])
+ANCHOR = np.array([.97, .93, .88, .82, .75, .70, .42, .22, .12, .10, .05])
+
+
 def growth(f):
     """Glidende vækst i usikkerheden time for time gennem ugen."""
-    return pd.Series(np.interp(f.lead + (f.hour - 11.5) / 24, np.arange(1, 8), GROWTH), f.index)
+    g = np.interp(f.lead + (f.hour - 11.5) / 24, np.arange(1, 8), GROWTH)
+    first = np.append(FIRST, np.full(24 - len(FIRST), 9.))[f.hour.astype(int)]
+    return pd.Series(np.where(f.lead == 1, np.minimum(g, first), g), f.index)
+
+
+def anchor(pred, f, price):
+    """Holder de første timer fast i den sidst kendte pris plus det typiske udsving fra kl. 23 (median af 28 døgn)."""
+    l = price.index.tz_convert(TZ)
+    h = price.groupby([pd.to_datetime(l.date), l.hour]).mean().unstack()
+    step = pd.DataFrame({c: (h[c].shift(-1) - h[23]).rolling(28, min_periods=10).median().shift(1) for c in range(len(ANCHOR))})
+    ref = pd.to_datetime(f.date) - pd.to_timedelta(f.lead, unit="D")
+    last = h[23].reindex(ref).values + step.stack().reindex(pd.MultiIndex.from_arrays([ref, f.hour])).values
+    w = np.where(f.lead == 1, np.append(ANCHOR, np.zeros(24 - len(ANCHOR)))[f.hour.astype(int)], 0.)
+    w = np.where(np.isnan(last), 0., w)
+    return pred * (1 - w) + np.nan_to_num(last) * w
 
 
 def feats(cfg):
@@ -644,6 +663,7 @@ def forecast_area(area, prices, wx, old_fc, extra, cfg, log, now, today):
     te = lear_inputs(real[(dr > cut) & leads], price).reset_index(drop=True)
     bp, (_, b10, b90) = combine(pd.concat([train[d <= cut], real[dr <= cut]]), lear_inputs(real[(dr <= cut) & leads], price),
                                 te, use, (None, .1, .9))
+    bp = anchor(bp, te, price)
     four = te.lead == 4
     bt = {"model": round(float((bp - te.price)[four].abs().mean() * 1.25), 3),
           "naiv": round(float((te.level + te.level_h - te.price)[four].abs().mean() * 1.25), 3)}
@@ -657,6 +677,7 @@ def forecast_area(area, prices, wx, old_fc, extra, cfg, log, now, today):
     print("Usikkerhed:", round(k_lo, 2), "under og", round(k_hi, 2), "over")
 
     raw, (_, q10, q90) = combine(pd.concat([train, real]), lear_inputs(real, price), lear_inputs(X, price), use, (None, .1, .9))
+    raw = anchor(raw, X, price)
     rlo, rhi = raw - k_lo * width(X, q10, q90), raw + k_hi * width(X, q10, q90)
     naive = X.level + X.level_h
     lf = log_frame(log, price)
