@@ -1,0 +1,15 @@
+name: Lab
+on: {push: {branches: [lab]}}
+permissions: {contents: read}
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - uses: actions/cache@v4
+        with: {path: cache, key: "lab-${{ github.run_id }}", restore-keys: lab-}
+      - run: pip install -q "pandas<4" "scikit-learn<2" requests holidays openpyxl
+      - run: python -W ignore lab/run.py
