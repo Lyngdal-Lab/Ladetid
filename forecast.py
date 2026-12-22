@@ -631,15 +631,22 @@ def forecast_area(area, prices, wx, old_fc, extra, cfg, log, now, today):
     # Test på de seneste 28 dage i arkivet, som modellen ikke har set, med de vejrudsigter, der fandtes dengang.
     d, dr = pd.to_datetime(train.date), pd.to_datetime(real.date)
     cut = dr.max() - pd.Timedelta(days=28)
-    te = real[(dr > cut) & (real.lead == 4)]
-    old = real[(dr <= cut) & (real.lead == 4)]
-    bp, _ = combine(pd.concat([train[d <= cut], real[dr <= cut]]), lear_inputs(old, price), lear_inputs(te, price), use, (None,))
-    bt = {"model": round(float((bp.to_numpy() - te.price.to_numpy()).__abs__().mean() * 1.25), 3),
-          "naiv": round(float((te.level + te.level_h - te.price).abs().mean() * 1.25), 3)}
+    leads = real.lead.isin([1, 4, 7])
+    te = lear_inputs(real[(dr > cut) & leads], price).reset_index(drop=True)
+    bp, (_, b10, b90) = combine(pd.concat([train[d <= cut], real[dr <= cut]]), lear_inputs(real[(dr <= cut) & leads], price),
+                                te, use, (None, .1, .9))
+    four = te.lead == 4
+    bt = {"model": round(float((bp - te.price)[four].abs().mean() * 1.25), 3),
+          "naiv": round(float((te.level + te.level_h - te.price)[four].abs().mean() * 1.25), 3)}
+    # Usikkerheden måles: hvor langt over og under bedste bud lå de rigtige priser i testen, i forhold til
+    # modellens egen spredning? 10 % skal ligge under intervallet og 10 % over.
+    spread = lambda lo, hi: ((hi - lo) / 2).clip(lower=.03)
+    z = (te.price - bp) / spread(b10, b90)
+    k_lo, k_hi = max(.5, -float(z.quantile(.1))), max(.5, float(z.quantile(.9)))
+    print("Usikkerhed:", round(k_lo, 2), "under og", round(k_hi, 2), "over")
 
-    raw, (gb, q10, q90) = combine(pd.concat([train, real]), lear_inputs(real, price), lear_inputs(X, price), use, (None, .1, .9))
-    # Intervallet følger med bedste bud og kan ikke vende omvendt
-    rlo, rhi = raw - (gb - q10).clip(lower=0), raw + (q90 - gb).clip(lower=0)
+    raw, (_, q10, q90) = combine(pd.concat([train, real]), lear_inputs(real, price), lear_inputs(X, price), use, (None, .1, .9))
+    rlo, rhi = raw - k_lo * spread(q10, q90), raw + k_hi * spread(q10, q90)
     naive = X.level + X.level_h
     lf = log_frame(log, price)
     corr = learn_from_errors(lf)
