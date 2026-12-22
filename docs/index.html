@@ -25,7 +25,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 #read{min-height:46px;margin:12px 0 6px;font-variant-numeric:tabular-nums}#read b{display:block;font-size:19px}#read span{color:var(--mut);font-size:14px}
 .ch{position:relative;margin:0 -16px}#ax{position:absolute;left:0;top:0;pointer-events:none;background:var(--card)}
 #sc{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}#sc::-webkit-scrollbar{display:none}svg{display:block}svg text{fill:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}svg .d{fill:var(--ink);font-weight:600;font-size:13px}
-.key{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:10px}.key .un{background:repeating-linear-gradient(45deg,var(--c2) 0 2px,transparent 2px 4px);border:1px solid var(--c2)}.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:10px}.key .wh{width:2px;height:14px;background:var(--ink);opacity:.6;vertical-align:-3px;margin-left:4px}.key .un{background:repeating-linear-gradient(45deg,var(--c2) 0 2px,transparent 2px 4px);border:1px solid var(--c2)}.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 #heat{display:grid;grid-template-columns:44px repeat(24,1fr);gap:3px 1px;align-items:center;font-size:12px;color:var(--mut)}#heat u{height:30px;background:var(--c);border-radius:2px;cursor:pointer}#heat u.w{box-shadow:inset 0 0 0 2px var(--ink)}#scale{height:10px;border-radius:5px;margin-top:14px}.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:5px}#rv svg{width:100%;height:auto;margin-top:10px}#heat span{white-space:nowrap}
 .day{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:1fr auto 84px;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}.day b{font-weight:600}.day em small{font-weight:400;white-space:nowrap}.day small{display:block;color:var(--mut);font-size:13px}.day em{font-style:normal;text-align:right;font-weight:600;font-size:18px}.day.best em,.day.best b{color:var(--win)}
 summary{cursor:pointer;font-weight:600;font-size:17px;min-height:32px;display:flex;align-items:center;justify-content:space-between;list-style:none}summary::-webkit-details-marker{display:none}summary:after{content:"";width:9px;height:9px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg);margin-right:4px}details[open] summary:after{transform:rotate(-135deg)}
@@ -50,7 +50,7 @@ table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:ta
 <p class="m" id="need" style="padding-top:8px"></p></section>
 <section class="sec"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Priser</h2><div class="seg"><button id="v1" aria-pressed="true">Graf</button><button id="v2" aria-pressed="false">Hele ugen</button></div></div>
 <div id="read"></div>
-<div id="g"><div class="ch"><div id="sc"></div><div id="ax"></div></div><div class="key"><span><i style="background:var(--c)"></i>Kendt pris</span><span><i style="background:var(--c2)"></i>Prognose</span><span><i class="un"></i>Usikkerhed</span><span><i style="background:var(--win)"></i>Bedste periode</span></div></div>
+<div id="g"><div class="ch"><div id="sc"></div><div id="ax"></div></div><div class="key"><span><i style="background:linear-gradient(90deg,#1a9850,#ffe14d,#d73027);width:34px"></i>Billig til dyr</span><span><i class="wh"></i>Usikkerhed</span><span><i style="background:var(--win);height:4px;width:16px;vertical-align:3px"></i>Bedste periode</span></div></div>
 <div id="w" hidden><div id="heat"></div><div id="scale"></div><div class="ends"><span id="smin"></span><span id="smax"></span></div><p class="m" style="margin-top:8px">Farverne viser ugens priser fra billigst til dyrest. Rammen er bedste periode.</p></div>
 </section>
 <section class="sec"><h2 style="margin-bottom:8px">Bedste periode hver dag</h2><div id="days"></div></section>
@@ -111,18 +111,19 @@ function draw(){
  $('note').textContent=B.i==0?'Du kan lige så godt starte med det samme.':
   !B.k&&kn?`Vil du være sikker på prisen, så lad ${rel(kn.s)} kl. ${span(kn)} til ${kr(kn.p)} kr/kWh.`:save>=1?`Ca. ${Math.round(save)} kr billigere end at starte kl. ${hh(now.s)}.`:'';
  // graf
- const pw=10,L=44,h=236,t0=10,b0=184,mx=Math.max(...R.map(r=>r.hi))*1.04,mn=Math.min(0,...R.map(r=>r.lo)),st=[.25,.5,1,2,5].find(s=>(mx-mn)/s<=5)||10,y=v=>b0-(v-mn)/(mx-mn)*(b0-t0),x=i=>L+i*pw,w=x(R.length)+16;
+ const pw=10,L=44,h=236,t0=20,b0=184,mx=Math.max(...R.map(r=>r.hi))*1.04,mn=Math.min(0,...R.map(r=>r.lo)),st=[.25,.5,1,2,5].find(s=>(mx-mn)/s<=5)||10,y=v=>b0-(v-mn)/(mx-mn)*(b0-t0),x=i=>L+i*pw,w=x(R.length)+16;
  let grid='',ax='';for(let v=Math.ceil(mn/st)*st;v<=mx;v+=st){grid+=`<line x1="0" x2="${w}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>`;ax+=`<text x="16" y="${y(v)+4}">${kr(v).replace(/0$/,'')}</text>`}
- let s=`<svg width="${w}" height="${h}" role="img" aria-label="Elpris time for time"><defs>${[['hb','--c2'],['hg','--win2']].map(([d,c])=>`<pattern id="${d}" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="var(${c})" opacity=".22"/><rect width="2" height="5" fill="var(${c})"/></pattern>`).join('')}</defs>${grid}`,M2='';
- R.forEach((r,i)=>{const q=hr(r.t),inB=i>=B.i&&i<B.i+n,c=inB?(r.known?'--win':'--win2'):r.known?'--c':'--c2',a=y(Math.max(r.p,0)),z=y(Math.min(r.p,0));
+ const pmin=Math.min(...R.map(r=>r.p)),pmax=Math.max(...R.map(r=>r.p)),col=r=>jet((r.p-pmin)/(pmax-pmin||1)),k0=R.findIndex(r=>!r.known);
+ let s=`<svg width="${w}" height="${h}" role="img" aria-label="Elpris time for time"><rect x="${x(B.i)-1}" y="${t0}" width="${n*pw+2}" height="${b0-t0}" rx="5" fill="var(--ink)" opacity=".13"/>${grid}`;
+ R.forEach((r,i)=>{const q=hr(r.t),a=y(Math.max(r.p,0)),z=y(Math.min(r.p,0));
   if(q==0)s+=`<line x1="${x(i)}" x2="${x(i)}" y1="${t0}" y2="${h-4}" stroke="var(--line)"/>`;
-  if(r.known)s+=`<rect data-i="${i}" x="${x(i)+1}" y="${a}" width="${pw-2}" height="${Math.max(z-a,1)}" rx="2" fill="var(${c})"/>`;
-  else{const l=y(r.lo),u=y(r.hi);s+=`<rect data-i="${i}" x="${x(i)+1}" y="${Math.min(l,y(0))}" width="${pw-2}" height="${Math.max(Math.abs(y(0)-l),1)}" fill="var(${c})"/><rect x="${x(i)}" y="${u}" width="${pw}" height="${Math.max(l-u,1)}" fill="url(#${inB?'hg':'hb'})"/>`;
-   M2+=`${M2?'L':'M'}${x(i)} ${y(r.p)}L${x(i+1)} ${y(r.p)}`}
+  s+=`<rect data-i="${i}" x="${x(i)+1}" y="${a}" width="${pw-2}" height="${Math.max(z-a,1)}" rx="2" fill="${col(r)}"/>`;
+  if(!r.known)s+=`<line x1="${x(i+.5)}" x2="${x(i+.5)}" y1="${y(r.hi)}" y2="${y(r.lo)}" stroke="var(--ink)" stroke-width="1.5" opacity=".5"/>`;
   if(q%6==0)s+=`<line x1="${x(i)}" x2="${x(i)}" y1="${b0}" y2="${b0+5}" stroke="var(--mut)"/><text x="${x(i)}" y="${b0+19}" text-anchor="${q?'middle':'start'}" dx="${q?0:3}">${hh(r.t)}</text>`;
   if(q==0||(i==0&&q<17)){s+=`<text class="d" x="${x(i)+3}" y="${b0+40}">${cap(rel(r.t))} ${dm(r.t)}</text>`}});
- if(hr(R[0].t)>=17)s+=`<text class="d" x="${x(0)}" y="${b0+40}">I dag</text>`;
- if(M2)s+=`<path d="${M2}" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`;
+ if(hr(R[0].t)>=17&&hr(R[0].t)<20)s+=`<text class="d" x="${x(0)}" y="${b0+40}">I dag</text>`;
+ if(k0>0)s+=`<line x1="${x(k0)}" x2="${x(k0)}" y1="2" y2="${b0}" stroke="var(--mut)" stroke-dasharray="3 3"/><text x="${x(k0)+5}" y="12">Prognose</text>`;
+ s+=`<rect x="${x(B.i)}" y="${b0+1}" width="${n*pw}" height="4" rx="2" fill="var(--win)"/>`;
  s+=`<rect id="cur" pointer-events="none" y="${t0}" width="${pw}" height="${b0-t0}" fill="var(--ink)" opacity=".16" visibility="hidden"/></svg>`;
  $('sc').innerHTML=s;$('ax').innerHTML=`<svg width="${L}" height="${h}">${ax}</svg>`;
  const show=i=>{const r=R[i];if(!r)return;pick=r.t;const c=$('cur');c.setAttribute('x',x(i));c.setAttribute('visibility','visible');$('read').innerHTML=`<b>${kr(r.p)} kr/kWh</b><span>${cap(rel(r.t))} kl. ${hh(r.t)}–${hh(r.t+H)}, ${r.known?'kendt pris':`prognose, sandsynligvis ${kr(r.lo)}–${kr(r.hi)}`}</span>`};
