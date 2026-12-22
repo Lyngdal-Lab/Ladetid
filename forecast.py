@@ -414,6 +414,15 @@ def combine(tr_mix, tr_real, te, cfg, quantiles):
     return (2 * q[0] + q3) / 3, q
 
 
+# Hvor stor fejlen er 1-7 dage frem i forhold til 4 dage frem. Målt på et helt års test.
+GROWTH = np.array([.207, .231, .246, .270, .293, .305, .308]) / .270
+
+
+def growth(f):
+    """Glidende vækst i usikkerheden time for time gennem ugen."""
+    return pd.Series(np.interp(f.lead + (f.hour - 11.5) / 24, np.arange(1, 8), GROWTH), f.index)
+
+
 def feats(cfg):
     return BASE + [c for g in cfg["groups"] for c in GROUPS[g]]
 
@@ -638,15 +647,17 @@ def forecast_area(area, prices, wx, old_fc, extra, cfg, log, now, today):
     four = te.lead == 4
     bt = {"model": round(float((bp - te.price)[four].abs().mean() * 1.25), 3),
           "naiv": round(float((te.level + te.level_h - te.price)[four].abs().mean() * 1.25), 3)}
-    # Usikkerheden måles: hvor langt over og under bedste bud lå de rigtige priser i testen, i forhold til
-    # modellens egen spredning? 10 % skal ligge under intervallet og 10 % over.
+    # Usikkerheden måles: hvor langt over og under bedste bud lå de rigtige priser i testen? 10 % skal ligge under
+    # intervallet og 10 % over. Modellens egen spredning giver forskellen mellem timerne, GROWTH væksten gennem ugen.
     spread = lambda lo, hi: ((hi - lo) / 2).clip(lower=.03)
-    z = (te.price - bp) / spread(b10, b90)
-    k_lo, k_hi = max(.5, -float(z.quantile(.1))), max(.5, float(z.quantile(.9)))
+    typical = spread(b10, b90).groupby(te.lead).mean()
+    width = lambda f, lo, hi: spread(lo, hi) / np.interp(f.lead, typical.index, typical) * growth(f)
+    z = (te.price - bp) / width(te, b10, b90)
+    k_lo, k_hi = max(.05, -float(z.quantile(.1))), max(.05, float(z.quantile(.9)))
     print("Usikkerhed:", round(k_lo, 2), "under og", round(k_hi, 2), "over")
 
     raw, (_, q10, q90) = combine(pd.concat([train, real]), lear_inputs(real, price), lear_inputs(X, price), use, (None, .1, .9))
-    rlo, rhi = raw - k_lo * spread(q10, q90), raw + k_hi * spread(q10, q90)
+    rlo, rhi = raw - k_lo * width(X, q10, q90), raw + k_hi * width(X, q10, q90)
     naive = X.level + X.level_h
     lf = log_frame(log, price)
     corr = learn_from_errors(lf)
