@@ -17,9 +17,9 @@ HISTORY_START = "2024-01-01"
 MIN_SAVING = 0.10           # kr/kWh, før det kan betale sig at vente
 TUNE_EVERY = 7              # modellen afprøver kilder og indstillinger hver uge (se tidsplanen i elpris.yml)
 LOG_DAYS = 90
-# Advarsel om meget høje priser (spotpris over 2 kr ekskl. moms): dyr prognose og lidt vind i Danmark og Tyskland.
-# På et års test var ca. 8 af 10 advarsler rigtige, og de fangede omkring halvdelen af de dyre døgn.
-RISK_PRICE, RISK_WIND = 1.9, .35
+# Lidt vind i Danmark og Tyskland. Appen advarer om priser over 4 kr, når prognosen samtidig er mindst 3,40 kr alt inkl.
+# På et års test blev 45-58 % af de advarede døgn over 4 kr, og reglen fangede 40-53 % af de døgn, der blev det.
+RISK_WIND = .35
 # Netselskaber: GLN -> (visningsnavn, kode for Nettarif C). Alle bruger tidsinddelingen 0-6, 17-21 og resten.
 GRIDS = {
     "5790000705184": ("Cerius", "30TR_C_ET"), "5790000610099": ("Dinel", "TCL<100_02"),
@@ -690,7 +690,7 @@ def forecast_area(area, prices, wx, old_fc, extra, cfg, log, now, today):
     mid = naive + w * (raw - naive)
     lo, hi = mid - k * (raw - rlo), mid + k * (rhi - raw)
 
-    risk = (mid >= RISK_PRICE) & (X.wind_day / 3 < RISK_WIND)
+    risk = X.wind_day / 3 < RISK_WIND
     start = max(now.floor("h"), pd.Timestamp(today).tz_localize(TZ).tz_convert("UTC"))
     rows = []
     for t in pd.date_range(start, stop, freq="1h", inclusive="left"):
