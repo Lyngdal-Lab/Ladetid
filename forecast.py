@@ -167,8 +167,9 @@ def fetch_outages():
         print("EDF svarer ikke i dag, bruger de gemte nedetider:", e)
     old["pub"], old["start"], old["end"] = (old[c].dt.floor("min") for c in ("pub", "start", "end"))
     old = old.drop_duplicates(["id", "ver", "unit", "start", "end", "loss"], keep="last").sort_values(["pub", "id", "ver"])
-    DATA.mkdir(exist_ok=True)
-    old.to_csv(f, index=False)
+    if not f.exists() or pd.Timestamp.now().day_of_week == 6:   # filen fra EDF rækker tre måneder tilbage
+        DATA.mkdir(exist_ok=True)
+        old.to_csv(f, index=False)
     return old
 
 
