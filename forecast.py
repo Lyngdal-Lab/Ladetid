@@ -1,20 +1,36 @@
 """Ugeprognose for elprisen + daglig ladeanbefaling (data: Energi Data Service, Open-Meteo)."""
-import json, os, time
+import io, json, os, time
 from datetime import timedelta
 from pathlib import Path
 import holidays, numpy as np, pandas as pd, requests
 from sklearn.ensemble import HistGradientBoostingRegressor as HGB
 
 # ---------- Indstillinger ----------
-AREA = "DK1"
-CHARGE_HOURS = 4            # timer i træk: ca. 44 kWh ved 11 kW, dvs. omkring 20-85 % på et 60 kWh batteri
-GRID_GLN, GRID_CODE = "5790000610099", "TCL<100_02"   # Dinel, Nettarif C time
-SUPPLIER_FEE = 0.0          # elselskabets tillæg, kr/kWh ekskl. moms
+AREAS = ["DK1", "DK2"]
+# Hvem får notifikation: navnet på den secret, der holder ntfy-emnet, prisområde, netselskab og timer i træk
+RECIPIENTS = [{"secret": "NTFY_TOPIC", "area": "DK1", "grid": "5790000610099", "hours": 4}]
 NOTIFY_HOUR = 16
-HISTORY_START = "2025-10-01"
+HISTORY_START = "2024-01-01"
 MIN_SAVING = 0.10           # kr/kWh, før det kan betale sig at vente
 TUNE_EVERY = 7              # dage mellem hver gang modellen afprøver kilder og indstillinger
 LOG_DAYS = 90
+# Netselskaber: GLN -> (visningsnavn, kode for Nettarif C). Alle bruger tidsinddelingen 0-6, 17-21 og resten.
+GRIDS = {
+    "5790000705184": ("Cerius", "30TR_C_ET"), "5790000610099": ("Dinel", "TCL<100_02"),
+    "5790000836239": ("Elektrus", "6000091"), "5790001100520": ("Elnet Midt", "T3001"),
+    "5790000392551": ("FLOW Elnet", "FE1 NT-01"), "5790001090166": ("Hammel Elforsyning", "C-Tarif"),
+    "5790000610839": ("Hurup Elværk", "HEV-NT-01T"), "5790000704842": ("Konstant (151)", "C_FBTNTR_B"),
+    "5790000683345": ("Konstant (245)", "C_FBTNTR_B"), "5790001090111": ("L-Net", "3000"),
+    "5790001089023": ("Midtfyns Elforsyning", "TNT15000"), "5790001089030": ("N1 (131)", "CD"),
+    "5790000611003": ("N1 (344)", "T-C-F-T-TD"), "5790002502699": ("N1 (016)", "C-Tarif"),
+    "5790000395620": ("NOE Net", "30030"), "5790000681358": ("Netselskabet Elværk", "5NCFF"),
+    "5790000610877": ("Nord Energi Net", "TAC"), "5790000681327": ("RAH Net", "RAH-C"),
+    "5790000705689": ("Radius", "DT_C_01"), "5790000836727": ("Ravdex", "NT-C"),
+    "5790001095444": ("Sunds Net", "SEF-NT-05"), "5790000392261": ("TREFOR", "C"),
+    "5790000706686": ("TREFOR Øst (Bornholm)", "46"), "5790000706419": ("Tarm Elværk", "TEV-NT-01T"),
+    "5790001088217": ("Veksel", "NT-01"), "5790000610976": ("Vores Elnet", "TNT1009"),
+    "5790001089375": ("Zeanet", "43110"),
+}
 # (navn, bredde, længde)
 POINTS = [("hornsrev", 55.5, 7.8), ("tyskebugt", 54.2, 6.5), ("nordsoe", 56.5, 6.5),
           ("jylland", 56.2, 9.2), ("nordtyskland", 53.5, 9.5), ("sydtyskland", 49.0, 11.0)]
@@ -24,6 +40,8 @@ EXTRA_POINTS = [("doggerbanke", 54.7, 2.0), ("oestersoe", 55.0, 13.0), ("sydsver
 # -----------------------------------
 TZ = "Europe/Copenhagen"
 DOCS = Path(__file__).parent / "docs"
+DATA = Path(__file__).parent / "data"
+UA = {"User-Agent": "Ladetid (privat elprisprognose, github.com/Lyngdal-Lab/Ladetid)"}
 EDS = "https://api.energidataservice.dk/dataset/"
 VARS = "wind_speed_100m,shortwave_radiation,temperature_2m"
 BASE = ["wind_sea", "wind_land", "wind_de", "sun_dk", "sun_de", "temp", "wind_day", "sun_day",
@@ -33,12 +51,14 @@ BASE = ["wind_sea", "wind_land", "wind_de", "sun_dk", "sun_de", "temp", "wind_da
 GROUPS = {
     "Vind og sol i forhold til sidste uge": ["wind_rel", "sun_rel", "temp_rel"],
     "Vind i nabolandene": ["wind_uk", "wind_baltic", "wind_se", "wind_nl"],
-    "Priser i nabolandene": ["lvl_DE", "lvl_NO2", "lvl_SE3", "lvl_SE4"],
+    "Priser i nabolandene": ["lvl_DE", "lvl_NO2", "lvl_SE3", "lvl_SE4", "lvl_DK1", "lvl_DK2"],
     "Nedbør og temperatur i Norge": ["rain_no", "temp_no"],
+    "Fransk atomkraft ude af drift": ["nuc_out", "nuc_delta"],
+    "Vand i norske magasiner": ["hyd_no2", "hyd_no", "hyd_change"],
     "Prisens retning": ["trend", "spread"],
     "Årstid": ["doy_sin", "doy_cos"],
 }
-PARAMS = {"leaves": [24, 12, 48], "half_life": [None, 180, 60]}
+PARAMS = {"leaves": [24, 12, 48], "half_life": [None, 365, 120]}
 DEFAULT = {"groups": [], "leaves": 24, "half_life": None}
 
 
@@ -55,12 +75,17 @@ def get(url, params):
 
 
 def fetch_prices():
-    rec = get(EDS + "DayAheadPrices", {"start": HISTORY_START, "limit": 0,
-              "columns": "TimeUTC,PriceArea,DayAheadPriceDKK"})["records"]
-    d = pd.DataFrame(rec).dropna()
-    d["t"] = pd.to_datetime(d.TimeUTC, utc=True).dt.floor("h")   # kvarter -> time
-    w = (d.assign(v=d.DayAheadPriceDKK.astype(float) / 1000).groupby(["t", "PriceArea"]).v.mean().unstack())
-    return w[AREA].dropna(), w.drop(columns=AREA)
+    """Timepriser i kr/kWh for alle områder. Elspotprices dækker til og med september 2025, DayAheadPrices resten."""
+    old = pd.DataFrame(get(EDS + "Elspotprices", {"start": HISTORY_START, "end": "2025-10-01", "limit": 0,
+                       "columns": "HourUTC,PriceArea,SpotPriceDKK,SpotPriceEUR"})["records"])
+    old["v"] = old.SpotPriceDKK.astype(float).fillna(old.SpotPriceEUR.astype(float) * 7.46)
+    new = pd.DataFrame(get(EDS + "DayAheadPrices", {"start": "2025-10-01", "limit": 0,
+                       "columns": "TimeUTC,PriceArea,DayAheadPriceDKK"})["records"]).dropna()
+    d = pd.concat([old.rename(columns={"HourUTC": "t"})[["t", "PriceArea", "v"]],
+                   new.rename(columns={"TimeUTC": "t", "DayAheadPriceDKK": "v"})])
+    d["t"] = pd.to_datetime(d.t, utc=True).dt.floor("h")   # kvarter -> time
+    d["v"] = d.v.astype(float) / 1000
+    return d.groupby(["t", "PriceArea"]).v.mean().unstack()
 
 
 def _weather(url, points, var, extra):
@@ -75,19 +100,115 @@ def _weather(url, points, var, extra):
     return pd.DataFrame(out)
 
 
-def fetch_weather(now, points=POINTS, var=VARS):
-    end = (now - timedelta(days=2)).strftime("%Y-%m-%d")
-    old = _weather("https://historical-forecast-api.open-meteo.com/v1/forecast", points, var,
-                   {"start_date": HISTORY_START, "end_date": end})
-    new = _weather("https://api.open-meteo.com/v1/forecast", points, var, {"past_days": 3, "forecast_days": 10})
+def fetch_weather(now):
+    """Historik fra data/weather.csv.gz plus de nyeste dage og 10 dages prognose."""
+    hist, fc = "https://historical-forecast-api.open-meteo.com/v1/forecast", "https://api.open-meteo.com/v1/forecast"
+    xvar, f = "wind_speed_100m,temperature_2m,precipitation", DATA / "weather.csv.gz"
+
+    def both(url, extra):
+        a = _weather(url, POINTS, VARS, extra)
+        try:   # ekstrakilder må aldrig vælte den daglige prognose
+            return a.join(_weather(url, EXTRA_POINTS, xvar, extra))
+        except Exception as e:
+            print("Ekstra vejrpunkter mangler:", e)
+            return a
+    old = None
+    if f.exists():
+        old = pd.read_csv(f, index_col=0)
+        old.index = pd.to_datetime(old.index, utc=True)
+    start = pd.Timestamp(HISTORY_START, tz="UTC") if old is None else old.index[-1].floor("D")
+    end, parts = (now - pd.Timedelta(days=2)).floor("D"), []
+    while start <= end:
+        stop = min(start + pd.Timedelta(days=120), end)
+        parts.append(both(hist, {"start_date": f"{start:%Y-%m-%d}", "end_date": f"{stop:%Y-%m-%d}"}))
+        start = stop + pd.Timedelta(days=1)
+        if start <= end:
+            time.sleep(20)   # hensyn til Open-Meteos grænse pr. minut
+    if parts:
+        old = pd.concat(([old] if old is not None else []) + parts)
+        old = old[~old.index.duplicated(keep="last")].sort_index()
+        if not f.exists() or len(parts) > 1 or now.dayofweek == 6:
+            DATA.mkdir(exist_ok=True)
+            old.round(1).to_csv(f)
+    new = both(fc, {"past_days": 3, "forecast_days": 10})
     return new.combine_first(old).interpolate(limit=3)
 
 
+def fetch_outages():
+    """EDF's meldinger om atomkraft ude af drift, alle versioner med udgivelsestidspunkt."""
+    f, cols = DATA / "nuclear.csv.gz", ["Status", "Identifiant", "Nom", "Filière", "Type", "Date de publication"]
+
+    def parse(raw, skip):
+        try:
+            t = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            t = raw.decode("cp1252", "replace")
+        d = pd.read_csv(io.StringIO(t.split("\n", 1)[1] if skip else t), sep=";", decimal=",", low_memory=False)
+        d = d[d["Filière"].str.startswith("Nucl", na=False) & d["Puissance disponible (MW)"].notna()]
+        dt = lambda c: pd.to_datetime(d[c], format="%Y-%m-%d %H:%M:%S" if skip else "%d/%m/%Y %H:%M", errors="coerce")
+        o = pd.DataFrame({"id": d["Identifiant"], "ver": d["Numéro de version"].astype(int), "status": d["Status"],
+                          "unit": d["Nom"], "start": dt("Date de début"),
+                          "end": dt("Date de fin").fillna(pd.Timestamp("2099-01-01")),
+                          "loss": d["Puissance maximale (MW)"].astype(float) - d["Puissance disponible (MW)"].astype(float),
+                          "pub": dt("Date de publication")})
+        return o[(o.end >= pd.Timestamp(HISTORY_START) - pd.Timedelta(days=20)) & (o.loss > 0)].dropna()
+    if f.exists():
+        old = pd.read_csv(f, parse_dates=["start", "end", "pub"])
+    else:
+        r = requests.get("https://opendata.edf.fr/data-fair/api/v1/datasets/historique-des-indisponibilites-des-moyens-"
+                         "de-production-de-edf-sa-depuis-2015/raw", timeout=300, headers=UA)
+        r.raise_for_status()
+        old = parse(r.content, False)
+    try:
+        r = requests.get("https://www.edf.fr/doaat/export/light/csv", timeout=180, headers=UA)
+        r.raise_for_status()
+        old = pd.concat([old, parse(r.content, True)])
+    except Exception as e:
+        print("EDF svarer ikke i dag, bruger de gemte nedetider:", e)
+    old["pub"], old["start"], old["end"] = (old[c].dt.floor("min") for c in ("pub", "start", "end"))
+    old = old.drop_duplicates(["id", "ver", "unit", "start", "end", "loss"], keep="last").sort_values(["pub", "id", "ver"])
+    DATA.mkdir(exist_ok=True)
+    old.to_csv(f, index=False)
+    return old
+
+
+def nuclear_table(out, refs):
+    """GW fransk atomkraft ude af drift på hver måldag, set med det, der var meldt ud dagen før referencedagen."""
+    rows = {}
+    for ref in refs:
+        issue = ref - pd.Timedelta(days=1)
+        o = out[(out["pub"] <= issue + pd.Timedelta(hours=12)) & (out.end > issue - pd.Timedelta(days=7))]
+        o = o[(o.ver == o.groupby("id").ver.transform("max")) & ~o.status.str.startswith("Annul")]
+        r = []
+        for k in range(-6, 10):
+            noon = issue + pd.Timedelta(days=k, hours=12)
+            r.append(o[(o.start <= noon) & (o.end > noon)].groupby("unit").loss.max().sum() / 1000)
+        rows[ref] = [np.mean(r[:7])] + r[7:]
+    return pd.DataFrame.from_dict(rows, orient="index", columns=["nuc_base"] + [f"nuc_{k}" for k in range(9)])
+
+
+def hydro_table(days):
+    """Magasinfyldning i Norge i forhold til normalen for ugen (NVE). Tallet for en søndag kommer onsdagen efter."""
+    d = pd.DataFrame(get("https://biapi.nve.no/magasinstatistikk/api/Magasinstatistikk/HentOffentligData", {}))
+    d["dato"] = pd.to_datetime(d.dato_Id)
+    c = pd.DataFrame(index=days)
+    for name, q in {"hyd_no2": (d.omrType == "EL") & (d.omrnr == 2), "hyd_no": d.omrType == "NO"}.items():
+        s = d[q].set_index("dato").sort_index()
+        normal = s[(s.iso_aar >= 2004) & (s.iso_aar < 2024)].groupby("iso_uke").fyllingsgrad.median()
+        dev = s.fyllingsgrad - s.iso_uke.map(normal).ffill()
+        put = lambda x: x.set_axis(x.index + pd.Timedelta(days=4)).reindex(days, method="ffill", limit=21)
+        c[name] = put(dev)
+        if name == "hyd_no2":
+            c["hyd_change"], c["_fill"] = put(dev.diff(4)), put(s.fyllingsgrad)
+    return c
+
+
 def tariffs(days):
-    """Kr/kWh ekskl. moms pr. (dato, time): nettarif + Energinet + elafgift."""
+    """Pr. dag: faste afgifter samt [lav, høj, spids] for hvert netselskab, kr/kWh ekskl. moms."""
     q = lambda gln, codes: pd.DataFrame(get(EDS + "DatahubPricelist", {"limit": 0, "filter": json.dumps(
-        {"GLN_Number": [gln], "ChargeTypeCode": codes, "ChargeType": ["D03"]})})["records"])
-    grid, state = q(GRID_GLN, [GRID_CODE]), q("5790000432752", ["40000", "41000", "EA-001"])
+        {"GLN_Number": gln, "ChargeTypeCode": codes, "ChargeType": ["D03"]})})["records"])
+    allg = q(list(GRIDS), sorted({c for _, c in GRIDS.values()}))
+    state = q(["5790000432752"], ["40000", "41000", "EA-001"])
 
     def valid(df, d):
         d = pd.Timestamp(d)
@@ -95,15 +216,27 @@ def tariffs(days):
         ok = df[(pd.to_datetime(df.ValidFrom) <= d) & (end > d)].sort_values("ValidFrom")
         # Er næste periodes tarif ikke offentliggjort endnu, bruges den seneste kendte
         return ok if len(ok) else df[pd.to_datetime(df.ValidFrom) <= d].sort_values("ValidFrom")
-    out = {}
-    for d in days:
-        g = valid(grid, d).iloc[-1]
-        p = pd.Series([g[f"Price{i}"] for i in range(1, 25)], dtype=float).ffill()
-        lo, mid, hi = p.min(), p.median(), p.max()   # lav 0-6, spids 17-21, ellers høj
-        fixed = valid(state, d).groupby("ChargeTypeCode").Price1.last().astype(float).sum()
-        for h in range(24):
-            out[(d, h)] = (lo if h < 6 else hi if 17 <= h < 21 else mid) + fixed + SUPPLIER_FEE
-    return out
+    fees = {str(d): round(float(valid(state, d).groupby("ChargeTypeCode").Price1.last().astype(float).sum()), 4) for d in days}
+    grids = {}
+    for gln, (name, code) in GRIDS.items():
+        g, t = allg[(allg.GLN_Number.astype(str) == gln) & (allg.ChargeTypeCode == code)], {}
+        for d in days:
+            v = valid(g, d)
+            if not len(v):
+                break
+            p = pd.Series([v.iloc[-1][f"Price{i}"] for i in range(1, 25)], dtype=float).ffill()
+            t[str(d)] = [round(float(x), 4) for x in (p.min(), p.median(), p.max())]
+        if len(t) == len(days):
+            grids[gln] = {"name": name, "days": t}
+        else:
+            print("Tarif mangler:", name)
+    return fees, grids
+
+
+def add_costs(spot, t, fees, grid):
+    l = t.tz_convert(TZ)
+    lo, mid, hi = grid["days"][str(l.date())]
+    return (spot + fees[str(l.date())] + (lo if l.hour < 6 else hi if 17 <= l.hour < 21 else mid)) * 1.25
 
 
 def features(wx, idx):
@@ -143,7 +276,7 @@ def levels(price, last_day):
     return byh.mean(axis=1), byh
 
 
-def daily_context(price, areas, wx, last_day):
+def daily_context(price, areas, wx, last_day, extra):
     """Hvad man vidste pr. dag: ugeniveauer for nabopriser, vejr og nedbør. Bruger kun data til og med dagen."""
     days = pd.date_range(pd.Timestamp(price.index[0].tz_convert(TZ).date()), pd.Timestamp(last_day))
 
@@ -154,14 +287,14 @@ def daily_context(price, areas, wx, last_day):
     c["trend"] = p.rolling(3, min_periods=2).mean() - p.rolling(7, min_periods=4).mean()
     hi = price.groupby(pd.to_datetime(price.index.tz_convert(TZ).date)).agg(lambda x: x.max() - x.min()).reindex(days)
     c["spread"] = hi.rolling(7, min_periods=4).mean()
-    for a in ("DE", "NO2", "SE3", "SE4"):
+    for a in ("DE", "NO2", "SE3", "SE4", "DK1", "DK2"):
         c[f"lvl_{a}"] = daily(areas[a]).rolling(7, min_periods=4).mean() if a in areas else np.nan
     f = features(wx, wx.index)
     c["_wind"] = daily(f.wind_sea + f.wind_land + f.wind_de).rolling(7, min_periods=4).mean()
     c["_sun"], c["_temp"] = (daily(f[k]).rolling(7, min_periods=4).mean() for k in ("sun_de", "temp"))
     r = "sydnorge_precipitation"
     c["rain_no"] = daily(wx[r]).rolling(30, min_periods=10).mean() if r in wx else np.nan
-    return c
+    return c.join(extra)
 
 
 def with_level(f, lead, lvl, byh, ctx):
@@ -171,9 +304,11 @@ def with_level(f, lead, lvl, byh, ctx):
     f["level"] = lvl.reindex(ref).values
     f["level_h"] = byh.stack().reindex(pd.MultiIndex.from_arrays([ref, f.hour])).values - f.level.values
     c = ctx.reindex(ref).set_index(f.index)
-    for k in ("trend", "spread", "rain_no"):
-        f[k] = c[k]
-    for k in ("lvl_DE", "lvl_NO2", "lvl_SE3", "lvl_SE4"):
+    for k in ("trend", "spread", "rain_no", "hyd_no2", "hyd_no", "hyd_change"):
+        f[k] = c.get(k, np.nan)
+    f["nuc_out"] = c.get(f"nuc_{lead}", np.nan)
+    f["nuc_delta"] = f.nuc_out - c.get("nuc_base", np.nan)
+    for k in GROUPS["Priser i nabolandene"]:
         f[k] = c[k] - f.level
     f["wind_rel"], f["sun_rel"], f["temp_rel"] = f.wind_day - c._wind, f.sun_day - c._sun, f.temp - c._temp
     return f
@@ -197,11 +332,11 @@ def fit(train, cfg, quantiles=(None, .1, .9), iters=250):
     return ms
 
 
-def cv(train, cfg, last_day, folds=4, days=28):
-    """Fejl (kr/kWh inkl. moms) på fire perioder a 28 dage. Hver gang trænes kun på det, der lå før perioden."""
+def cv(train, cfg, last_day, offsets=(0, 28, 56, 84, 182, 273), days=28):
+    """Fejl (kr/kWh inkl. moms) på seks perioder a 28 dage fordelt over året. Hver gang trænes kun på det, der lå før perioden."""
     d, out = pd.to_datetime(train.date), []
-    for k in range(folds):
-        hi = pd.Timestamp(last_day) - pd.Timedelta(days=days * k)
+    for off in offsets:
+        hi = pd.Timestamp(last_day) - pd.Timedelta(days=off)
         lo = hi - pd.Timedelta(days=days)
         tr, te = train[d <= lo], train[(d > lo) & (d <= hi)]
         if d[d <= lo].nunique() < 90:
@@ -308,8 +443,8 @@ def label(w, today):
 kr = lambda x: f"{x:.2f}".replace(".", ",") + " kr"
 
 
-def advice(rows, today):
-    ws = best_windows(rows, CHARGE_HOURS)
+def advice(rows, today, hours):
+    ws = best_windows(rows, hours)
     known = min((w for w in ws if w["known"]), key=lambda w: w["price"], default=None)
     later = min((w for w in ws if not w["known"]), key=lambda w: w["price"])
     if known is None:
@@ -326,10 +461,10 @@ def advice(rows, today):
     return title, body
 
 
-def notify(title, body, at=None):
-    topic = os.environ.get("NTFY_TOPIC", "").strip()
+def notify(secret, title, body, at=None):
+    topic = os.environ.get(secret, "").strip()
     if not topic:
-        print("NTFY_TOPIC mangler, ingen notifikation sendt"); return False
+        print(secret, "mangler, ingen notifikation sendt"); return False
     msg = {"topic": topic, "title": title, "message": body, "tags": ["electric_plug"]}
     if at is not None:
         msg["delay"] = str(int(at.timestamp()))
@@ -340,36 +475,22 @@ def notify(title, body, at=None):
     return True
 
 
-def main():
-    now = pd.Timestamp.now("UTC"); local = now.tz_convert(TZ); today = local.date()
-    test = os.environ.get("TEST") == "true"
-    DOCS.mkdir(exist_ok=True)
-    load = lambda n, d: json.loads((DOCS / n).read_text()) if (DOCS / n).exists() else d
-    state, log = load("state.json", {}), load("log.json", {})
-    if state.get("notified") == str(today) and not test:
-        print("Allerede sendt i dag"); return
-    price, areas = fetch_prices()
+def forecast_area(area, prices, wx, extra, cfg, log, now, today):
+    """Prognose for ét prisområde: spotpris i kr/kWh ekskl. moms med usikkerhedsinterval."""
+    print("==", area)
+    price, areas = prices[area].dropna(), prices.drop(columns=area)
     last_known = price.index[-1]
-    if last_known.tz_convert(TZ).date() <= today and local.hour < 15 and not test:
-        print("Morgendagens priser er ikke klar, prøver igen ved næste kørsel"); return
-    wx = fetch_weather(now)
-    try:   # ekstrakilder må aldrig vælte den daglige prognose
-        wx = wx.join(fetch_weather(now, EXTRA_POINTS, "wind_speed_100m,temperature_2m,precipitation"))
-    except Exception as e:
-        print("Ekstra vejrpunkter mangler i dag:", e)
-
     last_day = last_known.tz_convert(TZ).date()
     lvl, byh = levels(price, last_day)
-    ctx = daily_context(price, areas, wx[wx.index <= last_known], last_day)
+    ctx = daily_context(price, areas, wx[wx.index <= last_known], last_day, extra)
     f = features(wx, price.index); f["price"] = price
     train = pd.concat([with_level(f, L, lvl, byh, ctx) for L in range(1, 9)]).dropna(subset=BASE + ["price"])
 
     # Ugentlig selvforbedring
-    cfg = load("model.json", {})
     age = (pd.Timestamp(today) - pd.Timestamp(cfg.get("tuned", "2000-01-01"))).days
-    if age >= TUNE_EVERY:
+    if age >= TUNE_EVERY or cfg.get("sources") != sorted(GROUPS):
         print("Afprøver datakilder og indstillinger:")
-        cfg = {**tune(train, last_day, cfg), "tuned": str(today)}
+        cfg = {**tune(train, last_day, cfg), "tuned": str(today), "sources": sorted(GROUPS)}
     cfg = {**DEFAULT, **cfg}
 
     stop = (pd.Timestamp(today) + pd.Timedelta(days=8)).tz_localize(TZ).tz_convert("UTC")
@@ -388,11 +509,9 @@ def main():
     bt = {"model": round(float((m.predict(te[feats(use)]) + te.level - te.price).abs().mean() * 1.25), 3),
           "naiv": round(float((te.level + te.level_h - te.price).abs().mean() * 1.25), 3)}
 
-    models = fit(train, use)
-    raw, rlo, rhi = (pd.Series(k.predict(X[feats(use)]) + X.level, X.index) for k in models)
+    q3 = np.column_stack([k.predict(X[feats(use)]) + X.level for k in fit(train, use, (.1, None, .9))])
     # De tre modeller trænes hver for sig og kan krydse hinanden. Sortering gør dem indbyrdes konsistente.
-    q3 = np.sort(np.column_stack([rlo, raw, rhi]), axis=1)
-    rlo, raw, rhi = (pd.Series(q3[:, i], X.index) for i in range(3))
+    rlo, raw, rhi = (pd.Series(c, X.index) for c in np.sort(q3, axis=1).T)
     naive = X.level + X.level_h
     lf = log_frame(log, price)
     corr = learn_from_errors(lf)
@@ -401,30 +520,73 @@ def main():
     mid = naive + w * (raw - naive)
     lo, hi = mid - k * (raw - rlo), mid + k * (rhi - raw)
 
-    tar = tariffs([today + timedelta(days=i) for i in range(9)])
-    start = max(now.ceil("h"), pd.Timestamp(today).tz_localize(TZ).replace(hour=NOTIFY_HOUR).tz_convert("UTC"))
+    start = max(now.floor("h"), pd.Timestamp(today).tz_localize(TZ).tz_convert("UTC"))
     rows = []
     for t in pd.date_range(start, stop, freq="1h", inclusive="left"):
-        known = t in price.index; l = t.tz_convert(TZ); x = tar[(l.date(), l.hour)]
-        a = lambda s: round(float((s[t] + x) * 1.25), 3)
-        p = a(price if known else mid)
-        rows.append({"t": t, "p": p, "lo": p if known else a(lo), "hi": p if known else a(hi), "known": known})
+        v = [price[t]] * 3 if t in price.index else [mid[t], lo[t], hi[t]]
+        rows.append({"t": t, "spot": v[0], "lo": v[1], "hi": v[2], "known": t in price.index})
+    print("Test:", bt, "| bruger:", use["groups"], use["leaves"], use["half_life"])
+    log[str(today)] = {str(int(t.timestamp())): [round(float(z[t]), 3) for z in (raw, naive, rlo, rhi, mid)] for t in raw.index}
+    info = {"backtest": bt, "accuracy": live_accuracy(lf),
+            "learning": {"days": int(d.nunique()), "tuned": cfg.get("tuned"), "active": use["groups"],
+                         "tried": cfg.get("tried", []), "corrected": sorted(corr)}}
+    return rows, info, cfg, dict(sorted(log.items())[-LOG_DAYS:])
 
-    title, body = advice(rows, today)
-    print(title, "\n" + body, "\nTest:", bt)
+
+def main():
+    now = pd.Timestamp.now("UTC"); local = now.tz_convert(TZ); today = local.date()
+    test = os.environ.get("TEST") == "true"
+    DOCS.mkdir(exist_ok=True)
+    load = lambda n, d: json.loads((DOCS / n).read_text()) if (DOCS / n).exists() else d
+    state, log, model = load("state.json", {}), load("log.json", {}), load("model.json", {})
+    if log and "DK1" not in log:
+        log = {"DK1": log}
+    if state.get("notified") == str(today) and not test:
+        print("Allerede sendt i dag"); return
+    prices = fetch_prices()
+    last_day = prices[AREAS[0]].dropna().index[-1].tz_convert(TZ).date()
+    if last_day <= today and local.hour < 15 and not test:
+        print("Morgendagens priser er ikke klar, prøver igen ved næste kørsel"); return
+    wx = fetch_weather(now)
+    days = pd.date_range(HISTORY_START, last_day)
+    extra = pd.DataFrame(index=days)
+    status = {}
+    try:
+        extra = extra.join(nuclear_table(fetch_outages(), days))
+        status["nuclear_out_gw"] = round(float(extra.nuc_1.iloc[-1]), 1)
+    except Exception as e:
+        print("Fransk atomkraft mangler i dag:", repr(e))
+    try:
+        extra = extra.join(hydro_table(days))
+        status["hydro_no2"], status["hydro_no2_dev"] = (round(float(extra[c].iloc[-1]), 3) for c in ("_fill", "hyd_no2"))
+    except Exception as e:
+        print("Norske magasiner mangler i dag:", repr(e))
+    print(status)
+    fees, grids = tariffs([today + timedelta(days=i) for i in range(9)])
+
+    out, sent = {}, False
+    for a in AREAS:
+        rows, info, model[a], log[a] = forecast_area(a, prices, wx, extra.drop(columns="_fill", errors="ignore"),
+                                                     model.get(a, {}), log.get(a, {}), now, today)
+        out[a] = {"rows": rows, **info}
     at = pd.Timestamp(today).tz_localize(TZ).replace(hour=NOTIFY_HOUR)
-    sent = notify(title, body, None if test or now > at - pd.Timedelta(seconds=30) else at)
+    for r in RECIPIENTS:
+        rows = [{"t": x["t"], "known": x["known"], **{n: add_costs(x[k], x["t"], fees, grids[r["grid"]])
+                 for n, k in (("p", "spot"), ("lo", "lo"), ("hi", "hi"))}}
+                for x in out[r["area"]]["rows"] if x["t"] >= max(at, now.ceil("h"))]
+        title, body = advice(rows, today, r["hours"])
+        print(title, "\n" + body)
+        sent |= notify(r["secret"], title, body, None if test or now > at - pd.Timedelta(seconds=30) else at)
     if sent and not test:
         state["notified"] = str(today)
 
-    log[str(today)] = {str(int(t.timestamp())): [round(float(z[t]), 3) for z in (raw, naive, rlo, rhi, mid)] for t in raw.index}
-    log = dict(sorted(log.items())[-LOG_DAYS:])
+    for a in out.values():
+        a["rows"] = [[int(x["t"].timestamp()), round(float(x["spot"]), 4), round(float(x["lo"]), 4),
+                      round(float(x["hi"]), 4), int(x["known"])] for x in a["rows"]]
+    model = {a: model[a] for a in AREAS}
     dump = lambda n, o: (DOCS / n).write_text(json.dumps(o, ensure_ascii=False, separators=(",", ":")))
-    dump("state.json", state); dump("log.json", log); dump("model.json", cfg)
-    dump("data.json", {"updated": now.isoformat(), "title": title, "body": body, "hours": CHARGE_HOURS,
-         "backtest": bt, "accuracy": live_accuracy(lf),
-         "learning": {"days": int(d.nunique()), "tuned": cfg.get("tuned"), "active": use["groups"], "tried": cfg.get("tried", []),
-                      "corrected": sorted(corr)}, "rows": [{**r, "t": r["t"].isoformat()} for r in rows]})
+    dump("state.json", state); dump("log.json", log); dump("model.json", model)
+    dump("data.json", {"v": 2, "updated": now.isoformat(), "areas": out, "fees": fees, "grids": grids, "status": status})
 
 
 if __name__ == "__main__":
