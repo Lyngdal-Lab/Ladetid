@@ -1,0 +1,39 @@
+name: Elpris
+on:
+  schedule:            # UTC. Kører før kl. 16 dansk tid, både sommer og vinter; notifikationen planlægges til kl. 16.
+    - cron: "7 13 * * *"
+    - cron: "7 14 * * *"
+    - cron: "7 15 * * *"
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "Send notifikation med det samme"
+        type: boolean
+        default: true
+permissions:
+  contents: write
+concurrency: elpris
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install "pandas<4" "scikit-learn<2" requests holidays
+      - run: python forecast.py
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TEST: ${{ inputs.test }}
+      - name: Gem data
+        run: |
+          git config user.name elpris-bot
+          git config user.email elpris-bot@users.noreply.github.com
+          git add docs
+          git diff --cached --quiet || (git commit -m "Opdater prognose" && git pull --rebase && git push)
+      - name: Besked ved fejl
+        if: failure()
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: curl -s -d "Elprisprognosen fejlede i dag. Se loggen under Actions på GitHub." "https://ntfy.sh/$NTFY_TOPIC"
