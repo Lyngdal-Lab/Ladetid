@@ -22,6 +22,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .row{padding:5px 0}select{font:inherit;font-weight:600;color:inherit;background:var(--soft);border:0;border-radius:12px;height:44px;padding:0 12px;max-width:62%}
 #name{font:inherit;font-weight:600;color:inherit;background:var(--soft);border:0;border-radius:12px;height:44px;width:180px;padding:0 12px;text-align:right}#del{all:unset;box-sizing:border-box;cursor:pointer;width:100%;text-align:center;color:#c8372d;height:44px;line-height:44px;margin-top:4px}#sup{font:inherit;font-weight:600;color:inherit;background:var(--soft);border:0;border-radius:12px;height:44px;width:92px;padding:0 12px;text-align:right}#done{all:unset;box-sizing:border-box;cursor:pointer;width:100%;text-align:center;background:var(--hero);color:var(--heroink);font-weight:600;border-radius:12px;height:46px;margin-top:10px}
 .seg{display:flex;background:var(--soft);border-radius:11px;padding:3px}.seg button{all:unset;cursor:pointer;padding:0 14px;height:36px;line-height:36px;border-radius:9px;font-size:15px;color:var(--mut)}.seg [aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:600}
+.tx p{margin:10px 0 0}.tx h3{font-size:16px;margin:16px 0 0}.tx h3+p{margin-top:3px}.tx td{vertical-align:top;padding-right:10px}.tx td:last-child{white-space:nowrap;padding-right:0}.er{display:grid;grid-template-columns:52px 1fr 40px;gap:10px;align-items:center;margin-top:7px;font-size:15px;font-variant-numeric:tabular-nums}.er i{height:12px;border-radius:0 4px 4px 0;background:var(--c)}.er b{text-align:right}
 #risk{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#f5b301 18%,var(--card));font-size:15px}#heat u.r{display:grid;place-items:center;text-decoration:none;color:#fff;text-shadow:0 0 3px #000,0 0 2px #000;font-weight:800;font-size:14px}#heat u.r:after{content:"!"}#read{min-height:46px;margin:12px 0 6px;font-variant-numeric:tabular-nums}#read b{display:block;font-size:19px}#read span{color:var(--mut);font-size:14px}
 .ch{position:relative;margin:0 -16px}#ax{position:absolute;left:0;top:0;pointer-events:none;background:var(--card)}
 #sc{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}#sc::-webkit-scrollbar{display:none}svg{display:block}svg text{fill:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}svg .d{fill:var(--ink);font-weight:600;font-size:13px}
@@ -56,9 +57,40 @@ table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:ta
 </section>
 <section class="sec"><h2 style="margin-bottom:8px">Bedste periode hver dag</h2><div id="days"></div></section>
 <section class="sec"><h2 style="margin-bottom:8px">Ramte prognosen?</h2><div id="rv"></div></section>
+<h2 style="margin:26px 4px 0">Bag om prognosen</h2>
 <details class="sec"><summary>Hvor god er prognosen generelt?</summary><p class="m" id="acct" style="margin-top:8px"></p><table id="acc"></table></details>
 <details class="sec"><summary>Hvad påvirker prisen lige nu?</summary><div id="fac" style="margin-top:8px"></div></details>
 <details class="sec"><summary>Hvad har modellen lært?</summary><p class="m" id="l" style="margin-top:8px"></p><table><thead><tr><th>Afprøvet</th><th>Resultat</th><th>Forbedring</th></tr></thead><tbody id="src"></tbody></table></details>
+<details class="sec tx"><summary>Hvordan bliver prisen forudsagt?</summary>
+<p>Priserne for i dag og i morgen er rigtige priser fra elbørsen, når de er offentliggjort omkring kl. 13. Resten af ugen er et bedste bud fra to maskinlæringsmodeller. De er trænet på timepriser siden januar 2024 og bliver trænet forfra ved hver prognose.</p>
+<h3>Beslutningstræer, vægter 2/3</h3><p>Hundredvis af små træer, hvor hvert træ retter fejl fra de forrige (gradient boosting). De er gode til sammenhænge, der ikke er lige linjer. Lidt mindre vind betyder fx mest, når det i forvejen er stille.</p>
+<h3>LEAR, vægter 1/3</h3><p>En lineær model for hver time på døgnet og hvert antal dage frem. Den vælger selv de vigtigste data og er en kendt målestok i forskning i elpriser.</p>
+<h3>Rettelser til sidst</h3><p>De første timer holdes fast i den sidst kendte pris. Har prognosen ramt for højt eller lavt de seneste dage, bliver den næste rettet lidt.</p>
+<p>Det er små, specialiserede modeller og ikke en sprogmodel som ChatGPT eller Claude. Appen er bygget med hjælp fra Claude.</p></details>
+<details class="sec tx"><summary>Hvilke data bruger den?</summary>
+<table><tr><th>Data</th><th>Kilde</th></tr>
+<tr><td>Elpriser i Danmark og nabolandene</td><td>Energinet</td></tr>
+<tr><td>Vind, sol og temperatur fra 11 steder i Nordeuropa</td><td>Open-Meteo</td></tr>
+<tr><td>Gaspris</td><td>Energinet</td></tr>
+<tr><td>CO₂-pris</td><td>Instrat</td></tr>
+<tr><td>Fransk atomkraft ude af drift</td><td>EDF</td></tr>
+<tr><td>Vand i norske magasiner</td><td>NVE</td></tr>
+<tr><td>Nettariffer og afgifter</td><td>Energinet</td></tr></table>
+<p>Alt hentes morgen og eftermiddag. Modellen får også ugedag, helligdage og tidspunkt. Natten til søndag tester den, hvilke kilder der hjælper, og slår resten fra i beslutningstræerne.</p></details>
+<details class="sec tx"><summary>Hvordan skal usikkerheden forstås?</summary>
+<p>Den tynde streg på en søjle går fra en lav til en høj pris, der begge er mulige. Målet er, at den rigtige pris lander på stregen 8 ud af 10 gange. I test på tidligere priser var det ca. 7,5 ud af 10.</p>
+<p id="cov"></p>
+<p>Længden er målt på, hvor meget prognosen faktisk har ramt ved siden af de seneste uger. Derfor bliver stregen længere, når markedet er uroligt, og længere jo flere dage frem du ser.</p>
+<h3>Så meget rammer den typisk ved siden af</h3><div id="err"></div>
+<p class="m">Årstest for Vestdanmark, kr/kWh inkl. moms. Den sidste del af ugen er sværest, fordi vindudsigten bliver usikker.</p></details>
+<details class="sec tx"><summary>Hvad betyder den gule trekant?</summary>
+<p>Den kommer, når prognosen er mindst 3,40 kr/kWh, og der er udsigt til lidt vind i Danmark og Tyskland. Så er der risiko for priser over 4 kr.</p>
+<p>I en årstest for Vestdanmark holdt cirka hver anden advarsel stik, og den fangede omkring halvdelen af de meget dyre døgn. Ingen trekant er altså ikke en garanti for, at prisen bliver lav.</p></details>
+<details class="sec tx"><summary>Hvad kan den ikke?</summary>
+<p><b>Forudse chok.</b> Pludselige pristoppe bliver næsten altid vist for lavt. Den 3. december 2026 kostede strømmen knap 10 kr, og modellen ville have gættet på ca. 4 kr.</p>
+<p><b>Se alt.</b> Den kender ikke kabler, der er ude af drift, eller stop på danske, tyske og svenske kraftværker. Den læser heller ikke nyheder.</p>
+<p><b>Kende din regning.</b> Elselskabets tillæg er kun med, hvis du selv skriver det ind, og abonnementer er ikke med.</p>
+<p>Brug prognosen til at finde de billige timer, og tjek de rigtige priser om eftermiddagen, før du lader.</p></details>
 <p class="m" style="padding:14px 4px 0;font-size:13px"><span id="inc"></span> Data: Energinet (Energi Data Service), Open-Meteo, EDF og NVE. CO₂-pris fra Instrat.</p>
 </main><script>
 const $=i=>document.getElementById(i),Z={timeZone:'Europe/Copenhagen'},H=36e5;
@@ -170,6 +202,8 @@ const load=()=>fetch('data.json?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r
  if($('set').hidden||first)fields();places();if(!P.ok&&first)panel(true);
  info();draw();return true}).catch(e=>{if(!D){$('upd').textContent='';$('h').textContent='Ingen data';$('note').textContent='Tjek din forbindelse, og prøv igen.'}else console.error(e)});
 function info(){const d=D.areas[S.area],nx=d.rows.find(r=>!r[4]),nd=nx?rel(nx[0]*1e3)+' '+dm(nx[0]*1e3):'',a=Object.entries(d.accuracy),q=d.learning,num=v=>v.toFixed(1).replace('.',','),st=D.status||{},on=g=>q.active.includes(g)?'Bruges i prognosen.':'Gør ikke prognosen bedre lige nu, så det er slået fra.';
+ $('err').innerHTML=[.18,.22,.24,.27,.29,.30,.31].map((v,i)=>`<div class="er"><span>${i+1}. dag</span><i style="width:${v/.31*100}%"></i><b>${kr(v)}</b></div>`).join('');
+ {const v=d.review||[],n=v.reduce((s,z)=>s+z.n,0),k=v.reduce((s,z)=>s+z.hit,0);$('cov').hidden=!n;$('cov').textContent=n?`Indtil nu har ${k} af ${n} målte timer ligget på stregen (${Math.round(k/n*100)} %).`:''}
  $('fac').innerHTML=(st.hydro_no2!=null?`<p style="margin:0 0 10px"><b>Vand i Sydvestnorge:</b> ${num(st.hydro_no2*100)} % fyldt, ${num(Math.abs(st.hydro_no2_dev)*100)} procentpoint ${st.hydro_no2_dev<0?'under':'over'} normalen. <span class="m">${on('Vand i norske magasiner')}</span></p>`:'')+(st.nuclear_out_gw!=null?`<p style="margin:0 0 10px"><b>Fransk atomkraft ude af drift ${nd}:</b> ${num(st.nuclear_out_gw)} GW. <span class="m">${on('Fransk atomkraft ude af drift')}</span></p>`:'')+(st.gas!=null?`<p style="margin:0"><b>Gas og CO₂:</b> ${num(st.gas)} €/MWh og ${num(st.co2)} €/ton. <span class="m">${on('Gas- og CO2-priser')}</span></p>`:'');
  $('acct').textContent=`I test på de seneste 28 dage rammer den i gennemsnit ${kr(d.backtest.model)} kr/kWh ved siden af. Et simpelt ugegennemsnit rammer ${kr(d.backtest.naiv)} ved siden af. Tallene gælder fire dage efter den sidst kendte dag og bruger de vejrudsigter, der fandtes dengang.`;
  $('acc').innerHTML=a.length?'<tr><th>Udsendte prognoser</th><th>Fejl</th><th>Ugegennemsnit</th></tr>'+a.map(([k,v])=>`<tr><td>${k} ${k=='1'?'dag':'dage'} frem (${v.n})</td><td>${kr(v.mae)}</td><td>${kr(v.naiv)}</td></tr>`).join(''):'<tr><td>De udsendte prognoser bliver målt her, når de rigtige priser kendes.</td></tr>';
