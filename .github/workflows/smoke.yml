@@ -1,27 +1,8 @@
-name: TabPFN-test
+name: Energinet-test
 on: {push: {branches: [tabpfn], paths: [lab/tab.py]}}
-permissions: {contents: write}
 jobs:
   t:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    strategy: {fail-fast: false, matrix: {v: [A, B, C, D, E], d: [0, 1, 2, 3]}}
-    env: {TABPFN_DISABLE_TELEMETRY: "1", TABPFN_NO_BROWSER: "1", TABPFN_ALLOW_CPU_LARGE_DATASET: "1", PYTHONPATH: "."}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.12"}
-      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q tabpfn==10.5.0 "pandas<4" "scikit-learn<2" requests holidays
-      - run: git fetch -q origin labdata && git checkout FETCH_HEAD -- cache/base.pkl
-      - run: python -u lab/tab.py ${{ matrix.v }} ${{ matrix.d }}
-      - uses: actions/upload-artifact@v4
-        with: {name: "ud-${{ matrix.v }}${{ matrix.d }}", path: "ud_*.pkl"}
-  saml:
-    needs: t
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with: {path: lab/ud, merge-multiple: true}
-      - run: git config user.name elpris-bot; git config user.email elpris-bot@users.noreply.github.com; git add lab; git commit -qm "Testresultater"; git push -q
+      - run: pip install -q requests; python3 lab/tab.py
