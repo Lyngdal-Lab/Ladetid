@@ -700,9 +700,11 @@ def forecast_area(area, prices, wx, old_fc, extra, cfg, log, now, today):
           "naiv": round(float((te.level + te.level_h - te.price)[four].abs().mean() * 1.25), 3)}
     # Usikkerheden måles: hvor langt over og under bedste bud lå de rigtige priser i testen? 10 % skal ligge under
     # intervallet og 10 % over. Modellens egen spredning giver forskellen mellem timerne, GROWTH væksten gennem ugen.
-    spread = lambda lo, hi: ((hi - lo) / 2).clip(lower=.03)
-    typical = spread(b10, b90).groupby(te.lead).mean()
-    width = lambda f, lo, hi: spread(lo, hi) / np.interp(f.lead, typical.index, typical) * growth(f)
+    # Spredningen glattes over 5 timer: hop fra time til time er tilfældige og gjorde ikke intervallet bedre i test.
+    spread = lambda f, lo, hi: ((hi - lo) / 2).clip(lower=.03).groupby(f.lead.to_numpy()).transform(
+        lambda x: x.rolling(5, center=True, min_periods=1).mean())
+    typical = spread(te, b10, b90).groupby(te.lead).mean()
+    width = lambda f, lo, hi: spread(f, lo, hi) / np.interp(f.lead, typical.index, typical) * growth(f)
     z = (te.price - bp) / width(te, b10, b90)
     k_lo, k_hi = max(.05, -float(z.quantile(.1))), max(.05, float(z.quantile(.9)))
     print("Usikkerhed:", round(k_lo, 2), "under og", round(k_hi, 2), "over")
