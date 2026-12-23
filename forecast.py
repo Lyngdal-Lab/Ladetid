@@ -656,6 +656,14 @@ def notify(secret, title, body, at=None):
     return True
 
 
+def save_history(prices):
+    """Alle kendte timepriser til visningen Historik: spotpris inkl. moms i hele øre fra HISTORY_START."""
+    p = prices[AREAS].dropna(how="all")
+    p = p.reindex(pd.date_range(p.index[0], p.index[-1], freq="1h"))
+    (DOCS / "history.json").write_text(json.dumps({"start": int(p.index[0].timestamp()), **{
+        a: [None if pd.isna(v) else int(round(v * 125)) for v in p[a]] for a in AREAS}}, separators=(",", ":")))
+
+
 def forecast_area(area, prices, wx, old_fc, extra, cfg, log, now, today):
     """Prognose for ét prisområde: spotpris i kr/kWh ekskl. moms med usikkerhedsinterval."""
     print("==", area)
@@ -812,6 +820,7 @@ def main():
     if not morning:
         dump("state.json", state); dump("log.json", log)
     dump("model.json", model)
+    save_history(prices)
     dump("data.json", {"v": 2, "updated": now.isoformat(), "areas": out, "fees": fees, "grids": grids, "status": status})
 
 
