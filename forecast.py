@@ -529,6 +529,34 @@ def log_frame(log, price):
     return pd.DataFrame(out, columns=["issue", "lead", "y", "raw", "naive", "lo", "hi", "final"])
 
 
+# Fejlen hænger ved fra dag til dag (korrelation ca. 0,5). Så meget af den føres videre 1-7 dage frem.
+CARRY = np.array([1, .5, .25, .12, .06, .03, 0])
+
+
+def recent_errors(log, price):
+    """Døgnfejl (rigtig pris minus modellens eget bud, kr/kWh ekskl. moms) for den sidste prognose før hvert døgn."""
+    out = {}
+    if not log:
+        return pd.Series(dtype=float)
+    l = price.index.tz_convert(TZ)
+    recent = price[l.date >= pd.Timestamp(min(log)).date()]
+    for d, act in recent.groupby(recent.index.tz_convert(TZ).date):
+        keys = [str(int(t.timestamp())) for t in act.index]
+        issue = max((i for i, v in log.items() if all(k in v for k in keys)), default=None)
+        if issue is not None and len(act) >= 23:
+            out[pd.Timestamp(d)] = float(np.mean(act.to_numpy() - np.array([log[issue][k][0] for k in keys])))
+    return pd.Series(out, dtype=float).sort_index()
+
+
+def carry_over(err, last_day, lead):
+    """Rettelse ud fra det seneste døgns fejl og de seneste 14 døgns skævhed. Begrænset, så ét chok ikke tager over."""
+    last_day = pd.Timestamp(last_day)
+    one = np.clip(err.get(last_day, 0.), -.2, .2)
+    two = err[(err.index > last_day - pd.Timedelta(days=14)) & (err.index <= last_day)]
+    bias = np.clip(two.mean(), -.1, .1) if len(two) >= 7 else 0.
+    return pd.Series(.35 * CARRY[np.clip(lead.astype(int), 1, 7) - 1] * one + .3 * bias, lead.index)
+
+
 def learn_from_errors(lf):
     """Lærer af egne fejl pr. antal dage frem: hvor meget modellen fortjener tillid i forhold til et simpelt
     ugegennemsnit, og hvor bredt usikkerhedsintervallet skal være. Små datamængder trækkes mod ingen ændring."""
@@ -680,14 +708,18 @@ def forecast_area(area, prices, wx, old_fc, extra, cfg, log, now, today):
     print("Usikkerhed:", round(k_lo, 2), "under og", round(k_hi, 2), "over")
 
     raw, (_, q10, q90) = combine(pd.concat([train, real]), lear_inputs(real, price), lear_inputs(X, price), use, (None, .1, .9))
+    err = recent_errors(log, price)
+    extra_fix = carry_over(err, last_day, X.lead)
+    fixed = anchor(raw + extra_fix, X, price)   # ankeret har stadig det sidste ord de første timer
     raw = anchor(raw, X, price)
+    print("Seneste døgnfejl:", err.tail(3).round(3).to_dict(), "| rettelse 1. dag:", round(float(extra_fix.iloc[0]), 3))
     rlo, rhi = raw - k_lo * width(X, q10, q90), raw + k_hi * width(X, q10, q90)
     naive = X.level + X.level_h
     lf = log_frame(log, price)
     corr = learn_from_errors(lf)
     days_out = pd.Series([(t.date() - today).days for t in X.index.tz_convert(TZ)], X.index)
     w, k = (days_out.map(lambda L, i=i: corr.get(L, (1., 1.))[i]) for i in (0, 1))
-    mid = naive + w * (raw - naive)
+    mid = naive + w * (raw - naive) + (fixed - raw)
     lo, hi = mid - k * (raw - rlo), mid + k * (rhi - raw)
 
     risk = X.wind_day / 3 < RISK_WIND
@@ -702,7 +734,8 @@ def forecast_area(area, prices, wx, old_fc, extra, cfg, log, now, today):
     log[str(today)] = {str(int(t.timestamp())): [round(float(z[t]), 3) for z in (raw, naive, rlo, rhi, mid, lo, hi)] for t in raw.index}
     info = {"backtest": bt, "accuracy": live_accuracy(lf), "review": rev,
             "learning": {"days": int(d.nunique()), "tuned": cfg.get("tuned"), "active": use["groups"],
-                         "tried": cfg.get("tried", []), "corrected": sorted(corr)}}
+                         "tried": cfg.get("tried", []), "corrected": sorted(corr),
+                         "carry": round(float(extra_fix.iloc[0]) * 125, 1)}}
     return rows, info, cfg, dict(sorted(log.items())[-LOG_DAYS:])
 
 
