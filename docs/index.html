@@ -79,6 +79,7 @@ table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:ta
 <details class="sec tx"><summary>Hvilke data bruger den?</summary>
 <table><tr><th>Data</th><th>Kilde</th></tr>
 <tr><td>Elpriser i Danmark og nabolandene</td><td>Energinet</td></tr>
+<tr><td>Morgendagens priser, indtil næste kørsel</td><td>Elprisen lige nu.dk</td></tr>
 <tr><td>Vind, sol og temperatur fra 11 steder i Nordeuropa</td><td>Open-Meteo</td></tr>
 <tr><td>Gaspris</td><td>Energinet</td></tr>
 <tr><td>CO₂-pris</td><td>Instrat</td></tr>
@@ -100,7 +101,7 @@ table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:ta
 <p><b>Se alt.</b> Den kender ikke kabler, der er ude af drift, eller stop på danske, tyske og svenske kraftværker. Den læser heller ikke nyheder.</p>
 <p><b>Kende din regning.</b> Elselskabets tillæg er kun med, hvis du selv skriver det ind, og abonnementer er ikke med.</p>
 <p>Brug prognosen til at finde de billige timer, og tjek de rigtige priser om eftermiddagen, før du lader.</p></details>
-<p class="m" style="padding:14px 4px 0;font-size:13px"><span id="inc"></span> Data: Energinet (Energi Data Service), Open-Meteo, EDF og NVE. CO₂-pris fra Instrat.</p>
+<p class="m" style="padding:14px 4px 0;font-size:13px"><span id="inc"></span> Data: Energinet (Energi Data Service), Open-Meteo, EDF og NVE. CO₂-pris fra Instrat. De nyeste elpriser kan komme fra Elprisen lige nu.dk.</p>
 </main><script>
 const $=i=>document.getElementById(i),Z={timeZone:'Europe/Copenhagen'},H=36e5;
 const kr=x=>x.toFixed(2).replace(/^-(0\.00)$/,'$1').replace('.',','),hr=t=>+new Date(t).toLocaleString('en-GB',{...Z,hour:'2-digit',hourCycle:'h23'}),hh=t=>String(hr(t)).padStart(2,'0');
@@ -240,16 +241,27 @@ $('cog').onclick=()=>panel($('set').hidden);$('done').onclick=()=>{P.ok=1;keep()
 $('del').onclick=()=>{if(P.list.length>1&&confirm('Fjern '+S.name+'?')){P.list.splice(P.cur,1);panel(false);go2(0)}};
 $('name').onchange=e=>{S.name=e.target.value.trim()||'Uden navn';e.target.value=S.name;keep();places();texts()};
 for(const k of['area','grid','kw','sup'])$(k).onchange=e=>{const v=e.target.value;S[k]=k=='kw'?+v:k=='sup'?Math.max(0,+v||0):v;keep();info();draw()};
-$('ref').onclick=async()=>{const b=$('ref'),o=D?.updated;if(b.classList.contains('on'))return;b.classList.add('on');const[ok]=await Promise.all([load(),new Promise(r=>setTimeout(r,600))]);b.classList.remove('on');
- const t=$('upd').textContent;$('upd').textContent=!ok?'Ingen forbindelse, prøv igen':D.updated==o?'Du har den nyeste prognose':'Ny prognose hentet';if(D)setTimeout(stamp,2500)};
+$('ref').onclick=async()=>{const b=$('ref'),o=D?.updated,l=D?.live;if(b.classList.contains('on'))return;b.classList.add('on');const[ok]=await Promise.all([load(),new Promise(r=>setTimeout(r,600))]);b.classList.remove('on');
+ const t=$('upd').textContent;$('upd').textContent=!ok?'Ingen forbindelse, prøv igen':D.updated==o?D.live!=l?'Nye priser hentet':'Du har den nyeste prognose':'Ny prognose hentet';if(D)setTimeout(stamp,2500)};
 $('dl').onchange=e=>{dl=+e.target.value;draw()};
-const stamp=()=>{const u=Date.parse(D.updated);$('upd').textContent=`Opdateret ${rel(u)} kl. ${new Date(u).toLocaleTimeString('da-DK',{...Z,hour:'2-digit',minute:'2-digit'})}`};
+const stamp=()=>{const u=Date.parse(D.updated);$('upd').textContent=D.live?`Priser for ${rel(Date.parse(D.live+'T11:00Z'))} er klar`:`Opdateret ${rel(u)} kl. ${new Date(u).toLocaleTimeString('da-DK',{...Z,hour:'2-digit',minute:'2-digit'})}`};
+// Mangler de nyeste priser, hentes de direkte hos Elprisen lige nu, så appen ikke skal vente på næste kørsel
+const LIVE={};
+const last=a=>{const k=a.rows.filter(r=>r[4]);return k.length?k[k.length-1][0]*1e3:0};
+function merge(){let c=0;for(const n of['DK1','DK2']){const a=D.areas[n];for(const k in LIVE){const m=LIVE[k][n];if(!m||!a.rows.some(r=>!r[4]&&m[r[0]]!=null))continue;a.nx??=a.rows.find(r=>!r[4]);a.rows=a.rows.map(r=>!r[4]&&m[r[0]]!=null?[r[0],m[r[0]],m[r[0]],m[r[0]],1,0]:r);if(n==S.area||!D.live)D.live=k;c=1}}return c}
+async function live(){const n=Date.now(),end=key(hr(n)>=13?n+24*H:n),days=[];
+ for(let t=last(D.areas[S.area])+13*H;key(t)<=end&&days.length<3;t+=24*H)days.push(key(t));
+ await Promise.all(days.flatMap(d=>['DK1','DK2'].filter(a=>!LIVE[d]?.[a]).map(async a=>{try{
+  const[y,m,x]=d.split('-'),r=await fetch(`https://www.elprisenligenu.dk/api/v1/prices/${y}/${m}-${x}_${a}.json?${n/3e5|0}`,{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)return;
+  const o={},c={};for(const e of await r.json()){const u=Math.floor(Date.parse(e.time_start)/H)*3600,v=e.DKK_per_kWh;if(typeof v!='number'||!isFinite(v)||key(u*1e3)!=d)return;o[u]=(o[u]||0)+v;c[u]=(c[u]||0)+1}
+  const K=Object.keys(o);if(K.length<23)return;K.forEach(u=>o[u]/=c[u]);(LIVE[d]??={})[a]=o}catch{}})));
+ if(merge()){stamp();draw()}}
 const load=()=>fetch('data.json?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;stamp();
  $('grid').innerHTML=Object.entries(d.grids).sort((a,b)=>a[1].name.localeCompare(b[1].name,'da')).map(([k,g])=>`<option value="${k}">${g.name}</option>`).join('');
  if(!d.grids[S.grid])S.grid=Object.keys(d.grids)[0];
  if($('set').hidden||first)fields();places();if(!P.ok&&first)panel(true);
- info();draw();return true}).catch(e=>{if(!D){$('upd').textContent='';$('h').textContent='Ingen data';$('note').textContent='Tjek din forbindelse, og prøv igen.'}else console.error(e)});
-function info(){const d=D.areas[S.area],nx=d.rows.find(r=>!r[4]),nd=nx?rel(nx[0]*1e3)+' '+dm(nx[0]*1e3):'',a=Object.entries(d.accuracy),q=d.learning,num=v=>v.toFixed(1).replace('.',','),st=D.status||{},on=g=>q.active.includes(g)?'Bruges i prognosen.':'Gør ikke prognosen bedre lige nu, så det er slået fra.';
+ info();merge();stamp();draw();return live().then(()=>true)}).catch(e=>{if(!D){$('upd').textContent='';$('h').textContent='Ingen data';$('note').textContent='Tjek din forbindelse, og prøv igen.'}else console.error(e)});
+function info(){const d=D.areas[S.area],nx=d.nx||d.rows.find(r=>!r[4]),nd=nx?rel(nx[0]*1e3)+' '+dm(nx[0]*1e3):'',a=Object.entries(d.accuracy),q=d.learning,num=v=>v.toFixed(1).replace('.',','),st=D.status||{},on=g=>q.active.includes(g)?'Bruges i prognosen.':'Gør ikke prognosen bedre lige nu, så det er slået fra.';
  $('err').innerHTML=[.18,.22,.24,.27,.29,.30,.31].map((v,i)=>`<div class="er"><span>${i+1}. dag</span><i style="width:${v/.31*100}%"></i><b>${kr(v)}</b></div>`).join('');
  {const v=d.review||[],n=v.reduce((s,z)=>s+z.n,0),k=v.reduce((s,z)=>s+z.hit,0);$('cov').hidden=!n;$('cov').textContent=n?`Indtil nu har ${k} af ${n} målte timer ligget på stregen (${Math.round(k/n*100)} %).`:''}
  $('fac').innerHTML=(st.hydro_no2!=null?`<p style="margin:0 0 10px"><b>Vand i Sydvestnorge:</b> ${num(st.hydro_no2*100)} % fyldt, ${num(Math.abs(st.hydro_no2_dev)*100)} procentpoint ${st.hydro_no2_dev<0?'under':'over'} normalen. <span class="m">${on('Vand i norske magasiner')}</span></p>`:'')+(st.nuclear_out_gw!=null?`<p style="margin:0 0 10px"><b>Fransk atomkraft ude af drift ${nd}:</b> ${num(st.nuclear_out_gw)} GW. <span class="m">${on('Fransk atomkraft ude af drift')}</span></p>`:'')+(st.gas!=null?`<p style="margin:0"><b>Gas og CO₂:</b> ${num(st.gas)} €/MWh og ${num(st.co2)} €/ton. <span class="m">${on('Gas- og CO2-priser')}</span></p>`:'');
