@@ -537,7 +537,7 @@ def recent_errors(log, price):
     """Døgnfejl (rigtig pris minus modellens eget bud, kr/kWh ekskl. moms) for den sidste prognose før hvert døgn."""
     out = {}
     if not log:
-        return pd.Series(dtype=float)
+        return pd.Series(dtype=float, index=pd.DatetimeIndex([]))
     l = price.index.tz_convert(TZ)
     recent = price[l.date >= pd.Timestamp(min(log)).date()]
     for d, act in recent.groupby(recent.index.tz_convert(TZ).date):
@@ -545,7 +545,7 @@ def recent_errors(log, price):
         issue = max((i for i, v in log.items() if all(k in v for k in keys)), default=None)
         if issue is not None and len(act) >= 23:
             out[pd.Timestamp(d)] = float(np.mean(act.to_numpy() - np.array([log[issue][k][0] for k in keys])))
-    return pd.Series(out, dtype=float).sort_index()
+    return pd.Series(list(out.values()), pd.DatetimeIndex(list(out)), dtype=float).sort_index()
 
 
 def carry_over(err, last_day, lead):
