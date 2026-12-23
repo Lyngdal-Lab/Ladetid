@@ -68,14 +68,14 @@ table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:ta
 <details class="sec"><summary>Hvad påvirker prisen lige nu?</summary><div id="fac" style="margin-top:8px"></div></details>
 <details class="sec"><summary>Hvad har modellen lært?</summary><p class="m" id="l" style="margin-top:8px"></p><table><thead><tr><th>Afprøvet</th><th>Resultat</th><th>Forbedring</th></tr></thead><tbody id="src"></tbody></table></details>
 <details class="sec tx"><summary>Hvordan bliver prisen forudsagt?</summary>
-<p>Priserne for i dag og i morgen er rigtige priser fra elbørsen, når de er offentliggjort omkring kl. 13. Resten af ugen er et bedste bud fra to maskinlæringsmodeller. De er trænet på timepriser siden januar 2024 og bliver trænet forfra ved hver prognose.</p>
-<h3>Beslutningstræer, vægter 2/3</h3><p>Hundredvis af små træer, hvor hvert træ retter fejl fra de forrige (gradient boosting). De er gode til sammenhænge, der ikke er lige linjer. Lidt mindre vind betyder fx mest, når det i forvejen er stille.</p>
-<h3>LEAR, vægter 1/3</h3><p>En lineær model for hver time på døgnet og hvert antal dage frem. Den vælger selv de vigtigste data og er en kendt målestok i forskning i elpriser.</p>
-<h3>Anker</h3><p>De første timer holdes fast i den sidst kendte pris plus det typiske udsving om natten. Hen ad morgenen overtager modellerne.</p>
+<p>Priserne for i dag og i morgen er rigtige priser fra elbørsen, når de er offentliggjort omkring kl. 13. Resten af ugen er et bedste bud fra tre maskinlæringsmodeller. De bygger på timepriser siden januar 2024 og får de nyeste med ved hver prognose.</p>
+<h3>Beslutningstræer, vægter mest</h3><p>Hundredvis af små træer, hvor hvert træ retter fejl fra de forrige (gradient boosting). De er gode til sammenhænge, der ikke er lige linjer. Lidt mindre vind betyder fx mest, når det i forvejen er stille.</p>
+<h3>LEAR, vægter halvt så meget som træerne</h3><p>En lineær model for hver time på døgnet og hvert antal dage frem. Den vælger selv de vigtigste data og er en kendt målestok i forskning i elpriser.</p>
+<h3>TabPFN, vægter 40 % de første tre dage og 20 % derefter</h3><p>Et neuralt netværk, som er trænet på forhånd på millioner af kunstige datasæt. Det får 1.000 timer fra arkivet som eksempler og gætter ud fra dem. Alene rammer det dårligere end de to andre tilsammen, men i et års test gjorde det blandingen ca. 3 % bedre de første tre dage. Længere frem hjælper det næsten ikke. Kan det ikke køre, bruges de to andre.</p><h3>Anker</h3><p>De første timer holdes fast i den sidst kendte pris plus det typiske udsving om natten. Hen ad morgenen overtager modellerne.</p>
 <h3>Efterklang</h3><p>En uventet hændelse, fx at vinden pludselig forsvinder, kan ikke forudses. Men den klinger ud over et par dage, ligesom lyd i et rum. Rammer prognosen forkert én dag, er omkring halvdelen af fejlen der typisk stadig dagen efter, og efter tre dage er den næsten væk.</p>
 <p>Derfor måler appen hver dag sin seneste fejl og lægger en del af den til de næste dages prognose, mest den første dag. Den retter også for en fast skævhed over de seneste to uger. Rettelsen er begrænset, så én ekstrem dag ikke ødelægger de næste.</p>
 <p>Du kan se den aktuelle rettelse under "Hvad har modellen lært?".</p>
-<p>Det er små, specialiserede modeller og ikke en sprogmodel som ChatGPT eller Claude. Appen er bygget med hjælp fra Claude.</p></details>
+<p>Det er specialiserede modeller og ikke en sprogmodel som ChatGPT eller Claude. Appen er bygget med hjælp fra Claude. Built with PriorLabs-TabPFN.</p></details>
 <details class="sec tx"><summary>Hvilke data bruger den?</summary>
 <table><tr><th>Data</th><th>Kilde</th></tr>
 <tr><td>Elpriser i Danmark og nabolandene</td><td>Energinet</td></tr>
