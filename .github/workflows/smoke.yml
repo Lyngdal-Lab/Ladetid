@@ -1,0 +1,15 @@
+name: TabPFN-proeve
+on: {push: {branches: [tabpfn], paths: [lab/smoke.py]}}
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env: {TABPFN_DISABLE_TELEMETRY: "1", TABPFN_NO_BROWSER: "1", TABPFN_ALLOW_CPU_LARGE_DATASET: "1"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q tabpfn==10.5.0 "pandas<4" "scikit-learn<2"
+      - run: python -u -W ignore lab/smoke.py
+      - if: always()
+        run: pip freeze | grep -i "torch\|tabpfn\|scikit\|pandas\|numpy"; find ~ -name "*tabpfn*.ckpt" -size +1M 2>/dev/null | xargs -r ls -la
