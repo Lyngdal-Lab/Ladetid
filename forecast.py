@@ -446,46 +446,6 @@ def combine(tr_mix, tr_real, te, cfg, quantiles):
     return (2 * q[0] + q3) / 3, q
 
 
-TAB_WEIGHT = {1: .4, 2: .4, 3: .4, 4: .2, 5: .2, 6: .2, 7: .2}   # valgt på et års test
-TAB_MINUTES = 12                                                  # pr. område, så kørslen aldrig hænger
-
-
-def tabpfn(real, te):
-    """TabPFN-2 (Prior Labs): et færdigtrænet neuralt netværk, der får 1000 tilfældige timer fra arkivet som eksempler,
-    for hvert antal dage frem og hver fjerdedel af døgnet."""
-    from tabpfn import TabPFNRegressor
-    from tabpfn.constants import ModelVersion
-    cols = [c for c in BASE + [c for g in GROUPS.values() for c in g]
-            if c in real and real[c].notna().mean() > .5 and te[c].notna().any()]
-    key = lambda f: [f.lead.astype(int), f.hour.astype(int) // 6]
-    groups, out, t0 = dict(list(real.groupby(key(real)))), [], time.time()
-    for k, g in te.groupby(key(te)):
-        if k not in groups:
-            continue
-        if time.time() - t0 > TAB_MINUTES * 60:
-            raise TimeoutError("TabPFN tog for lang tid")
-        tr = groups[k].sample(min(1000, len(groups[k])), random_state=0)
-        m = TabPFNRegressor.create_default_for_version(ModelVersion.V2, device="cpu", n_estimators=1, random_state=0,
-                                                       ignore_pretraining_limits=True)
-        m.fit(tr[cols].to_numpy("float32"), (tr.price - tr.level).to_numpy())
-        out.append(pd.Series(m.predict(g[cols].to_numpy("float32"), output_type="median") + g.level.to_numpy(), g.index))
-    print("TabPFN:", len(out), "tilpasninger,", round(time.time() - t0), "sek.")
-    return pd.concat(out)
-
-
-def add_tabpfn(pred, real, te):
-    """Blander TabPFN i de to andre modeller. Kan den ikke køre, bruges de to alene."""
-    try:
-        t = tabpfn(real, te).reindex(te.index)
-        if not np.isfinite(t.dropna()).all():
-            raise ValueError("ugyldige tal")
-    except Exception as e:
-        print("TabPFN bruges ikke i dag:", repr(e)[:300]); return pred
-    w = te.lead.map(TAB_WEIGHT).fillna(0).where(t.notna(), 0)
-    print("TabPFN mod de to andre, snit pr. dag (kr/kWh):", (t - pred).groupby(te.lead).mean().round(3).to_dict())
-    return pred * (1 - w) + t.fillna(0) * w
-
-
 # Hvor stor fejlen er 1-7 dage frem i forhold til 4 dage frem. Målt på et helt års test.
 GROWTH = np.array([.207, .231, .246, .270, .293, .305, .308]) / .270
 
@@ -793,8 +753,6 @@ def forecast_area(area, prices, wx, old_fc, extra, cfg, log, now, today):
     print("Usikkerhed:", round(k_lo, 2), "under og", round(k_hi, 2), "over")
 
     raw, (_, q10, q90) = combine(pd.concat([train, real]), lear_inputs(real, price), lear_inputs(X, price), use, (None, .1, .9))
-    if os.environ.get("TUNE") != "true":   # læringen om natten bruger ikke selve prognosen
-        raw = add_tabpfn(raw, real, X)
     err = recent_errors(log, price)
     extra_fix = carry_over(err, last_day, X.lead)
     fixed = anchor(raw + extra_fix, X, price)   # ankeret har stadig det sidste ord de første timer
