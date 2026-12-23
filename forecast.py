@@ -100,25 +100,10 @@ def stored(name, fetch):
 
 
 def save_price_archive(prices):
-    """Kopi af elpriserne i alle områder (kr/kWh ekskl. moms). 2016-2023 hentes én gang og bruges kun til Historik."""
-    f, old, web = DATA / "prices.csv.gz", DATA / "prices_2016_2023.csv.gz", DOCS / "history_old.json"
+    """Ugentlig kopi af elpriserne i alle områder siden 2024 (kr/kWh ekskl. moms). 2016-2023 ligger i sin egen, faste fil."""
+    f = DATA / "prices.csv.gz"
     if not f.exists() or pd.Timestamp.now().day_of_week == 6:
         prices.round(5).to_csv(f)
-    if old.exists() and web.exists():
-        return
-    try:
-        parts = [pd.DataFrame(get(EDS + "Elspotprices", {"start": f"{y}-01-01", "end": f"{y + 1}-01-01", "limit": 0,
-                 "columns": "HourUTC,PriceArea,SpotPriceDKK,SpotPriceEUR"})["records"]) for y in range(2016, 2024)]
-        d = pd.concat(parts)
-        d["v"] = d.SpotPriceDKK.astype(float).fillna(d.SpotPriceEUR.astype(float) * 7.45) / 1000
-        p = d.assign(t=pd.to_datetime(d.HourUTC, utc=True)).groupby(["t", "PriceArea"]).v.mean().unstack()
-        p = p[p.index < prices.index[0]]
-        p = p.reindex(pd.date_range(p.index[0], prices.index[0], freq="1h", inclusive="left"))
-        p.round(5).to_csv(old)
-        web.write_text(history_json(p))
-        print("Priser 2016-2023 gemt:", p.shape, "huller:", int(p[AREAS].isna().sum().sum()))
-    except Exception as e:
-        print("Priser 2016-2023 kunne ikke hentes:", repr(e)[:200])
 
 
 def fetch_prices():
