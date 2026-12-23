@@ -1,8 +1,12 @@
-name: Energinet-test
+name: Datakilder
 on: {push: {branches: [tabpfn], paths: [lab/tab.py]}}
+permissions: {contents: write}
 jobs:
   t:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q requests; python3 lab/tab.py
+      - run: pip install -q requests "pandas<4"; python3 -u lab/tab.py
+      - if: always()
+        run: git config user.name elpris-bot; git config user.email elpris-bot@users.noreply.github.com; git add lab; git commit -qm "Data til test"; git push -q
