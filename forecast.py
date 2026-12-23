@@ -81,6 +81,46 @@ def get(url, params):
             time.sleep(20 * (i + 1))
 
 
+def stored(name, fetch):
+    """Henter en tabel og gemmer en kopi i data/ en gang om ugen. Svarer kilden ikke, bruges den gemte kopi."""
+    f = DATA / f"{name}.csv.gz"
+    try:
+        d = fetch()
+        if not len(d):
+            raise ValueError("tomt svar")
+    except Exception as e:
+        if not f.exists():
+            raise
+        print(f"{name}: kilden svarer ikke, bruger den gemte kopi:", repr(e)[:150])
+        return pd.read_csv(f, dtype={"GLN_Number": str, "ChargeTypeCode": str})
+    if not f.exists() or pd.Timestamp.now().day_of_week == 6:
+        DATA.mkdir(exist_ok=True)
+        d.to_csv(f, index=False)
+    return d
+
+
+def save_price_archive(prices):
+    """Kopi af elpriserne i alle områder (kr/kWh ekskl. moms). 2016-2023 hentes én gang og bruges kun til Historik."""
+    f, old, web = DATA / "prices.csv.gz", DATA / "prices_2016_2023.csv.gz", DOCS / "history_old.json"
+    if not f.exists() or pd.Timestamp.now().day_of_week == 6:
+        prices.round(5).to_csv(f)
+    if old.exists() and web.exists():
+        return
+    try:
+        parts = [pd.DataFrame(get(EDS + "Elspotprices", {"start": f"{y}-01-01", "end": f"{y + 1}-01-01", "limit": 0,
+                 "columns": "HourUTC,PriceArea,SpotPriceDKK,SpotPriceEUR"})["records"]) for y in range(2016, 2024)]
+        d = pd.concat(parts)
+        d["v"] = d.SpotPriceDKK.astype(float).fillna(d.SpotPriceEUR.astype(float) * 7.45) / 1000
+        p = d.assign(t=pd.to_datetime(d.HourUTC, utc=True)).groupby(["t", "PriceArea"]).v.mean().unstack()
+        p = p[p.index < prices.index[0]]
+        p = p.reindex(pd.date_range(p.index[0], prices.index[0], freq="1h", inclusive="left"))
+        p.round(5).to_csv(old)
+        web.write_text(history_json(p))
+        print("Priser 2016-2023 gemt:", p.shape, "huller:", int(p[AREAS].isna().sum().sum()))
+    except Exception as e:
+        print("Priser 2016-2023 kunne ikke hentes:", repr(e)[:200])
+
+
 def fetch_prices():
     """Timepriser i kr/kWh for alle områder. Elspotprices dækker til og med september 2025, DayAheadPrices resten."""
     old = pd.DataFrame(get(EDS + "Elspotprices", {"start": HISTORY_START, "end": "2025-10-01", "limit": 0,
@@ -174,13 +214,16 @@ def archived_forecasts(now, update):
 
 def fuel_table(days):
     """Hvad det omtrent koster at lave strøm på gas, kr/kWh. Kun priser, der var kendt dagen før prognosen."""
-    g = pd.DataFrame(get(EDS + "GasDailyBalancingPrice", {"start": HISTORY_START, "limit": 0,
-                                                         "columns": "GasDay,EEXSpotIndexEUR_MWh"})["records"])
+    g = stored("gas", lambda: pd.DataFrame(get(EDS + "GasDailyBalancingPrice", {
+        "start": HISTORY_START, "limit": 0, "columns": "GasDay,EEXSpotIndexEUR_MWh"})["records"]))
     g = g.set_index(pd.to_datetime(g.GasDay)).sort_index().EEXSpotIndexEUR_MWh.astype(float)
-    r = requests.get("https://energy-api.instrat.pl/api/prices/co2", headers=UA, timeout=60, params={
-        "date_from": "01-01-2024T00:00:00Z", "date_to": f"{days[-1]:%d-%m-%Y}T00:00:00Z"})
-    r.raise_for_status()
-    c = pd.DataFrame(r.json())
+
+    def co2():
+        r = requests.get("https://energy-api.instrat.pl/api/prices/co2", headers=UA, timeout=60, params={
+            "date_from": "01-01-2024T00:00:00Z", "date_to": f"{days[-1]:%d-%m-%Y}T00:00:00Z"})
+        r.raise_for_status()
+        return pd.DataFrame(r.json())
+    c = stored("co2", co2)
     c = c.set_index(pd.to_datetime(c.date).dt.tz_localize(None).dt.normalize()).sort_index().price.astype(float).groupby(level=0).last()
     g, c = g.reindex(days).ffill(limit=7), c.reindex(days).ffill(limit=12)
     cost = (2 * g + .4 * c) * 7.46 / 1000
@@ -243,7 +286,8 @@ def nuclear_table(out, refs):
 
 def hydro_table(days):
     """Magasinfyldning i Norge i forhold til normalen for ugen (NVE). Tallet for en søndag kommer onsdagen efter."""
-    d = pd.DataFrame(get("https://biapi.nve.no/magasinstatistikk/api/Magasinstatistikk/HentOffentligData", {}))
+    d = stored("norske_magasiner", lambda: pd.DataFrame(get(
+        "https://biapi.nve.no/magasinstatistikk/api/Magasinstatistikk/HentOffentligData", {})))
     d["dato"] = pd.to_datetime(d.dato_Id)
     c = pd.DataFrame(index=days)
     for name, q in {"hyd_no2": (d.omrType == "EL") & (d.omrnr == 2), "hyd_no": d.omrType == "NO"}.items():
@@ -261,8 +305,8 @@ def tariffs(days):
     """Pr. dag: faste afgifter samt [lav, høj, spids] for hvert netselskab, kr/kWh ekskl. moms."""
     q = lambda gln, codes: pd.DataFrame(get(EDS + "DatahubPricelist", {"limit": 0, "filter": json.dumps(
         {"GLN_Number": gln, "ChargeTypeCode": codes, "ChargeType": ["D03"]})})["records"])
-    allg = q(list(GRIDS), sorted({c for _, c in GRIDS.values()}))
-    state = q(["5790000432752"], ["40000", "41000", "EA-001"])
+    allg = stored("nettariffer", lambda: q(list(GRIDS), sorted({c for _, c in GRIDS.values()})))
+    state = stored("afgifter", lambda: q(["5790000432752"], ["40000", "41000", "EA-001"]))
 
     def valid(df, d):
         d = pd.Timestamp(d)
@@ -656,12 +700,17 @@ def notify(secret, title, body, at=None):
     return True
 
 
+def history_json(p):
+    """Timepriser til visningen Historik: spotpris inkl. moms i hele øre."""
+    return json.dumps({"start": int(p.index[0].timestamp()), **{
+        a: [None if pd.isna(v) else int(round(v * 125)) for v in p[a]] for a in AREAS}}, separators=(",", ":"))
+
+
 def save_history(prices):
-    """Alle kendte timepriser til visningen Historik: spotpris inkl. moms i hele øre fra HISTORY_START."""
     p = prices[AREAS].dropna(how="all")
     p = p.reindex(pd.date_range(p.index[0], p.index[-1], freq="1h"))
-    (DOCS / "history.json").write_text(json.dumps({"start": int(p.index[0].timestamp()), **{
-        a: [None if pd.isna(v) else int(round(v * 125)) for v in p[a]] for a in AREAS}}, separators=(",", ":")))
+    (DOCS / "history.json").write_text(history_json(p))
+    save_price_archive(prices)
 
 
 def forecast_area(area, prices, wx, old_fc, extra, cfg, log, now, today):
