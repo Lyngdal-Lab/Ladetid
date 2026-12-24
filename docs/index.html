@@ -707,6 +707,7 @@ th + th {
 <details class="sec"><summary>Hvad har modellen lært?</summary><p class="m" id="l" style="margin-top:8px"></p><table><thead><tr><th>Afprøvet</th><th>Resultat</th><th>Forbedring</th></tr></thead><tbody id="src"></tbody></table></details>
 <details class="sec tx"><summary>Hvordan bliver prisen forudsagt?</summary>
 <p>Priserne for i dag og i morgen er rigtige priser fra elbørsen, når de er offentliggjort omkring kl. 13. Resten af ugen er et bedste bud fra to maskinlæringsmodeller. De er trænet på timepriser siden januar 2024 og bliver trænet forfra ved hver prognose.</p>
+<h3>Først: hvor meget strøm giver vejret?</h3><p>Vejrudsigten regnes om til forventet strøm fra vind og sol i Danmark og nabolandene og til forventet forbrug. Det forbrug, som vind og sol ikke dækker, skal dyrere kraftværker levere, og det styrer prisen.</p>
 <h3>Beslutningstræer, vægter 2/3</h3><p>Hundredvis af små træer, hvor hvert træ retter fejl fra de forrige (gradient boosting). De er gode til sammenhænge, der ikke er lige linjer. Lidt mindre vind betyder fx mest, når det i forvejen er stille.</p>
 <h3>LEAR, vægter 1/3</h3><p>En lineær model for hver time på døgnet og hvert antal dage frem. Den vælger selv de vigtigste data og er en kendt målestok i forskning i elpriser.</p>
 <h3>Anker</h3><p>De første timer holdes fast i den sidst kendte pris plus det typiske udsving om natten. Hen ad morgenen overtager modellerne.</p>
@@ -719,6 +720,7 @@ th + th {
 <tr><td>Elpriser i Danmark og nabolandene</td><td>Energinet</td></tr>
 <tr><td>Morgendagens priser, indtil næste kørsel</td><td>Elprisen lige nu.dk</td></tr>
 <tr><td>Vind, sol og temperatur fra 11 steder i Nordeuropa</td><td>Open-Meteo</td></tr>
+<tr><td>Strøm fra vind og sol samt forbrug i Danmark og nabolandene</td><td>Energy-Charts.info</td></tr>
 <tr><td>Gaspris</td><td>Energinet</td></tr>
 <tr><td>CO₂-pris</td><td>Instrat</td></tr>
 <tr><td>Fransk atomkraft ude af drift</td><td>EDF</td></tr>
@@ -739,7 +741,7 @@ th + th {
 <p><b>Se alt.</b> Den kender ikke kabler, der er ude af drift, eller stop på danske, tyske og svenske kraftværker. Den læser heller ikke nyheder.</p>
 <p><b>Kende din regning.</b> Elselskabets tillæg er kun med, hvis du selv skriver det ind, og abonnementer er ikke med.</p>
 <p>Brug prognosen til at finde de billige timer, og tjek de rigtige priser om eftermiddagen, før du lader.</p></details>
-<p class="m" style="padding:14px 4px 0;font-size:13px"><span id="inc"></span> Data: Energinet (Energi Data Service), Open-Meteo, EDF og NVE. CO₂-pris fra Instrat. De nyeste elpriser kan komme fra Elprisen lige nu.dk.</p>
+<p class="m" style="padding:14px 4px 0;font-size:13px"><span id="inc"></span> Data: Energinet (Energi Data Service), Open-Meteo, EDF, NVE og Energy-Charts.info (CC BY 4.0). CO₂-pris fra Instrat. De nyeste elpriser kan komme fra Elprisen lige nu.dk.</p>
 </main><script>
 // Appen henter data.json (lavet af forecast.py), lægger tarif og moms på og tegner det hele.
 //

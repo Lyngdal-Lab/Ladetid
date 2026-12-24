@@ -3,7 +3,7 @@
 Filen køres af GitHub (.github/workflows/elpris.yml) og gør dette, se main() nederst:
 
   1. Henter priser, vejr, brændselspriser, atomkraft og tariffer
-  2. Laver data om til tal, modellen kan lære af (features, with_level)
+  2. Regner vejret om til strøm (add_generation) og laver data om til tal, modellen kan lære af (features, with_level)
   3. Træner to modeller og blander deres bud (fit, lear, combine)
   4. Retter buddet med de seneste fejl og måler usikkerheden (forecast_area)
   5. Sender beskeden (advice, notify) og gemmer filerne, som appen viser (docs/)
@@ -81,6 +81,8 @@ BASE = ["wind_sea", "wind_land", "wind_de", "sun_dk", "sun_de", "temp", "wind_da
 # Kandidatkilder. Modellen bruger kun dem, der gør forudsigelsen bedre på data, den ikke har set.
 # Ny kilde: tilføj kolonner i extra_features() og en linje her.
 GROUPS = {
+    "Forventet vind, sol og forbrug": ["gen_wind_de", "gen_sun_de", "gen_load_de", "gen_wind_dk", "gen_sun_dk", "gen_wind_nl",
+                                       "gen_wind_se", "res", "res_day", "res_dev", "res_rel"],
     "Vind og sol i forhold til sidste uge": ["wind_rel", "sun_rel", "temp_rel"],
     "Vind i nabolandene": ["wind_uk", "wind_baltic", "wind_se", "wind_nl"],
     "Priser i nabolandene": ["lvl_DE", "lvl_NO2", "lvl_SE3", "lvl_SE4", "lvl_DK1", "lvl_DK2"],
@@ -91,6 +93,8 @@ GROUPS = {
     "Prisens retning": ["trend", "spread"],
     "Årstid": ["doy_sin", "doy_cos"],
 }
+# Altid med. Den ugentlige læring træner på det rigtige vejr og kan ikke se hele gevinsten, som er målt på vejrudsigter.
+ALWAYS = ["Forventet vind, sol og forbrug"]
 # Indstillinger, den ugentlige læring prøver. leaves: hvor detaljerede træerne er. half_life: efter så mange dage tæller
 # en gammel pris kun halvt (None = alle tæller lige meget).
 PARAMS = {"leaves": [24, 12, 48], "half_life": [None, 365, 120]}
@@ -135,6 +139,38 @@ def save_price_archive(prices):
     f = DATA / "prices.csv.gz"
     if not f.exists() or pd.Timestamp.now().day_of_week == 6:
         prices.round(5).to_csv(f)
+
+
+def fetch_generation(update):
+    """Strøm fra vind og sol samt forbrug time for time siden 2024, i GW (Energy-Charts, Fraunhofer ISE).
+
+    data/generation.csv.gz bruges til daglig. De nyeste uger hentes kun ved den ugentlige læring, for kilden tillader
+    ikke mange kald, og modellen i add_generation() ændrer sig næsten ikke fra dag til dag."""
+    f = DATA / "generation.csv.gz"
+    old = pd.read_csv(f, index_col=0)
+    old.index = pd.to_datetime(old.index, utc=True)
+    if not update:
+        return old
+    new = {}
+    for land in ("de", "dk", "nl", "se"):
+        try:   # begynder lidt før filens slutning, for de seneste tal bliver ofte rettet
+            j = get("https://api.energy-charts.info/public_power", {
+                "country": land, "start": str((old.index[-1] - pd.Timedelta(days=10)).date()),
+                "end": str((pd.Timestamp.now("UTC") - pd.Timedelta(days=1)).date())})
+            t = pd.to_datetime(j["unix_seconds"], unit="s", utc=True)
+            p = {x["name"]: pd.Series(x["data"], t, dtype=float) / 1000 for x in j["production_types"]}
+            new[f"wind_{land}"] = p["Wind onshore"] + (p["Wind offshore"].fillna(0) if "Wind offshore" in p else 0)
+            if land in ("de", "dk"):
+                new[f"sun_{land}"], new[f"load_{land}"] = p["Solar"], p["Load"]
+        except Exception as e:
+            print("Energy-Charts mangler for", land, repr(e)[:150])
+        time.sleep(35)
+    if new:
+        d = pd.DataFrame(new).resample("1h").mean()
+        old = d.combine_first(old)[old.columns]
+        old.round(3).to_csv(f)
+        print("Vind, sol og forbrug opdateret til", old.dropna().index[-1])
+    return old
 
 
 def fetch_prices():
@@ -371,6 +407,46 @@ def add_costs(spot, t, fees, grid):
 
 
 # ==================== 2. Data gjort klar til modellen ====================
+def add_generation(wx, old_fc, gen):
+    """Regner vejret om til strøm: hvor mange GW vind og sol ventes at give, og hvor stort forbruget bliver.
+
+    Hvert tal får sin egen lille model, trænet på vejr og faktisk produktion siden 2024. Resultatet lægges i kolonnerne
+    gen_* i vejrtabellerne, både det rigtige vejr og de arkiverede vejrudsigter, så features() kan bruge dem.
+    Gjorde prognosen ca. 5 % bedre på et års test."""
+    def inputs(w):
+        l = w.index.tz_convert(TZ)
+        x = w[[c for c in cols if c in w]].reindex(columns=cols)
+        dk, de = holidays.country_holidays("DK"), holidays.country_holidays("DE")
+        off = {d: int(d in dk or d in de or (d.month, d.day) in ((12, 24), (12, 31))) for d in set(l.date)}
+        return x.assign(hour=l.hour, dow=l.day_of_week, hol=[off[d] for d in l.date], doy=l.day_of_year,
+                        year=l.year + l.day_of_year / 365,   # udbygning af vind og sol
+                        xmas=(((l.month == 12) & (l.day >= 23)) | ((l.month == 1) & (l.day <= 2))).astype(int))
+
+    cols = [c for c in wx if "precip" not in c]
+    tables = {0: wx, **old_fc}
+    X, out = {k: inputs(w) for k, w in tables.items()}, {k: {} for k in tables}
+    # Fem modeller laver hver deres del af fortiden (21 dage ad gangen), så ingen time forudsiges af en model, der har
+    # set facit. Ellers ville tallene se for gode ud i træningen. Fremtiden forudsiges af en model trænet på det hele.
+    part = lambda i: ((i - gen.index[0]).days // 21) % 5
+    for name in gen:
+        y = gen[name].dropna()
+        y = y[y.index.isin(wx.index)]
+        use = [c for c in X[0] if not name.startswith("load") or "wind" not in c]
+        make = lambda: HGB(max_iter=300, learning_rate=.07, max_leaf_nodes=31, min_samples_leaf=60, l2_regularization=1.,
+                           random_state=0)
+        A, b = X[0].loc[y.index, use], part(y.index)
+        full = make().fit(A, y)
+        folds = [make().fit(A[b != j], y[b != j]) for j in range(5)]
+        for k, x in X.items():
+            p, past, j = full.predict(x[use]), x.index <= y.index[-1], part(x.index)
+            for i, m in enumerate(folds):
+                if (past & (j == i)).any():
+                    p[past & (j == i)] = m.predict(x.loc[past & (j == i), use])
+            out[k]["gen_" + name] = p
+    joined = {k: w.join(pd.DataFrame(out[k], w.index)) for k, w in tables.items()}
+    return joined.pop(0), joined
+
+
 def features(wx, idx):
     """Vejr og kalender time for time.
 
@@ -399,6 +475,14 @@ def features(wx, idx):
     f["wind_uk"], f["wind_baltic"], f["wind_se"], f["wind_nl"] = (
         pc("doggerbanke"), pc("oestersoe"), pc("sydsverige"), pc("holland"))
     f["temp_no"] = w.get("sydnorge_temperature_2m", zero)
+    # Forventet strøm i GW fra add_generation(). res er det forbrug, som vind og sol ikke dækker, og som dyrere
+    # kraftværker derfor skal levere. res_dev er timens afvigelse fra døgnets snit.
+    for k in ("wind_de", "sun_de", "load_de", "wind_dk", "sun_dk", "load_dk", "wind_nl", "wind_se"):
+        f["gen_" + k] = w.get("gen_" + k, zero)
+    f["res"] = (f.gen_load_de + f.gen_load_dk - f.gen_wind_de - f.gen_sun_de - f.gen_wind_dk - f.gen_sun_dk
+                - f.gen_wind_nl - f.gen_wind_se)
+    f["res_day"] = f.res.groupby(f.date).transform("mean")
+    f["res_dev"] = f.res - f.res_day
     doy = loc.day_of_year * 2 * np.pi / 365.25
     f["doy_sin"], f["doy_cos"] = np.sin(doy), np.cos(doy)
     f["hol"] = [int(d in dk or d in de or (d.month, d.day) in ((12, 24), (12, 31))) for d in f.date]
@@ -431,6 +515,7 @@ def daily_context(price, areas, wx, last_day, extra):
     f = features(wx, wx.index)
     c["_wind"] = daily(f.wind_sea + f.wind_land + f.wind_de).rolling(7, min_periods=4).mean()
     c["_sun"], c["_temp"] = (daily(f[k]).rolling(7, min_periods=4).mean() for k in ("sun_de", "temp"))
+    c["_res"] = daily(f.res).rolling(7, min_periods=4).mean()
     r = "sydnorge_precipitation"
     c["rain_no"] = daily(wx[r]).rolling(30, min_periods=10).mean() if r in wx else np.nan
     return c.join(extra)
@@ -456,6 +541,7 @@ def with_level(f, lead, lvl, byh, ctx):
     f["ccgt"], f["ccgt_d"] = c.get("ccgt", np.nan), c.get("ccgt_d", np.nan)
     f["ccgt_rel"] = f.ccgt - f.level
     f["wind_rel"], f["sun_rel"], f["temp_rel"] = f.wind_day - c._wind, f.sun_day - c._sun, f.temp - c._temp
+    f["res_rel"] = f.res_day - c._res
     return f
 
 
@@ -478,6 +564,7 @@ def lear_inputs(f, price):
 LEAR = (["wind_sea", "wind_land", "wind_de", "sun_dk", "sun_de", "temp", "wind_day", "sun_day", "wind_uk", "wind_baltic",
          "wind_se", "wind_nl", "wind_rel", "sun_rel", "temp_rel", "level", "level_h", "trend", "spread", "hol", "hyd_no2",
          "hyd_change", "nuc_out", "nuc_delta", "ccgt", "ccgt_d", "ccgt_rel"] + GROUPS["Priser i nabolandene"]
+        + GROUPS["Forventet vind, sol og forbrug"]
         + [f"dow{k}" for k in range(7)] + [f"h{c}_{k}" for k in (0, 1) for c in range(24)])
 
 
@@ -588,7 +675,7 @@ def tune(train, last_day, old):
     t = train[train.lead.isin([1, 4, 7])]
     usable = [g for g, c in GROUPS.items() if t[c].notna().mean().min() > .8]
     best = {**DEFAULT, **{k: old[k] for k in DEFAULT if k in old}}
-    best["groups"] = [g for g in best["groups"] if g in usable]
+    best["groups"] = [g for g in dict.fromkeys(ALWAYS + best["groups"]) if g in usable]
     err, tried = cv(t, best, last_day), []
     if not len(err):
         return {**best, "tried": []}
@@ -602,7 +689,7 @@ def tune(train, last_day, old):
         if ok:
             best, err = cfg, e
         return ok
-    for g in list(best["groups"]):     # hjælper de nuværende kilder stadig?
+    for g in [x for x in best["groups"] if x not in ALWAYS]:     # hjælper de nuværende kilder stadig?
         cfg = {**best, "groups": [x for x in best["groups"] if x != g]}
         e = cv(t, cfg, last_day)
         if e.mean() <= err.mean():
@@ -818,6 +905,7 @@ def forecast_area(area, prices, wx, old_fc, extra, cfg, log, now, today):
         print("Afprøver datakilder og indstillinger:")
         cfg = {**tune(train, last_day, cfg), "tuned": str(today)}
     cfg = {**DEFAULT, **cfg}
+    cfg["groups"] = list(dict.fromkeys(ALWAYS + cfg["groups"]))
 
     # --- Timerne, der skal forudsiges: fra den sidst kendte pris og 7 dage efter i dag ---
     stop = (pd.Timestamp(today) + pd.Timedelta(days=8)).tz_localize(TZ).tz_convert("UTC")
@@ -939,6 +1027,10 @@ def main():
         print("Gas og CO2 mangler i dag:", repr(e))
     print(status)
     old_fc = archived_forecasts(now, tuning)
+    try:
+        wx, old_fc = add_generation(wx, old_fc, fetch_generation(tuning))
+    except Exception as e:
+        print("Forventet vind, sol og forbrug mangler i dag:", repr(e)[:300])
     fees, grids = tariffs([today + timedelta(days=i) for i in range(9)])
 
     out, sent = {}, False

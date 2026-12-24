@@ -22,7 +22,7 @@ Den er gratis at køre: GitHub laver prognosen hver dag og viser appen. Der er i
 | `docs/log.json` | Tidligere prognoser, så fejlen kan måles |
 | `docs/model.json` | Det, den ugentlige læring er nået frem til |
 | `docs/state.json` | Hvilken dag der sidst er sendt besked |
-| `data/` | Sikkerhedskopier og arkiv: priser, vejr, vejrudsigter, gas, CO₂, atomkraft, magasiner og tariffer |
+| `data/` | Sikkerhedskopier og arkiv: priser, vejr, vejrudsigter, gas, CO₂, atomkraft, magasiner, tariffer samt vind, sol og forbrug (`generation.csv.gz`) |
 
 Filerne i `data/` og `.json`-filerne i `docs/` laves af kørslen. Ret dem ikke i hånden.
 
@@ -55,4 +55,4 @@ Emnet til ntfy ligger i repository-secret `NTFY_TOPIC`. Alle, der kender emnet, 
 
 ## Data
 
-Energinet (Energi Data Service), Open-Meteo, EDF (Licence Ouverte), NVE og Instrat (CO₂). Appen henter selv de nyeste priser hos [Elprisen lige nu.dk](https://www.elprisenligenu.dk), når de mangler.
+Energinet (Energi Data Service), Open-Meteo, EDF (Licence Ouverte), NVE, Instrat (CO₂) og [Energy-Charts.info](https://www.energy-charts.info) (CC BY 4.0). Appen henter selv de nyeste priser hos [Elprisen lige nu.dk](https://www.elprisenligenu.dk), når de mangler.
