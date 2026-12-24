@@ -153,9 +153,11 @@ def fetch_generation(update):
         return old
     new = {}
     for land in ("de", "dk", "nl", "se"):
-        try:   # begynder lidt før filens slutning, for de seneste tal bliver ofte rettet
+        # Begynder 10 dage før landets sidste tal: de seneste tal bliver ofte rettet, og nogle lande kommer sent
+        start = old[f"wind_{land}"].last_valid_index() - pd.Timedelta(days=10)
+        try:
             j = get("https://api.energy-charts.info/public_power", {
-                "country": land, "start": str((old.index[-1] - pd.Timedelta(days=10)).date()),
+                "country": land, "start": str(start.date()),
                 "end": str((pd.Timestamp.now("UTC") - pd.Timedelta(days=1)).date())})
             t = pd.to_datetime(j["unix_seconds"], unit="s", utc=True)
             p = {x["name"]: pd.Series(x["data"], t, dtype=float) / 1000 for x in j["production_types"]}
