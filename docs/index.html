@@ -1,41 +1,673 @@
 <!DOCTYPE html>
+<!--
+  Ladetid: hele appen ligger i denne ene fil.
+    1. style     udseende
+    2. main      indhold og faste tekster
+    3. script    det, der henter priser, regner og tegner (se vejviseren øverst i den del)
+  Appen viser data.json, som forecast.py laver på GitHub. Den rettede fil er på nettet få minutter efter, den er gemt.
+-->
 <html lang="da"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Ladetid">
 <link rel="apple-touch-icon" sizes="180x180" href="ikon-180.png"><link rel="icon" sizes="512x512" href="ikon-512.png"><title>Ladetid</title>
 <style>
-:root{color-scheme:light dark;--bg:#f1f3ef;--card:#fcfcfb;--ink:#14201a;--mut:#5a665f;--line:#dde2dc;--c:#2a78d6;--c2:#9dc3ee;--win:#12805a;--win2:#6cc3a0;--hero:#12663f;--heroink:#f3f8f4;--heromut:#c3dccd;--soft:#e7ebe5}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1311;--card:#1a1d1b;--ink:#edf2ee;--mut:#a2ada6;--line:#313834;--c:#4a93e8;--c2:#2b527f;--win:#35b886;--win2:#1f7557;--hero:#124a31;--heromut:#a9cdb9;--soft:#262c28}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,sans-serif;padding:calc(14px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));-webkit-text-size-adjust:100%}
-main{max-width:600px;margin:auto}h2{font-size:18px;margin:0;letter-spacing:-.01em}.m{color:var(--mut);font-size:14px;margin:0}
-.top button{all:unset;cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:0 16px;height:42px;font-size:15px;font-weight:600}
-.top{display:flex;justify-content:space-between;align-items:center;padding:0 4px 10px}.top b{font-size:20px}.act{display:flex;gap:8px;flex:none}#ref{width:42px;padding:0;display:grid;place-items:center}#ref.on svg{animation:r .8s linear infinite}@keyframes r{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){#ref.on svg{animation:none;opacity:.4}}
-#pl{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;scrollbar-width:none}#pl button{all:unset;box-sizing:border-box;cursor:pointer;flex:none;max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;height:44px;line-height:42px;padding:0 18px;border:1px solid var(--line);border-radius:22px;background:var(--card);color:var(--mut);font-weight:600}#pl [aria-pressed=true]{background:var(--hero);border-color:var(--hero);color:var(--heroink)}#pl .add{font-weight:500;background:none;border-style:dashed}
-.hero{background:var(--hero);color:var(--heroink);border-radius:20px;padding:18px}
-.hero p{margin:0}.hero .s{color:var(--heromut);font-size:15px}.hero h1{font-size:33px;line-height:1.08;letter-spacing:-.025em;margin:4px 0 14px}
-.nums{display:flex;gap:26px}.nums b{display:block;font-size:22px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}.nums span{font-size:13px;color:var(--heromut)}
-#note{margin-top:14px;font-size:15px}
-.sec{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:12px}
-.row{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px}.row+.row{border-top:1px solid var(--line)}
-.step{display:flex;align-items:center;background:var(--soft);border-radius:12px}.step button{all:unset;width:44px;height:44px;text-align:center;font-size:23px;color:var(--c);cursor:pointer}.step output{min-width:54px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
-button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--c);outline-offset:2px}
-.row{padding:5px 0}select{font:inherit;font-weight:600;color:inherit;background:var(--soft);border:0;border-radius:12px;height:44px;padding:0 12px;max-width:62%}
-#name{font:inherit;font-weight:600;color:inherit;background:var(--soft);border:0;border-radius:12px;height:44px;width:180px;padding:0 12px;text-align:right}#del{all:unset;box-sizing:border-box;cursor:pointer;width:100%;text-align:center;color:#c8372d;height:44px;line-height:44px;margin-top:4px}#sup{font:inherit;font-weight:600;color:inherit;background:var(--soft);border:0;border-radius:12px;height:44px;width:92px;padding:0 12px;text-align:right}#done{all:unset;box-sizing:border-box;cursor:pointer;width:100%;text-align:center;background:var(--hero);color:var(--heroink);font-weight:600;border-radius:12px;height:46px;margin-top:10px}
-.seg{display:flex;background:var(--soft);border-radius:11px;padding:3px}.seg button{all:unset;cursor:pointer;padding:0 11px;height:36px;line-height:36px;border-radius:9px;font-size:15px;color:var(--mut)}.seg [aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:600}
-.tx p{margin:10px 0 0}.tx h3{font-size:16px;margin:16px 0 0}.tx h3+p{margin-top:3px}.tx td{vertical-align:top;padding-right:10px}.tx td:last-child{white-space:nowrap;padding-right:0}.er{display:grid;grid-template-columns:52px 1fr 40px;gap:10px;align-items:center;margin-top:7px;font-size:15px;font-variant-numeric:tabular-nums}.er i{height:12px;border-radius:0 4px 4px 0;background:var(--c)}.er b{text-align:right}
-#risk.off{display:none}#risk{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#f5b301 18%,var(--card));font-size:15px}#heat u.r{display:grid;place-items:center;text-decoration:none;color:#fff;text-shadow:0 0 3px #000,0 0 2px #000;font-weight:800;font-size:14px}#heat u.r:after{content:"!"}#read{min-height:46px;margin:12px 0 6px;font-variant-numeric:tabular-nums}#read b{display:block;font-size:19px}#read span{color:var(--mut);font-size:14px}
-.ch{position:relative;margin:0 -16px}#ax{position:absolute;left:0;top:0;pointer-events:none;background:var(--card)}
-#sc{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}#sc::-webkit-scrollbar{display:none}svg{display:block}svg text{fill:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}svg .d{fill:var(--ink);font-weight:600;font-size:13px}
-.key{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:10px}.full{margin-top:14px}.full button{flex:1;text-align:center;padding:0!important}.pg{display:flex;justify-content:space-between;align-items:center;margin:8px 0 4px}.pg button{all:unset;cursor:pointer;width:46px;height:44px;text-align:center;font-size:28px;color:var(--c)}.pg button:disabled{opacity:.25;cursor:default}.st{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.st span{display:block;font-size:13px;color:var(--mut)}.st b{font-size:20px;font-variant-numeric:tabular-nums}#hd{min-height:22px;margin:10px 0 2px;font-variant-numeric:tabular-nums}#hi svg{width:100%;height:auto;touch-action:pan-y}#hi h3{font-size:16px;margin:18px 0 2px}
-.key .wh{width:2px;height:14px;background:var(--ink);opacity:.6;vertical-align:-3px;margin-left:4px}.key .un{background:repeating-linear-gradient(45deg,var(--c2) 0 2px,transparent 2px 4px);border:1px solid var(--c2)}.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-#heat{display:grid;grid-template-columns:44px repeat(24,1fr);gap:3px 1px;align-items:center;font-size:12px;color:var(--mut)}#heat u{height:30px;background:var(--c);border-radius:2px;cursor:pointer}#heat u.w{box-shadow:inset 0 0 0 2px var(--ink)}#scale{height:10px;border-radius:5px;margin-top:14px}.ends{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:5px}#rv svg{width:100%;height:auto;margin-top:10px}#heat span{white-space:nowrap}
-.day{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:1fr auto 84px;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}.day b{font-weight:600}.day em small{font-weight:400;white-space:nowrap}.day small{display:block;color:var(--mut);font-size:13px}.day em{font-style:normal;text-align:right;font-weight:600;font-size:18px}.day.best em,.day.best b{color:var(--win)}
-summary{cursor:pointer;font-weight:600;font-size:17px;min-height:32px;display:flex;align-items:center;justify-content:space-between;list-style:none}summary::-webkit-details-marker{display:none}summary:after{content:"";width:9px;height:9px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg);margin-right:4px}details[open] summary:after{transform:rotate(-135deg)}
-table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums;margin-top:10px}td,th{padding:8px 0;border-top:1px solid var(--line);text-align:left}th{font-size:13px;color:var(--mut);font-weight:500}td:last-child:not(:first-child),th:last-child{text-align:right}td+td,th+th{padding-left:10px}
-[hidden]{display:none!important}
+/* Udseende. Farverne står her øverst: først lyst, så mørkt udseende.
+   bg baggrund, card kort, ink tekst, mut dæmpet tekst, line streger, c blå, c2 lyseblå,
+   win bedste periode, hero det grønne felt, soft felter og knapper */
+:root {
+  color-scheme: light dark;
+  --bg: #f1f3ef;
+  --card: #fcfcfb;
+  --ink: #14201a;
+  --mut: #5a665f;
+  --line: #dde2dc;
+  --c: #2a78d6;
+  --c2: #9dc3ee;
+  --win: #12805a;
+  --win2: #6cc3a0;
+  --hero: #12663f;
+  --heroink: #f3f8f4;
+  --heromut: #c3dccd;
+  --soft: #e7ebe5;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1311;
+    --card: #1a1d1b;
+    --ink: #edf2ee;
+    --mut: #a2ada6;
+    --line: #313834;
+    --c: #4a93e8;
+    --c2: #2b527f;
+    --win: #35b886;
+    --win2: #1f7557;
+    --hero: #124a31;
+    --heromut: #a9cdb9;
+    --soft: #262c28;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font:
+    16px/1.4 -apple-system,
+    system-ui,
+    sans-serif;
+  padding: calc(14px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));
+  -webkit-text-size-adjust: 100%;
+}
+main {
+  max-width: 600px;
+  margin: auto;
+}
+h2 {
+  font-size: 18px;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+.m {
+  color: var(--mut);
+  font-size: 14px;
+  margin: 0;
+}
+
+/* Toplinjen med opdater- og indstillingsknap */
+.top button {
+  all: unset;
+  cursor: pointer;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 0 16px;
+  height: 42px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 4px 10px;
+}
+.top b {
+  font-size: 20px;
+}
+.act {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+#ref {
+  width: 42px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+#ref.on svg {
+  animation: r 0.8s linear infinite;
+}
+@keyframes r {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #ref.on svg {
+    animation: none;
+    opacity: 0.4;
+  }
+}
+
+/* Knapper med steder */
+#pl {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 2px 12px;
+  scrollbar-width: none;
+}
+#pl button {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  flex: none;
+  max-width: 210px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  height: 44px;
+  line-height: 42px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--card);
+  color: var(--mut);
+  font-weight: 600;
+}
+#pl [aria-pressed='true'] {
+  background: var(--hero);
+  border-color: var(--hero);
+  color: var(--heroink);
+}
+#pl .add {
+  font-weight: 500;
+  background: none;
+  border-style: dashed;
+}
+
+/* Det grønne felt med bedste tidspunkt */
+.hero {
+  background: var(--hero);
+  color: var(--heroink);
+  border-radius: 20px;
+  padding: 18px;
+}
+.hero p {
+  margin: 0;
+}
+.hero .s {
+  color: var(--heromut);
+  font-size: 15px;
+}
+.hero h1 {
+  font-size: 33px;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  margin: 4px 0 14px;
+}
+.nums {
+  display: flex;
+  gap: 26px;
+}
+.nums b {
+  display: block;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.nums span {
+  font-size: 13px;
+  color: var(--heromut);
+}
+#note {
+  margin-top: 14px;
+  font-size: 15px;
+}
+
+/* Hvide kort og rækker med felter */
+.sec {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px;
+  margin-top: 12px;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+
+/* Plus og minus */
+.step {
+  display: flex;
+  align-items: center;
+  background: var(--soft);
+  border-radius: 12px;
+}
+.step button {
+  all: unset;
+  width: 44px;
+  height: 44px;
+  text-align: center;
+  font-size: 23px;
+  color: var(--c);
+  cursor: pointer;
+}
+.step output {
+  min-width: 54px;
+  text-align: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--c);
+  outline-offset: 2px;
+}
+.row {
+  padding: 5px 0;
+}
+select {
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  background: var(--soft);
+  border: 0;
+  border-radius: 12px;
+  height: 44px;
+  padding: 0 12px;
+  max-width: 62%;
+}
+
+/* Felter i indstillingerne */
+#name {
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  background: var(--soft);
+  border: 0;
+  border-radius: 12px;
+  height: 44px;
+  width: 180px;
+  padding: 0 12px;
+  text-align: right;
+}
+#del {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  width: 100%;
+  text-align: center;
+  color: #c8372d;
+  height: 44px;
+  line-height: 44px;
+  margin-top: 4px;
+}
+#sup {
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  background: var(--soft);
+  border: 0;
+  border-radius: 12px;
+  height: 44px;
+  width: 92px;
+  padding: 0 12px;
+  text-align: right;
+}
+#done {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  width: 100%;
+  text-align: center;
+  background: var(--hero);
+  color: var(--heroink);
+  font-weight: 600;
+  border-radius: 12px;
+  height: 46px;
+  margin-top: 10px;
+}
+
+/* Faneblade: Graf, 7 dage, Historik */
+.seg {
+  display: flex;
+  background: var(--soft);
+  border-radius: 11px;
+  padding: 3px;
+}
+.seg button {
+  all: unset;
+  cursor: pointer;
+  padding: 0 11px;
+  height: 36px;
+  line-height: 36px;
+  border-radius: 9px;
+  font-size: 15px;
+  color: var(--mut);
+}
+.seg [aria-pressed='true'] {
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Tekster i "Bag om prognosen" */
+.tx p {
+  margin: 10px 0 0;
+}
+.tx h3 {
+  font-size: 16px;
+  margin: 16px 0 0;
+}
+.tx h3 + p {
+  margin-top: 3px;
+}
+.tx td {
+  vertical-align: top;
+  padding-right: 10px;
+}
+.tx td:last-child {
+  white-space: nowrap;
+  padding-right: 0;
+}
+.er {
+  display: grid;
+  grid-template-columns: 52px 1fr 40px;
+  gap: 10px;
+  align-items: center;
+  margin-top: 7px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.er i {
+  height: 12px;
+  border-radius: 0 4px 4px 0;
+  background: var(--c);
+}
+.er b {
+  text-align: right;
+}
+
+/* Advarsel om meget høje priser */
+#risk.off {
+  display: none;
+}
+#risk {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, #f5b301 18%, var(--card));
+  font-size: 15px;
+}
+#heat u.r {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+  color: #fff;
+  text-shadow:
+    0 0 3px #000,
+    0 0 2px #000;
+  font-weight: 800;
+  font-size: 14px;
+}
+#heat u.r:after {
+  content: '!';
+}
+#read {
+  min-height: 46px;
+  margin: 12px 0 6px;
+  font-variant-numeric: tabular-nums;
+}
+#read b {
+  display: block;
+  font-size: 19px;
+}
+#read span {
+  color: var(--mut);
+  font-size: 14px;
+}
+
+/* Grafen, der kan rulles til siden. #ax er prisaksen, som bliver stående */
+.ch {
+  position: relative;
+  margin: 0 -16px;
+}
+#ax {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  background: var(--card);
+}
+#sc {
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+#sc::-webkit-scrollbar {
+  display: none;
+}
+svg {
+  display: block;
+}
+svg text {
+  fill: var(--mut);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+svg .d {
+  fill: var(--ink);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+/* Forklaring under grafer samt Historik */
+.key {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--mut);
+  margin-top: 10px;
+}
+.full {
+  margin-top: 14px;
+}
+.full button {
+  flex: 1;
+  text-align: center;
+  padding: 0 !important;
+}
+.pg {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 8px 0 4px;
+}
+.pg button {
+  all: unset;
+  cursor: pointer;
+  width: 46px;
+  height: 44px;
+  text-align: center;
+  font-size: 28px;
+  color: var(--c);
+}
+.pg button:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+.st {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.st span {
+  display: block;
+  font-size: 13px;
+  color: var(--mut);
+}
+.st b {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+#hd {
+  min-height: 22px;
+  margin: 10px 0 2px;
+  font-variant-numeric: tabular-nums;
+}
+#hi svg {
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+}
+#hi h3 {
+  font-size: 16px;
+  margin: 18px 0 2px;
+}
+.key .wh {
+  width: 2px;
+  height: 14px;
+  background: var(--ink);
+  opacity: 0.6;
+  vertical-align: -3px;
+  margin-left: 4px;
+}
+.key .un {
+  background: repeating-linear-gradient(45deg, var(--c2) 0 2px, transparent 2px 4px);
+  border: 1px solid var(--c2);
+}
+.key i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+
+/* 7 dage: et felt pr. time */
+#heat {
+  display: grid;
+  grid-template-columns: 44px repeat(24, 1fr);
+  gap: 3px 1px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--mut);
+}
+#heat u {
+  height: 30px;
+  background: var(--c);
+  border-radius: 2px;
+  cursor: pointer;
+}
+#heat u.w {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+#scale {
+  height: 10px;
+  border-radius: 5px;
+  margin-top: 14px;
+}
+.ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--mut);
+  margin-top: 5px;
+}
+#rv svg {
+  width: 100%;
+  height: auto;
+  margin-top: 10px;
+}
+#heat span {
+  white-space: nowrap;
+}
+
+/* Bedste periode hver dag */
+.day {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: 1fr auto 84px;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.day b {
+  font-weight: 600;
+}
+.day em small {
+  font-weight: 400;
+  white-space: nowrap;
+}
+.day small {
+  display: block;
+  color: var(--mut);
+  font-size: 13px;
+}
+.day em {
+  font-style: normal;
+  text-align: right;
+  font-weight: 600;
+  font-size: 18px;
+}
+.day.best em,
+.day.best b {
+  color: var(--win);
+}
+
+/* Afsnit, der kan foldes ud */
+summary {
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 17px;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary:after {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border: solid var(--mut);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  margin-right: 4px;
+}
+details[open] summary:after {
+  transform: rotate(-135deg);
+}
+
+/* Tabeller */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  margin-top: 10px;
+}
+td,
+th {
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+th {
+  font-size: 13px;
+  color: var(--mut);
+  font-weight: 500;
+}
+td:last-child:not(:first-child),
+th:last-child {
+  text-align: right;
+}
+td + td,
+th + th {
+  padding-left: 10px;
+}
+[hidden] {
+  display: none !important;
+}
 </style></head><body><main>
+<!-- Toplinje: navn, hvornår der er opdateret, opdater og indstillinger -->
 <div class="top"><div><b>Ladetid</b><p class="m" id="upd">Henter…</p></div><div class="act"><button id="ref" aria-label="Hent nyeste priser"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button><button id="cog" aria-expanded="false" aria-controls="set"></button></div></div>
+<!-- Steder, fx Hjemme og Sommerhus. Udfyldes af drawPlaces() -->
 <div id="pl" role="group" aria-label="Skift sted"></div>
+<!-- Indstillinger for det valgte sted -->
 <section class="sec" id="set" hidden style="margin:0 0 12px"><h2 id="seth">Indstillinger</h2>
 <p class="m" id="setm" style="margin:4px 0 6px"></p>
 <div class="row"><label for="name">Navn på stedet</label><input id="name" maxlength="20" autocomplete="off"></div>
@@ -44,12 +676,15 @@ table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:ta
 <div class="row"><label for="kw">Ladeeffekt</label><select id="kw"><option value="2.3">2,3 kW</option><option value="3.7">3,7 kW</option><option value="7.4">7,4 kW</option><option value="11">11 kW</option><option value="22">22 kW</option></select></div>
 <div class="row"><label for="sup">Elselskabets tillæg<br><span class="m">øre/kWh inkl. moms</span></label><input id="sup" type="number" inputmode="decimal" min="0" max="200" step="any" placeholder="0"></div>
 <button id="done">Færdig</button><button id="del" hidden>Fjern stedet</button></section>
+<!-- Bedste tidspunkt at lade. Udfyldes af draw() -->
 <section class="hero"><p class="s" id="k">Bedste tidspunkt at lade</p><h1 id="h">&nbsp;</h1>
 <div class="nums" id="nums"></div><p id="note"></p></section>
+<!-- Ladetimer og frist -->
 <section class="sec">
 <div class="row"><span>Antal ladetimer</span><div class="step"><button data-d="-1" aria-label="Færre timer">−</button><output id="n"></output><button data-d="1" aria-label="Flere timer">+</button></div></div>
 <div class="row"><label for="dl">Færdig senest</label><select id="dl"></select></div>
 <p class="m" id="need" style="padding-top:8px"></p></section>
+<!-- Priser: g = Graf, hi = Historik, w = 7 dage -->
 <section class="sec"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Priser</h2><div class="seg"><button id="v1" aria-pressed="true">Graf</button><button id="v2" aria-pressed="false">7 dage</button><button id="v3" aria-pressed="false">Historik</button></div></div>
 <div id="read"></div>
 <p id="risk" hidden></p>
@@ -61,8 +696,11 @@ table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:ta
 <p class="m" style="margin-top:12px">Ren spotpris inkl. moms, uden tarif og afgifter. Data siden januar 2016.</p></div>
 <div id="w" hidden><div id="heat"></div><div id="scale"></div><div class="ends"><span id="smin"></span><span id="smax"></span></div><p class="m" style="margin-top:8px">Rammen er bedste periode.</p></div>
 </section>
+<!-- Bedste periode hver dag. Udfyldes af draw() -->
 <section class="sec"><h2 style="margin-bottom:8px">Bedste periode hver dag</h2><div id="days"></div></section>
+<!-- Udfyldes af drawReview() -->
 <section class="sec"><h2 style="margin-bottom:8px">Ramte prognosen?</h2><div id="rv"></div></section>
+<!-- Bag om prognosen. Tomme felter med id udfyldes af drawInfo(), resten er fast tekst, som kan rettes direkte -->
 <h2 style="margin:26px 4px 0">Bag om prognosen</h2>
 <details class="sec"><summary>Hvor god er prognosen generelt?</summary><p class="m" id="acct" style="margin-top:8px"></p><table id="acc"></table></details>
 <details class="sec"><summary>Hvad påvirker prisen lige nu?</summary><div id="fac" style="margin-top:8px"></div></details>
@@ -103,173 +741,1081 @@ table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:ta
 <p>Brug prognosen til at finde de billige timer, og tjek de rigtige priser om eftermiddagen, før du lader.</p></details>
 <p class="m" style="padding:14px 4px 0;font-size:13px"><span id="inc"></span> Data: Energinet (Energi Data Service), Open-Meteo, EDF og NVE. CO₂-pris fra Instrat. De nyeste elpriser kan komme fra Elprisen lige nu.dk.</p>
 </main><script>
-const $=i=>document.getElementById(i),Z={timeZone:'Europe/Copenhagen'},H=36e5;
-const kr=x=>x.toFixed(2).replace(/^-(0\.00)$/,'$1').replace('.',','),hr=t=>+new Date(t).toLocaleString('en-GB',{...Z,hour:'2-digit',hourCycle:'h23'}),hh=t=>String(hr(t)).padStart(2,'0');
-const key=t=>new Date(t).toLocaleDateString('sv',Z),wd=(t,o='long')=>new Date(t).toLocaleDateString('da-DK',{...Z,weekday:o}).replace('.',''),dm=t=>{const[,m,d]=key(t).split('-');return+d+'/'+ +m};
-const cap=s=>s[0].toUpperCase()+s.slice(1);
-const rel=t=>{const n=Date.now(),k=key(t);return k==key(n)?'i dag':k==key(n+24*H)?'i morgen':wd(t)};
-const span=w=>hh(w.s)+'–'+hh(w.e);
-const WARN=3.4,LOW=.5,HIGH=4; // advarsel fra 3,40 kr i prognosen; faste farver fra 0,50 til 4 kr
-const NEW={name:'Hjemme',area:'DK1',grid:'5790000610099',n:4,kw:11,sup:0};
-let D,P={list:[{...NEW}],cur:0,ok:0},S,dl=0,first=true;
-try{const o=JSON.parse(localStorage.ladetid3||'null'),g=JSON.parse(localStorage.ladetid2||'null');
- if(o&&o.list?.length)P={...P,...o,list:o.list.map(x=>({...NEW,...x}))};else if(g){const{ok,...x}=g;P.list=[{...NEW,...x}];P.ok=ok}}catch{}
-if(!P.list[P.cur])P.cur=0;S=P.list[P.cur];
-const keep=()=>{try{localStorage.ladetid3=JSON.stringify(P)}catch{}};
-function rows(){const g=D.grids[S.grid].days;return D.areas[S.area].rows.map(([u,p,lo,hi,k,risk])=>{const t=u*1e3,d=key(t),h=hr(t),q=g[d],a=(D.fees[d]+q[h<6?0:h>=17&&h<21?2:1])*1.25+S.sup/100;const P=p*1.25+a;return{t,p:P,lo:lo*1.25+a,hi:hi*1.25+a,known:!!k,risk:!k&&!!risk&&P>=WARN}})}
-const JET=[[26,152,80],[145,207,96],[255,225,77],[252,141,60],[215,48,39],[128,8,30]];
-const jet=v=>{const x=Math.min(.9999,Math.max(0,v))*5,i=x|0,f=x-i;return`rgb(${JET[i].map((c,k)=>Math.round(c+(JET[i+1][k]-c)*f))})`};
-function review(){const L=D.areas[S.area].review||[],r=L[L.length-1];
- if(!r){$('rv').innerHTML='<p class="m">Den første måling kommer, når de rigtige priser for et døgn, der er lavet prognose for, bliver offentliggjort. Priserne for næste døgn kommer normalt først på eftermiddagen.</p>';return}
- const g=D.grids[S.grid].days,F=r.rows.map(([u,p,lo,hi,a])=>{const t=u*1e3,d=key(t),h=hr(t),q=g[d]||Object.values(g)[0],x=((D.fees[d]??Object.values(D.fees)[0])+q[h<6?0:h>=17&&h<21?2:1])*1.25+S.sup/100;return{t,p:p*1.25+x,lo:lo*1.25+x,hi:hi*1.25+x,a:a*1.25+x}});
- const n=Math.min(S.n,F.length),win=k=>F.slice(0,F.length-n+1).map((_,i)=>F.slice(i,i+n).reduce((s,z)=>s+z[k],0)/n),wp=win('p'),wa=win('a'),i=wp.indexOf(Math.min(...wp)),b=Math.min(...wa),ex=Math.round((wa[i]-b)*100),sh=r.hit/r.n;
- const v=sh>=.8?'God prognose':sh>=.5?'Nogenlunde prognose':'Prognosen ramte ved siden af';
- const w=340,H0=150,L0=34,y1=122,mx=Math.max(...F.map(z=>Math.max(z.hi,z.a)))*1.05,mn=Math.min(0,...F.map(z=>Math.min(z.lo,z.a))),y=q=>y1-(q-mn)/(mx-mn)*(y1-8),dx=(w-L0-4)/F.length,x=j=>L0+j*dx,st=(k,e)=>F.map((z,j)=>`${j||e?'L':'M'}${x(j)} ${y(z[k])}L${x(j+1)} ${y(z[k])}`).join('');
- const back=F.map((_,j)=>{const m=F.length-1-j;return`L${x(m+1)} ${y(F[m].lo)}L${x(m)} ${y(F[m].lo)}`}).join('');
- let s=`<svg viewBox="0 0 ${w} ${H0}" role="img" aria-label="Prognose mod rigtig pris">`;const sp=[.25,.5,1,2].find(q=>(mx-mn)/q<=4)||5;
- for(let q=0;q<=mx;q+=sp)s+=`<line x1="${L0}" x2="${w}" y1="${y(q)}" y2="${y(q)}" stroke="var(--line)"/><text x="0" y="${y(q)+4}">${kr(q).replace(/0$/,'')}</text>`;
- F.forEach((z,j)=>{if(hr(z.t)%6==0)s+=`<text x="${x(j)}" y="${y1+18}">${hh(z.t)}</text>`});
- s+=`<path d="${st('hi')}${back}Z" fill="var(--c2)" opacity=".45"/><path d="${st('p')}" fill="none" stroke="var(--c)" stroke-width="2" stroke-dasharray="5 3"/><path d="${st('a')}" fill="none" stroke="var(--ink)" stroke-width="2"/></svg>`;
- $('rv').innerHTML=`<p style="margin:0;font-size:19px;font-weight:600">${v}</p><p class="m">${cap(rel(F[0].t))} ${dm(F[0].t)}, forudsagt ${dm(Date.parse(r.issue+'T12:00Z'))}</p>${s}<div class="key" style="margin-top:4px"><span><i style="background:var(--ink)"></i>Rigtig pris</span><span><i style="background:var(--c)"></i>Prognose</span><span><i style="background:var(--c2)"></i>Usikkerhed</span></div>
- <p style="margin:12px 0 0">Prognosen ramte i gennemsnit <b>${kr(r.mae)} kr/kWh</b> ved siden af${Math.abs(r.bias)>=.05?` og var mest for ${r.bias>0?'høj':'lav'}`:''}. ${r.hit} af ${r.n} timer lå inden for usikkerheden.</p>
- <p style="margin:8px 0 0">${ex<1?`Den fandt døgnets billigste ${n} timer.`:`Dens valg af ${n} timer kostede ${ex} øre/kWh mere end døgnets billigste.`}</p>`+(L.length>1?`<table><tr><th>Døgn</th><th>Inden for usikkerheden</th><th>Fejl, kr/kWh</th></tr>${L.slice(0,-1).reverse().map(z=>`<tr><td>${dm(Date.parse(z.d+'T12:00Z'))}</td><td>${z.hit} af ${z.n} timer</td><td>${kr(z.mae)}</td></tr>`).join('')}</table>`:'')}
-function draw(){
- if(!D.grids[S.grid])S.grid=Object.keys(D.grids)[0];
- review();
- const R=rows().filter(r=>r.t+H>Date.now()),n=S.n,kwh=n*S.kw;
- $('n').textContent=n;$('need').textContent=`Ca. ${Math.round(kwh)} kWh ved ${String(S.kw).replace('.',',')} kW`;
- $('cog').textContent=D.grids[S.grid].name.replace(/ \(.*/,'')+' · '+(S.area=='DK1'?'Vest':'Øst');
- $('inc').textContent=`Inkl. moms, nettarif (${D.grids[S.grid].name}) og afgifter, ${S.sup?'og elselskabets tillæg':'uden elselskabets tillæg'}.`;
- if(R.length<n+1){$('h').textContent='Priserne er forældede';$('note').textContent='Prognosen er ikke blevet opdateret. Se under Actions på GitHub.';return}
- // frister: hver morgen kl. 07
- const M=R.filter(r=>hr(r.t)==7).map(r=>r.t);
- $('dl').innerHTML='<option value="0">Når som helst i ugen</option>'+M.map(t=>`<option value="${t}">${cap(rel(t))} kl. 07</option>`).join('');
- if(!M.includes(dl))dl=0;$('dl').value=dl;
- const W=[];for(let i=0;i+n<=R.length;i++){const w=R.slice(i,i+n),a=k=>w.reduce((s,r)=>s+r[k],0)/n;W.push({i,s:w[0].t,e:w[n-1].t+H,p:a('p'),lo:a('lo'),hi:a('hi'),k:w.every(r=>r.known)})}
- const min=a=>a.reduce((x,y)=>y.p<x.p?y:x),ok=W.filter(w=>!dl||w.e<=dl);
- if(!ok.length){$('h').textContent='Kan ikke nås';$('nums').innerHTML='';$('note').textContent=`Der skal bruges ${n} timer. Vælg en senere frist, eller færre timer.`;$('days').innerHTML='';return}
- const B=min(ok),K=ok.filter(w=>w.k),kn=K.length?min(K):null,now=W[0],save=(now.p-B.p)*kwh;
- $('k').textContent=B.k?'Bedste tidspunkt at lade':'Bedste tidspunkt at lade, ifølge prognosen';
- $('h').innerHTML=`${cap(rel(B.s))}<br>kl. ${span(B)}`;
- $('nums').innerHTML=`<div><b>${B.k?kr(B.p):kr(B.lo)+'–'+kr(B.hi)}</b><span>kr/kWh${B.k?'':', bedste bud '+kr(B.p)}</span></div><div><b>${B.k?Math.round(B.p*kwh):Math.round(B.lo*kwh)+'–'+Math.round(B.hi*kwh)} kr</b><span>for opladningen</span></div>`;
- $('note').textContent=B.i==0?'Du kan lige så godt starte med det samme.':
-  !B.k&&kn?`Vil du være sikker på prisen, så lad ${rel(kn.s)} kl. ${span(kn)} til ${kr(kn.p)} kr/kWh.`:save>=1?`Ca. ${Math.round(save)} kr billigere end at starte kl. ${hh(now.s)}.`:'';
- // graf
- const pw=10,L=44,h=236,t0=20,b0=184,RB=R.reduce((o,r,i)=>{if(r.risk){const l=o[o.length-1];if(l&&i-l[1]<=2)l[1]=i;else o.push([i,i])}return o},[]),mx=Math.max(...R.map(r=>r.hi))*(RB.length?1.16:1.04),mn=Math.min(0,...R.map(r=>r.lo)),st=[.25,.5,1,2,5].find(s=>(mx-mn)/s<=5)||10,y=v=>b0-(v-mn)/(mx-mn)*(b0-t0),x=i=>L+i*pw,w=x(R.length)+16;
- let grid='',ax='';for(let v=Math.ceil(mn/st)*st;v<=mx;v+=st){grid+=`<line x1="0" x2="${w}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>`;ax+=`<text x="16" y="${y(v)+4}">${kr(v).replace(/0$/,'')}</text>`}
- const col=r=>jet((r.p-LOW)/(HIGH-LOW)),k0=R.findIndex(r=>!r.known);
- let s=`<svg width="${w}" height="${h}" role="img" aria-label="Elpris time for time"><rect x="${x(B.i)-1}" y="${t0}" width="${n*pw+2}" height="${b0-t0}" rx="5" fill="var(--ink)" opacity=".13"/>${grid}`;
- R.forEach((r,i)=>{const q=hr(r.t),a=y(Math.max(r.p,0)),z=y(Math.min(r.p,0));
-  if(q==0)s+=`<line x1="${x(i)}" x2="${x(i)}" y1="${t0}" y2="${h-4}" stroke="var(--line)"/>`;
-  s+=`<rect data-i="${i}" x="${x(i)+1}" y="${a}" width="${pw-2}" height="${Math.max(z-a,1)}" rx="2" fill="${col(r)}"/>`;
-  if(!r.known)s+=`<line x1="${x(i+.5)}" x2="${x(i+.5)}" y1="${y(r.hi)}" y2="${y(r.lo)}" stroke="var(--ink)" stroke-width="1.5" opacity=".5"/>`;
-  if(q%6==0)s+=`<line x1="${x(i)}" x2="${x(i)}" y1="${b0}" y2="${b0+5}" stroke="var(--mut)"/><text x="${x(i)}" y="${b0+19}" text-anchor="${q?'middle':'start'}" dx="${q?0:3}">${hh(r.t)}</text>`;
-  if(q==0||(i==0&&q<17)){s+=`<text class="d" x="${x(i)+3}" y="${b0+40}">${cap(rel(r.t))} ${dm(r.t)}</text>`}});
- if(hr(R[0].t)>=17&&hr(R[0].t)<20)s+=`<text class="d" x="${x(0)}" y="${b0+40}">I dag</text>`;
- if(k0>0)s+=`<line x1="${x(k0)}" x2="${x(k0)}" y1="2" y2="${b0}" stroke="var(--mut)" stroke-dasharray="3 3"/><text x="${x(k0)+5}" y="12">Prognose</text>`;
- RB.forEach(([a,b])=>{const c=(x(a)+x(b+1))/2,v=Math.max(t0+16,y(Math.max(...R.slice(a,b+1).map(r=>r.hi)))-5);s+=`<g role="img" aria-label="Risiko for meget høje priser"><path d="M${c} ${v-15}l9 15h-18z" fill="#f5b301" stroke="#f5b301" stroke-width="2" stroke-linejoin="round"/><path d="M${c} ${v-10}v5m0 2.6v.1" stroke="#1a1a19" stroke-width="2" stroke-linecap="round"/></g>`});
- s+=`<rect x="${x(B.i)}" y="${b0+1}" width="${n*pw}" height="4" rx="2" fill="var(--win)"/>`;
- s+=`<rect id="cur" pointer-events="none" y="${t0}" width="${pw}" height="${b0-t0}" fill="var(--ink)" opacity=".16" visibility="hidden"/></svg>`;
- $('sc').innerHTML=s;$('ax').innerHTML=`<svg width="${L}" height="${h}">${ax}</svg>`;
- const show=i=>{const r=R[i];if(!r)return;pick=r.t;const c=$('cur');c.setAttribute('x',x(i));c.setAttribute('visibility','visible');$('read').innerHTML=`<b>${kr(r.p)} kr/kWh</b><span>${cap(rel(r.t))} kl. ${hh(r.t)}–${hh(r.t+H)}, ${r.known?'kendt pris':`prognose, sandsynligvis ${kr(r.lo)}–${kr(r.hi)}`}${r.risk?'. Risiko for over 4 kr':''}</span>`};
- {const e=$('risk');e.hidden=!RB.length;const l=RB.map(([a,b])=>`${rel(R[a].t)} kl. ${hh(R[a].t)}–${hh(R[b].t+H)}`);e.textContent=RB.length?`⚠ Risiko for priser over 4 kr ${l.slice(0,3).join(', ')}${l.length>3?` og ${l.length-3} ${l.length==4?'periode':'perioder'} mere`:''}. Cirka hver anden advarsel holder stik.`:''}
- const sv=$('sc').firstChild,at=e=>show(Math.floor((e.clientX-sv.getBoundingClientRect().left-L)/pw));sv.onclick=at;sv.onpointermove=e=>{if(e.pointerType=='mouse')at(e)};
- $('read').innerHTML='<b>Tryk på en time</b><span>for at se prisen og usikkerheden.</span>';
- // uge
- const ps=R.map(r=>r.p),lo=Math.min(...ps),hi=Math.max(...ps),G={};R.forEach((r,i)=>(G[key(r.t)]??=[]).push([r,i]));
- let q='<span></span>'+[0,6,12,18].map(v=>`<span style="grid-column:span 6">${String(v).padStart(2,'0')}</span>`).join('');
- for(const g of Object.values(G)){q+=`<span>${cap(wd(g[0][0].t,'short'))} ${dm(g[0][0].t).split('/')[0]}</span>`;const by={};g.forEach(([r,i])=>by[hr(r.t)]=[r,i]);
-  for(let v=0;v<24;v++){const c=by[v];q+=c?`<u data-i="${c[1]}" class="${c[1]>=B.i&&c[1]<B.i+n?'w':''}${c[0].risk?' r':''}" style="background:${jet((c[0].p-LOW)/(HIGH-LOW))}"></u>`:'<i></i>'}}
- $('heat').innerHTML=q;$('scale').style.background=`linear-gradient(90deg,${[0,.2,.4,.6,.8,1].map(jet)})`;$('smin').textContent='0,50 kr og under';$('smax').textContent='4 kr og over';$('heat').onclick=e=>{if(e.target.dataset.i)show(+e.target.dataset.i)};
- // dage
- const P={};ok.forEach(w=>{const z=key(w.s);if(!P[z]||w.p<P[z].p)P[z]=w});
- const go=i=>$('sc').scrollTo({left:Math.max(0,x(i)-L-60),behavior:first?'auto':'smooth'});
- $('days').innerHTML=Object.values(P).map(w=>`<button class="day ${w.s==B.s?'best':''}" data-i="${w.i}"><span><b>${cap(rel(w.s))}</b><small>${dm(w.s)}, ${w.k?'kendt pris':R[w.i].known?'delvis prognose':'prognose'}</small></span><span>kl. ${span(w)}</span><em>${kr(w.p)}${w.k?'':`<small>${kr(w.lo)}–${kr(w.hi)}</small>`}</em></button>`).join('');
- if(!$('hi').hidden)hist();
- $('days').onclick=e=>{const b=e.target.closest('.day');if(b){view(1);go(+b.dataset.i);show(+b.dataset.i);$('g').scrollIntoView({block:'center',behavior:'smooth'})}};
- first=false;
+// Appen henter data.json (lavet af forecast.py), lægger tarif og moms på og tegner det hele.
+//
+// Vejviser:
+//   1. Småhjælpere           tid, tal og farver
+//   2. Valg og gemte steder  det, brugeren har indstillet
+//   3. Priser                spotpris -> pris i stikkontakten
+//   4. Ramte prognosen?      drawReview()
+//   5. Forsiden              draw(): bedste tidspunkt, graf, 7 dage, bedste periode hver dag
+//   6. Historik              drawHistory()
+//   7. Knapper og felter
+//   8. Hentning af data      loadData() og fetchLive()
+//   9. "Bag om prognosen"    drawInfo()
+//
+// Ord, der går igen:
+//   t       tidspunkt i millisekunder (filerne bruger sekunder, derfor ganges med 1e3)
+//   p,lo,hi bedste bud og den lave og høje ende af usikkerheden, kr/kWh
+//   known   true, når prisen er offentliggjort, og false, når den er en prognose
+//   $('x')  elementet med id="x" i HTML-delen ovenfor
+
+// ==================== 1. Småhjælpere ====================
+// Alle klokkeslæt vises i dansk tid, også når telefonen er i en anden tidszone.
+const $ = i => document.getElementById(i),
+  TZ_OPT = { timeZone: 'Europe/Copenhagen' },
+  // en time i millisekunder
+  HOUR = 36e5;
+// 1.5 -> "1,50"
+const kr = x =>
+    x
+      .toFixed(2)
+      .replace(/^-(0\.00)$/, '$1')
+      .replace('.', ','),
+  // timen på døgnet, 0-23
+  hourOf = t => +new Date(t).toLocaleString('en-GB', { ...TZ_OPT, hour: '2-digit', hourCycle: 'h23' }),
+  // timen med to cifre, "07"
+  hourText = t => String(hourOf(t)).padStart(2, '0');
+// datoen som "2026-12-24". Bruges til at slå op i tariffer og samle timer pr. døgn
+const dateKey = t => new Date(t).toLocaleDateString('sv', TZ_OPT),
+  // "torsdag" eller kort "tor"
+  weekday = (t, o = 'long') => new Date(t).toLocaleDateString('da-DK', { ...TZ_OPT, weekday: o }).replace('.', ''),
+  // "24/12"
+  dayMonth = t => {
+    const [, m, d] = dateKey(t).split('-');
+    return +d + '/' + +m;
+  };
+const capitalize = s => s[0].toUpperCase() + s.slice(1);
+// "i dag", "i morgen" eller ugedagens navn
+const relativeDay = t => {
+  const n = Date.now(),
+    k = dateKey(t);
+  return k == dateKey(n) ? 'i dag' : k == dateKey(n + 24 * HOUR) ? 'i morgen' : weekday(t);
+};
+// "02–06" for en periode med start s og slut e
+const spanText = w => hourText(w.s) + '–' + hourText(w.e);
+
+// ==================== Grænser, du kan ændre ====================
+// WARN_PRICE   advarselstrekanten kræver mindst denne prognosepris (kr/kWh alt inkl.) og lidt vind.
+//              Grænsen for vind er RISK_WIND i forecast.py.
+// COLOR_LOW    denne pris og derunder er helt grøn
+// COLOR_HIGH   denne pris og derover er mørkerød
+// Ændrer du dem, så ret også teksterne "3,40", "0,50 kr og under" og "4 kr og over".
+const WARN_PRICE = 3.4,
+  COLOR_LOW = 0.5,
+  COLOR_HIGH = 4;
+// Et nyt sted starter sådan. grid er netselskabets GLN-nummer (listen står i forecast.py),
+// n er antal ladetimer, kw er ladeeffekt, og sup er elselskabets tillæg i øre/kWh.
+const DEFAULT_PLACE = { name: 'Hjemme', area: 'DK1', grid: '5790000610099', n: 4, kw: 11, sup: 0 };
+
+// ==================== 2. Valg og gemte steder ====================
+// data      indholdet af data.json
+// saved     alle steder, hvilket der er valgt (cur), og om velkomsten er gennemført (ok)
+// place     det valgte sted, altså saved.list[saved.cur]
+// deadline  "Færdig senest" i millisekunder, 0 = når som helst
+let data,
+  saved = { list: [{ ...DEFAULT_PLACE }], cur: 0, ok: 0 },
+  place,
+  deadline = 0,
+  firstDraw = true;
+// Hent valgene fra telefonen. "ladetid2" er formatet fra før, man kunne have flere steder.
+try {
+  const o = JSON.parse(localStorage.ladetid3 || 'null'),
+    g = JSON.parse(localStorage.ladetid2 || 'null');
+  if (o && o.list?.length) saved = { ...saved, ...o, list: o.list.map(x => ({ ...DEFAULT_PLACE, ...x })) };
+  else if (g) {
+    const { ok, ...x } = g;
+    saved.list = [{ ...DEFAULT_PLACE, ...x }];
+    saved.ok = ok;
+  }
+} catch {}
+if (!saved.list[saved.cur]) saved.cur = 0;
+place = saved.list[saved.cur];
+// Valgene ligger kun på telefonen. Fejler det (fx privat browsing), virker appen stadig, men husker intet.
+const savePlaces = () => {
+  try {
+    localStorage.ladetid3 = JSON.stringify(saved);
+  } catch {}
+};
+
+// ==================== 3. Priser ====================
+// Laver rækkerne i data.json om til det, man betaler i stikkontakten:
+//   (spotpris + afgifter + nettarif) * 1,25 i moms + elselskabets tillæg
+// En række i data.json er [tid, spot, lav, høj, kendt, lidt vind], hvor priserne er kr/kWh uden moms.
+// Nettariffen er [lav, høj, spids]: lav kl. 0-6, spids kl. 17-21 og høj resten af døgnet.
+function priceRows() {
+  const gridDays = data.grids[place.grid].days;
+  return data.areas[place.area].rows.map(([u, p, lo, hi, k, risk]) => {
+    const t = u * 1e3,
+      d = dateKey(t),
+      h = hourOf(t),
+      q = gridDays[d],
+      a = (data.fees[d] + q[h < 6 ? 0 : h >= 17 && h < 21 ? 2 : 1]) * 1.25 + place.sup / 100;
+    const P = p * 1.25 + a;
+    return { t, p: P, lo: lo * 1.25 + a, hi: hi * 1.25 + a, known: !!k, risk: !k && !!risk && P >= WARN_PRICE };
+  });
 }
-const view=v=>{$('g').hidden=v!=1;$('w').hidden=v!=2;$('hi').hidden=v!=3;$('read').hidden=v==3;$('risk').classList.toggle('off',v==3);[1,2,3].forEach(k=>$('v'+k).setAttribute('aria-pressed',v==k));if(v==3)hist()};
-$('v1').onclick=()=>view(1);$('v2').onclick=()=>view(2);$('v3').onclick=()=>view(3);
-// Historik: hentes først, når den åbnes
-let HD=null,HT=null,hr_='u',ho=0;const DAY=864e5,MD=['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
-const sun=(y,m)=>{const d=new Date(Date.UTC(y,m+1,0));return d.getTime()-d.getUTCDay()*DAY+H},dst={};
-const loc=t=>{const y=new Date(t).getUTCFullYear(),[a,b]=dst[y]??=[sun(y,2),sun(y,9)];return t+(t>=a&&t<b?2:1)*H};
-const du=d=>new Date(d*DAY),df=(d,y)=>`${du(d).getUTCDate()}. ${MD[du(d).getUTCMonth()]}${y?' '+du(d).getUTCFullYear():''}`,mon=d=>d-(du(d).getUTCDay()+6)%7,ore=v=>kr(v/100);
-// 2016-2023 ændrer sig aldrig og hentes bagefter, så visningen åbner hurtigt
-let HO=null,HL=0;const old=()=>{const n=(HD.start-HO.start)/3600;if(HD.full||n!==HO.DK1.length)return;for(const a of['DK1','DK2'])HD[a]=HO[a].concat(HD[a]);HD.start=HO.start;HD.full=1;delete HD.dDK1;delete HD.dDK2};
-const more=()=>{if(HL)return;HL=1;fetch('history_old.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{HO=j;old();hist()}).catch(()=>{HL=0})};
-async function hist(){
- if(!HD||HT!=D.updated){try{const r=await fetch('history.json?'+D.updated);if(!r.ok)throw 0;HD=await r.json();HT=D.updated;if(HO)old()}catch{if(!HD){$('ht').textContent='';$('hd').textContent='Historikken kunne ikke hentes. Prøv igen.';return}}}
- more();const k='d'+S.area;if(!HD[k]){const m=new Map;HD[S.area].forEach((v,i)=>{if(v==null)return;const l=loc(HD.start*1e3+i*H),d=Math.floor(l/DAY),q=(l-d*DAY)/H;let e=m.get(d);if(!e)m.set(d,e={d,h:[],s:0,n:0,lo:1e9,hi:-1e9});e.h.push([q,v]);e.s+=v;e.n++;if(v<e.lo){e.lo=v;e.lh=q}if(v>e.hi){e.hi=v;e.hh=q}});HD[k]=[...m.values()].filter(e=>e.n>=20)}
- const A=HD[k],F=A[0].d,Z=A[A.length-1].d;let a,b,t;
- if(hr_=='u'){a=mon(Z)+ho*7;b=a+6;t=`${df(a)} – ${df(b,1)}`}
- else if(hr_=='m'){const z=du(Z),q=new Date(Date.UTC(z.getUTCFullYear(),z.getUTCMonth()+ho,1));a=q/DAY;b=Date.UTC(q.getUTCFullYear(),q.getUTCMonth()+1,0)/DAY;t=cap(q.toLocaleDateString('da-DK',{timeZone:'UTC',month:'long',year:'numeric'}))}
- else if(hr_=='y'){const y=du(Z).getUTCFullYear()+ho;a=Date.UTC(y,0,1)/DAY;b=Date.UTC(y,11,31)/DAY;t=''+y}
- else{a=F;b=Z;t=`${df(F,1)} – ${df(Z,1)}`}
- $('ht').textContent=t;$('hb').disabled=hr_=='a'||a<=F;$('hf').disabled=hr_=='a'||b>=Z;
- document.querySelectorAll('#hr button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.r==hr_));
- const P=A.filter(e=>e.d>=a&&e.d<=b),n=P.reduce((s,e)=>s+e.n,0),lo=P.reduce((x,e)=>e.lo<x.lo?e:x),hi=P.reduce((x,e)=>e.hi>x.hi?e:x),yy=hr_=='a',hx=q=>String(q).padStart(2,'0');
- $('hs').innerHTML=`<div><span>Laveste</span><b>${ore(lo.lo)}</b><span>${df(lo.d,yy)}${yy?'':' kl. '+hx(lo.lh)}</span></div><div><span>Gennemsnit</span><b>${ore(P.reduce((s,e)=>s+e.s,0)/n)}</b><span>kr/kWh</span></div><div><span>Højeste</span><b>${ore(hi.hi)}</b><span>${df(hi.d,yy)}${yy?'':' kl. '+hx(hi.hh)}</span></div>`;
- let B=[],T=[];
- if(hr_=='u'){P.forEach(e=>e.h.forEach(([q,v])=>B.push({x:(e.d-a)*24+q,v,t:`${cap(du(e.d).toLocaleDateString('da-DK',{timeZone:'UTC',weekday:'long'}))} ${df(e.d)} kl. ${hx(q)}–${hx((q+1)%24)}: ${ore(v)} kr/kWh`})));for(let i=0;i<7;i++)T.push([i*24+12,['man','tir','ons','tor','fre','lør','søn'][i],i*24])}
- else if(hr_=='a'){const w=new Map,y0=du(a).getUTCFullYear();P.forEach(e=>{const z=du(e.d),m=(z.getUTCFullYear()-y0)*12+z.getUTCMonth();let q=w.get(m);if(!q)w.set(m,q={m,d:e.d,s:0,n:0,lo:1e9,hi:-1e9});q.s+=e.s;q.n+=e.n;q.lo=Math.min(q.lo,e.lo);q.hi=Math.max(q.hi,e.hi)});[...w.values()].forEach(e=>B.push({x:e.m,v:e.s/e.n,lo:e.lo,hi:e.hi,t:`${cap(MD[e.m%12])} ${y0+(e.m/12|0)}: ${ore(e.s/e.n)} kr i snit (${ore(e.lo)} til ${ore(e.hi)})`}));const y1=du(b).getUTCFullYear(),st=y1-y0>5?2:1;for(let y=y0;y<=y1;y+=st)T.push([(y-y0)*12+6,''+y,(y-y0)*12])}
- else{P.forEach(e=>B.push({x:e.d-a,v:e.s/e.n,lo:e.lo,hi:e.hi,t:`${cap(du(e.d).toLocaleDateString('da-DK',{timeZone:'UTC',weekday:'long'}))} ${df(e.d)}: ${ore(e.s/e.n)} kr i snit (${ore(e.lo)} til ${ore(e.hi)})`}));if(hr_=='m')for(let i=0;i<=b-a;i+=7)T.push([i+.5,''+(i+1)]);else for(let m=0;m<12;m+=2){const s=Date.UTC(du(a).getUTCFullYear(),m,1)/DAY-a;T.push([s+15,MD[m]])}}
- const N=hr_=='u'?168:hr_=='a'?(du(b).getUTCFullYear()-du(a).getUTCFullYear()+1)*12:b-a+1;
- $('hd').textContent='Tryk på en søjle for at se prisen.'+(hr_=='u'?'':' Den lyse streg går fra laveste til højeste time.');
- bars($('hc'),B,N,T,170,x=>$('hd').textContent=x.t);
- const q=Array.from({length:24},()=>[0,0]);P.forEach(e=>e.h.forEach(([h,v])=>{q[h][0]+=v;q[h][1]++}));const M=q.map(z=>z[1]?z[0]/z[1]:0),mi=M.indexOf(Math.min(...M)),ma=M.indexOf(Math.max(...M)),nt=`Billigst kl. ${hx(mi)}–${hx((mi+1)%24)}, dyrest kl. ${hx(ma)}–${hx((ma+1)%24)}.`;$('hn').textContent=nt;
- bars($('hh'),M.map((v,x)=>({x,v,t:`Kl. ${hx(x)}–${hx((x+1)%24)}: ${ore(v)} kr/kWh i snit`})),24,[0,6,12,18].map(x=>[x+.5,hx(x)]),120,x=>$('hn').textContent=x.t);
- const L=P.length<14?'':[['Billigste døgn',[...P].sort((x,y)=>x.s/x.n-y.s/y.n)],['Dyreste døgn',[...P].sort((x,y)=>y.s/y.n-x.s/x.n)]].map(([n,l])=>`<table><tr><th>${n}</th><th>Gennemsnit</th></tr>${l.slice(0,3).map(e=>`<tr><td>${df(e.d,1)}</td><td>${ore(e.s/e.n)}</td></tr>`).join('')}</table>`).join('');$('hl').innerHTML=L;
+// Farverne fra billig til dyr som rød, grøn, blå
+const COLORS = [
+  [26, 152, 80],
+  [145, 207, 96],
+  [255, 225, 77],
+  [252, 141, 60],
+  [215, 48, 39],
+  [128, 8, 30],
+];
+// Farven for v mellem 0 (billig) og 1 (dyr), blandet jævnt mellem de to nærmeste i listen
+const colorFor = v => {
+  const x = Math.min(0.9999, Math.max(0, v)) * 5,
+    i = x | 0,
+    f = x - i;
+  return `rgb(${COLORS[i].map((c, k) => Math.round(c + (COLORS[i + 1][k] - c) * f))})`;
+};
+
+// ==================== 4. Ramte prognosen? ====================
+// Sammenligner den sidste prognose for et døgn med de priser, der faktisk kom.
+// Tallene er regnet ud i review() i forecast.py. Her lægges tarif på, og de tegnes.
+function drawReview() {
+  const reviews = data.areas[place.area].review || [],
+    latest = reviews[reviews.length - 1];
+  if (!latest) {
+    $('rv').innerHTML =
+      '<p class="m">Den første måling kommer, når de rigtige priser for et døgn, der er lavet prognose for, bliver offentliggjort. Priserne for næste døgn kommer normalt først på eftermiddagen.</p>';
+    return;
+  }
+  const gridDays = data.grids[place.grid].days,
+    hours = latest.rows.map(([u, p, lo, hi, a]) => {
+      const t = u * 1e3,
+        d = dateKey(t),
+        h = hourOf(t),
+        q = gridDays[d] || Object.values(gridDays)[0],
+        x =
+          ((data.fees[d] ?? Object.values(data.fees)[0]) + q[h < 6 ? 0 : h >= 17 && h < 21 ? 2 : 1]) * 1.25 +
+          place.sup / 100;
+      return { t, p: p * 1.25 + x, lo: lo * 1.25 + x, hi: hi * 1.25 + x, a: a * 1.25 + x };
+    });
+  const count = Math.min(place.n, hours.length),
+    // gennemsnitsprisen for hver mulig ladeperiode: predicted efter prognosen, actual efter de rigtige priser
+    windowAverages = k =>
+      hours
+        .slice(0, hours.length - count + 1)
+        .map((_, i) => hours.slice(i, i + count).reduce((s, z) => s + z[k], 0) / count),
+    predicted = windowAverages('p'),
+    actual = windowAverages('a'),
+    chosen = predicted.indexOf(Math.min(...predicted)),
+    lowestActual = Math.min(...actual),
+    // hvad prognosens valg kostede mere end døgnets billigste periode, øre/kWh
+    extraOre = Math.round((actual[chosen] - lowestActual) * 100),
+    hitShare = latest.hit / latest.n;
+  // Dommen afhænger af, hvor stor en del af timerne der lå inden for usikkerheden
+  const verdict =
+    hitShare >= 0.8 ? 'God prognose' : hitShare >= 0.5 ? 'Nogenlunde prognose' : 'Prognosen ramte ved siden af';
+  const width = 340,
+    height = 150,
+    axisWidth = 34,
+    plotBottom = 122,
+    maxPrice = Math.max(...hours.map(z => Math.max(z.hi, z.a))) * 1.05,
+    minPrice = Math.min(0, ...hours.map(z => Math.min(z.lo, z.a))),
+    y = q => plotBottom - ((q - minPrice) / (maxPrice - minPrice)) * (plotBottom - 8),
+    hourWidth = (width - axisWidth - 4) / hours.length,
+    x = j => axisWidth + j * hourWidth,
+    stepLine = (k, e) => hours.map((z, j) => `${j || e ? 'L' : 'M'}${x(j)} ${y(z[k])}L${x(j + 1)} ${y(z[k])}`).join('');
+  // Usikkerheden tegnes som én flade: hen langs den høje kant og tilbage langs den lave
+  const bandBottom = hours
+    .map((_, j) => {
+      const m = hours.length - 1 - j;
+      return `L${x(m + 1)} ${y(hours[m].lo)}L${x(m)} ${y(hours[m].lo)}`;
+    })
+    .join('');
+  let svg = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Prognose mod rigtig pris">`;
+  const tickStep = [0.25, 0.5, 1, 2].find(q => (maxPrice - minPrice) / q <= 4) || 5;
+  for (let q = 0; q <= maxPrice; q += tickStep)
+    svg += `<line x1="${axisWidth}" x2="${width}" y1="${y(q)}" y2="${y(q)}" stroke="var(--line)"/><text x="0" y="${y(q) + 4}">${kr(q).replace(/0$/, '')}</text>`;
+  hours.forEach((z, j) => {
+    if (hourOf(z.t) % 6 == 0) svg += `<text x="${x(j)}" y="${plotBottom + 18}">${hourText(z.t)}</text>`;
+  });
+  svg += `<path d="${stepLine('hi')}${bandBottom}Z" fill="var(--c2)" opacity=".45"/><path d="${stepLine('p')}" fill="none" stroke="var(--c)" stroke-width="2" stroke-dasharray="5 3"/><path d="${stepLine('a')}" fill="none" stroke="var(--ink)" stroke-width="2"/></svg>`;
+  $('rv').innerHTML =
+    `<p style="margin:0;font-size:19px;font-weight:600">${verdict}</p><p class="m">${capitalize(relativeDay(hours[0].t))} ${dayMonth(hours[0].t)}, forudsagt ${dayMonth(Date.parse(latest.issue + 'T12:00Z'))}</p>${svg}<div class="key" style="margin-top:4px"><span><i style="background:var(--ink)"></i>Rigtig pris</span><span><i style="background:var(--c)"></i>Prognose</span><span><i style="background:var(--c2)"></i>Usikkerhed</span></div>
+ <p style="margin:12px 0 0">Prognosen ramte i gennemsnit <b>${kr(latest.mae)} kr/kWh</b> ved siden af${Math.abs(latest.bias) >= 0.05 ? ` og var mest for ${latest.bias > 0 ? 'høj' : 'lav'}` : ''}. ${latest.hit} af ${latest.n} timer lå inden for usikkerheden.</p>
+ <p style="margin:8px 0 0">${extraOre < 1 ? `Den fandt døgnets billigste ${count} timer.` : `Dens valg af ${count} timer kostede ${extraOre} øre/kWh mere end døgnets billigste.`}</p>` +
+    (reviews.length > 1
+      ? `<table><tr><th>Døgn</th><th>Inden for usikkerheden</th><th>Fejl, kr/kWh</th></tr>${reviews
+          .slice(0, -1)
+          .reverse()
+          .map(
+            z =>
+              `<tr><td>${dayMonth(Date.parse(z.d + 'T12:00Z'))}</td><td>${z.hit} af ${z.n} timer</td><td>${kr(z.mae)}</td></tr>`,
+          )
+          .join('')}</table>`
+      : '');
 }
-function bars(el,B,N,T,h,cb){const w=340,L=34,y1=h-22,mx=Math.max(...B.map(b=>b.hi??b.v),10)*1.04,mn=Math.min(0,...B.map(b=>b.lo??b.v)),y=v=>y1-(v-mn)/(mx-mn)*(y1-8),dx=(w-L)/N,g=dx>4?1:dx>1.6?.4:0,st=[10,25,50,100,200,500,1000].find(s=>(mx-mn)/s<=4)||2000;
- let s=`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Historiske elpriser">`;for(let v=Math.ceil(mn/st)*st;v<=mx;v+=st)s+=`<line x1="${L}" x2="${w}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="0" y="${y(v)+4}">${ore(v).replace(/0$/,'')}</text>`;
- T.forEach(([x,t,l])=>{if(l)s+=`<line x1="${L+l*dx}" x2="${L+l*dx}" y1="8" y2="${y1}" stroke="var(--line)"/>`;if(x<N)s+=`<text x="${L+x*dx>w-18?w:L+x*dx}" y="${h-5}" text-anchor="${L+x*dx>w-18?'end':'middle'}">${t}</text>`});
- B.forEach(b=>{const X=L+b.x*dx;if(b.hi!=null)s+=`<rect x="${X+dx/2-Math.min(dx,3)/2}" y="${y(b.hi)}" width="${Math.min(dx,3)}" height="${Math.max(y(b.lo)-y(b.hi),1)}" fill="var(--c2)"/>`;s+=`<rect x="${X+g/2}" y="${y(Math.max(b.v,0))}" width="${dx-g}" height="${Math.max(Math.abs(y(b.v)-y(0)),.6)}" fill="var(--c)"/>`});
- el.innerHTML=s+`<rect class="c" y="8" width="${Math.max(dx,2)}" height="${y1-8}" fill="var(--ink)" opacity=".22" visibility="hidden" pointer-events="none"/></svg>`;
- const v=el.firstChild,c=v.querySelector('.c'),f=e=>{const r=v.getBoundingClientRect(),x=((e.clientX-r.left)/r.width*w-L)/dx-.5;const b=B.reduce((p,q)=>Math.abs(q.x-x)<Math.abs(p.x-x)?q:p);if(Math.abs(b.x-x)>Math.max(2,8/dx))return;c.setAttribute('x',L+b.x*dx);c.setAttribute('visibility','visible');cb(b)};v.onpointerdown=f;v.onpointermove=f}
-$('hr').onclick=e=>{const r=e.target.dataset.r;if(r){hr_=r;ho=0;hist()}};$('hb').onclick=()=>{ho--;hist()};$('hf').onclick=()=>{ho++;hist()};
-document.querySelectorAll('.step button').forEach(b=>b.onclick=()=>{const v=S.n+ +b.dataset.d;if(v>=1&&v<=12){S.n=v;keep();draw()}});
-const panel=o=>{$('set').hidden=!o;$('cog').setAttribute('aria-expanded',o)};
-const texts=()=>{$('seth').textContent=P.ok?'Indstillinger for '+S.name:'Velkommen til Ladetid';$('setm').textContent=(P.ok?'':'Vælg, hvor du bor, og hvordan du lader. ')+'Netselskabet står på elregningen. Valgene gemmes kun på denne telefon.';$('del').hidden=P.list.length<2;$('del').textContent='Fjern '+S.name};
-function fields(){for(const k of['name','area','grid','kw'])$(k).value=S[k];$('sup').value=S.sup||'';texts()}
-function places(){const b=P.list.map((p,i)=>{const e=document.createElement('button');e.textContent=p.name;e.setAttribute('aria-pressed',i==P.cur);e.onclick=()=>go2(i);return e});
- const a=document.createElement('button');a.className='add';a.textContent='+ Tilføj sted';a.onclick=()=>{const w=S.area=='DK1';P.list.push({...NEW,name:P.list.some(p=>p.name=='Sommerhus')?'Nyt sted':'Sommerhus',area:w?'DK2':'DK1',grid:w?'5790000705184':'5790001089030',n:S.n,kw:S.kw});go2(P.list.length-1);panel(true)};
- $('pl').replaceChildren(...b,...(P.list.length<5?[a]:[]))}
-function go2(i){P.cur=i;S=P.list[i];dl=0;keep();places();fields();info();draw()}
-$('cog').onclick=()=>panel($('set').hidden);$('done').onclick=()=>{P.ok=1;keep();texts();panel(false);scrollTo(0,0)};
-$('del').onclick=()=>{if(P.list.length>1&&confirm('Fjern '+S.name+'?')){P.list.splice(P.cur,1);panel(false);go2(0)}};
-$('name').onchange=e=>{S.name=e.target.value.trim()||'Uden navn';e.target.value=S.name;keep();places();texts()};
-for(const k of['area','grid','kw','sup'])$(k).onchange=e=>{const v=e.target.value;S[k]=k=='kw'?+v:k=='sup'?Math.max(0,+v||0):v;keep();info();draw()};
-$('ref').onclick=async()=>{const b=$('ref'),o=D?.updated,l=D?.live;if(b.classList.contains('on'))return;b.classList.add('on');const[ok]=await Promise.all([load(),new Promise(r=>setTimeout(r,600))]);b.classList.remove('on');
- const t=$('upd').textContent;$('upd').textContent=!ok?'Ingen forbindelse, prøv igen':D.updated==o?D.live!=l?'Nye priser hentet':'Du har den nyeste prognose':'Ny prognose hentet';if(D)setTimeout(stamp,2500)};
-$('dl').onchange=e=>{dl=+e.target.value;draw()};
-const stamp=()=>{const u=Date.parse(D.updated);$('upd').textContent=D.live?`Priser for ${rel(Date.parse(D.live+'T11:00Z'))} er klar`:`Opdateret ${rel(u)} kl. ${new Date(u).toLocaleTimeString('da-DK',{...Z,hour:'2-digit',minute:'2-digit'})}`};
-// Mangler de nyeste priser, hentes de direkte hos Elprisen lige nu, så appen ikke skal vente på næste kørsel
-const LIVE={};
-const last=a=>{const k=a.rows.filter(r=>r[4]);return k.length?k[k.length-1][0]*1e3:0};
-function merge(){let c=0;for(const n of['DK1','DK2']){const a=D.areas[n];for(const k in LIVE){const m=LIVE[k][n];if(!m||!a.rows.some(r=>!r[4]&&m[r[0]]!=null))continue;a.nx??=a.rows.find(r=>!r[4]);a.rows=a.rows.map(r=>!r[4]&&m[r[0]]!=null?[r[0],m[r[0]],m[r[0]],m[r[0]],1,0]:r);if(n==S.area||!D.live)D.live=k;c=1}}return c}
-async function live(){const n=Date.now(),end=key(hr(n)>=13?n+24*H:n),days=[];
- for(let t=last(D.areas[S.area])+13*H;key(t)<=end&&days.length<3;t+=24*H)days.push(key(t));
- await Promise.all(days.flatMap(d=>['DK1','DK2'].filter(a=>!LIVE[d]?.[a]).map(async a=>{try{
-  const[y,m,x]=d.split('-'),r=await fetch(`https://www.elprisenligenu.dk/api/v1/prices/${y}/${m}-${x}_${a}.json?${n/3e5|0}`,{cache:'no-store',signal:AbortSignal.timeout(8000)});if(!r.ok)return;
-  const o={},c={};for(const e of await r.json()){const u=Math.floor(Date.parse(e.time_start)/H)*3600,v=e.DKK_per_kWh;if(typeof v!='number'||!isFinite(v)||key(u*1e3)!=d)return;o[u]=(o[u]||0)+v;c[u]=(c[u]||0)+1}
-  const K=Object.keys(o);if(K.length<23)return;K.forEach(u=>o[u]/=c[u]);(LIVE[d]??={})[a]=o}catch{}})));
- if(merge()){stamp();draw()}}
-const load=()=>fetch('data.json?'+Date.now()).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{D=d;stamp();
- $('grid').innerHTML=Object.entries(d.grids).sort((a,b)=>a[1].name.localeCompare(b[1].name,'da')).map(([k,g])=>`<option value="${k}">${g.name}</option>`).join('');
- if(!d.grids[S.grid])S.grid=Object.keys(d.grids)[0];
- if($('set').hidden||first)fields();places();if(!P.ok&&first)panel(true);
- info();merge();stamp();draw();return live().then(()=>true)}).catch(e=>{if(!D){$('upd').textContent='';$('h').textContent='Ingen data';$('note').textContent='Tjek din forbindelse, og prøv igen.'}else console.error(e)});
-function info(){const d=D.areas[S.area],nx=d.nx||d.rows.find(r=>!r[4]),nd=nx?rel(nx[0]*1e3)+' '+dm(nx[0]*1e3):'',a=Object.entries(d.accuracy),q=d.learning,num=v=>v.toFixed(1).replace('.',','),st=D.status||{},on=g=>q.active.includes(g)?'Bruges i prognosen.':'Gør ikke prognosen bedre lige nu, så det er slået fra.';
- $('err').innerHTML=[.18,.22,.24,.27,.29,.30,.31].map((v,i)=>`<div class="er"><span>${i+1}. dag</span><i style="width:${v/.31*100}%"></i><b>${kr(v)}</b></div>`).join('');
- {const v=d.review||[],n=v.reduce((s,z)=>s+z.n,0),k=v.reduce((s,z)=>s+z.hit,0);$('cov').hidden=!n;$('cov').textContent=n?`Indtil nu har ${k} af ${n} målte timer ligget på stregen (${Math.round(k/n*100)} %).`:''}
- $('fac').innerHTML=(st.hydro_no2!=null?`<p style="margin:0 0 10px"><b>Vand i Sydvestnorge:</b> ${num(st.hydro_no2*100)} % fyldt, ${num(Math.abs(st.hydro_no2_dev)*100)} procentpoint ${st.hydro_no2_dev<0?'under':'over'} normalen. <span class="m">${on('Vand i norske magasiner')}</span></p>`:'')+(st.nuclear_out_gw!=null?`<p style="margin:0 0 10px"><b>Fransk atomkraft ude af drift ${nd}:</b> ${num(st.nuclear_out_gw)} GW. <span class="m">${on('Fransk atomkraft ude af drift')}</span></p>`:'')+(st.gas!=null?`<p style="margin:0"><b>Gas og CO₂:</b> ${num(st.gas)} €/MWh og ${num(st.co2)} €/ton. <span class="m">${on('Gas- og CO2-priser')}</span></p>`:'');
- $('acct').textContent=`I test på de seneste 28 dage rammer den i gennemsnit ${kr(d.backtest.model)} kr/kWh ved siden af. Et simpelt ugegennemsnit rammer ${kr(d.backtest.naiv)} ved siden af. Tallene gælder fire dage efter den sidst kendte dag og bruger de vejrudsigter, der fandtes dengang.`;
- $('acc').innerHTML=a.length?'<tr><th>Udsendte prognoser</th><th>Fejl</th><th>Ugegennemsnit</th></tr>'+a.map(([k,v])=>`<tr><td>${k} ${k=='1'?'dag':'dage'} frem (${v.n})</td><td>${kr(v.mae)}</td><td>${kr(v.naiv)}</td></tr>`).join(''):'<tr><td>De udsendte prognoser bliver målt her, når de rigtige priser kendes.</td></tr>';
- $('l').textContent=`Den trænes hver dag, nu på ${q.days} dages priser, og afprøver kilder og indstillinger en gang om ugen. `+(q.corrected.length?'Den justerer også efter sine egne tidligere fejl.':'Den begynder at justere efter sine egne fejl, når der er mindst 10 målte prognoser.')+(q.carry==null?'':Math.abs(q.carry)<.5?' De seneste dages fejl giver ingen rettelse lige nu.':` Den har netop ${q.carry>0?'hævet':'sænket'} den første dags prognose med ${num(Math.abs(q.carry))} øre/kWh, fordi den ramte for ${q.carry>0?'lavt':'højt'} de seneste dage.`);
- const T=q.tried,old=q.active.filter(g=>!T.some(t=>t.name==g));
- $('src').innerHTML=old.map(g=>`<tr><td>${g}</td><td>Bruges</td><td>fra før</td></tr>`).join('')+T.map(t=>`<tr><td>${t.name}</td><td>${t.kept||q.active.includes(t.name)?'Bruges':'Fravalgt'}</td><td>${(t.gain>0?'+':'')+num(t.gain)} %</td></tr>`).join('');
+
+// ==================== 5. Forsiden ====================
+// Tegner alt på forsiden forfra. Kaldes, hver gang data eller et valg ændrer sig.
+function draw() {
+  if (!data.grids[place.grid]) place.grid = Object.keys(data.grids)[0];
+  drawReview();
+  const hours = priceRows().filter(r => r.t + HOUR > Date.now()),
+    count = place.n,
+    kwh = count * place.kw;
+  $('n').textContent = count;
+  $('need').textContent = `Ca. ${Math.round(kwh)} kWh ved ${String(place.kw).replace('.', ',')} kW`;
+  $('cog').textContent =
+    data.grids[place.grid].name.replace(/ \(.*/, '') + ' · ' + (place.area == 'DK1' ? 'Vest' : 'Øst');
+  $('inc').textContent =
+    `Inkl. moms, nettarif (${data.grids[place.grid].name}) og afgifter, ${place.sup ? 'og elselskabets tillæg' : 'uden elselskabets tillæg'}.`;
+  // Data er for gamle, hvis der ikke er timer nok tilbage
+  if (hours.length < count + 1) {
+    $('h').textContent = 'Priserne er forældede';
+    $('note').textContent = 'Prognosen er ikke blevet opdateret. Se under Actions på GitHub.';
+    return;
+  }
+  // --- "Færdig senest": hver morgen kl. 07 ---
+  const mornings = hours.filter(r => hourOf(r.t) == 7).map(r => r.t);
+  $('dl').innerHTML =
+    '<option value="0">Når som helst i ugen</option>' +
+    mornings.map(t => `<option value="${t}">${capitalize(relativeDay(t))} kl. 07</option>`).join('');
+  if (!mornings.includes(deadline)) deadline = 0;
+  $('dl').value = deadline;
+  // --- Find den billigste periode ---
+  // Prøv alle perioder på count timer i træk. i = nummer på første time, s = start, e = slut, p/lo/hi = snit,
+  // k = alle timer har kendt pris.
+  const windows = [];
+  for (let i = 0; i + count <= hours.length; i++) {
+    const w = hours.slice(i, i + count),
+      a = k => w.reduce((s, r) => s + r[k], 0) / count;
+    windows.push({
+      i,
+      s: w[0].t,
+      e: w[count - 1].t + HOUR,
+      p: a('p'),
+      lo: a('lo'),
+      hi: a('hi'),
+      k: w.every(r => r.known),
+    });
+  }
+  const cheapest = a => a.reduce((x, y) => (y.p < x.p ? y : x)),
+    allowed = windows.filter(w => !deadline || w.e <= deadline);
+  if (!allowed.length) {
+    $('h').textContent = 'Kan ikke nås';
+    $('nums').innerHTML = '';
+    $('note').textContent = `Der skal bruges ${count} timer. Vælg en senere frist, eller færre timer.`;
+    $('days').innerHTML = '';
+    return;
+  }
+  // best: billigst af alle. bestKnown: billigst af dem med kendt pris. saving: mod at starte nu, i kr.
+  const best = cheapest(allowed),
+    knownWindows = allowed.filter(w => w.k),
+    bestKnown = knownWindows.length ? cheapest(knownWindows) : null,
+    startNow = windows[0],
+    saving = (startNow.p - best.p) * kwh;
+  $('k').textContent = best.k ? 'Bedste tidspunkt at lade' : 'Bedste tidspunkt at lade, ifølge prognosen';
+  $('h').innerHTML = `${capitalize(relativeDay(best.s))}<br>kl. ${spanText(best)}`;
+  $('nums').innerHTML =
+    `<div><b>${best.k ? kr(best.p) : kr(best.lo) + '–' + kr(best.hi)}</b><span>kr/kWh${best.k ? '' : ', bedste bud ' + kr(best.p)}</span></div><div><b>${best.k ? Math.round(best.p * kwh) : Math.round(best.lo * kwh) + '–' + Math.round(best.hi * kwh)} kr</b><span>for opladningen</span></div>`;
+  $('note').textContent =
+    best.i == 0
+      ? 'Du kan lige så godt starte med det samme.'
+      : !best.k && bestKnown
+        ? `Vil du være sikker på prisen, så lad ${relativeDay(bestKnown.s)} kl. ${spanText(bestKnown)} til ${kr(bestKnown.p)} kr/kWh.`
+        : saving >= 1
+          ? `Ca. ${Math.round(saving)} kr billigere end at starte kl. ${hourText(startNow.s)}.`
+          : '';
+  // --- Grafen ---
+  // Den er bygget som SVG-tekst. x(i) og y(pris) giver pladsen på tegningen.
+  // riskBlocks er sammenhængende perioder med risiko for over 4 kr. De får hver én trekant.
+  const barWidth = 10,
+    axisWidth = 44,
+    height = 236,
+    plotTop = 20,
+    plotBottom = 184,
+    riskBlocks = hours.reduce((o, r, i) => {
+      if (r.risk) {
+        const l = o[o.length - 1];
+        if (l && i - l[1] <= 2) l[1] = i;
+        else o.push([i, i]);
+      }
+      return o;
+    }, []),
+    maxPrice = Math.max(...hours.map(r => r.hi)) * (riskBlocks.length ? 1.16 : 1.04),
+    minPrice = Math.min(0, ...hours.map(r => r.lo)),
+    tickStep = [0.25, 0.5, 1, 2, 5].find(s => (maxPrice - minPrice) / s <= 5) || 10,
+    y = v => plotBottom - ((v - minPrice) / (maxPrice - minPrice)) * (plotBottom - plotTop),
+    x = i => axisWidth + i * barWidth,
+    width = x(hours.length) + 16;
+  let gridLines = '',
+    axisText = '';
+  for (let v = Math.ceil(minPrice / tickStep) * tickStep; v <= maxPrice; v += tickStep) {
+    gridLines += `<line x1="0" x2="${width}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>`;
+    axisText += `<text x="16" y="${y(v) + 4}">${kr(v).replace(/0$/, '')}</text>`;
+  }
+  const barColor = r => colorFor((r.p - COLOR_LOW) / (COLOR_HIGH - COLOR_LOW)),
+    firstForecast = hours.findIndex(r => !r.known);
+  let svg = `<svg width="${width}" height="${height}" role="img" aria-label="Elpris time for time"><rect x="${x(best.i) - 1}" y="${plotTop}" width="${count * barWidth + 2}" height="${plotBottom - plotTop}" rx="5" fill="var(--ink)" opacity=".13"/>${gridLines}`;
+  // Én søjle pr. time, en tynd streg for usikkerheden og klokkeslæt hver 6. time
+  hours.forEach((r, i) => {
+    const q = hourOf(r.t),
+      a = y(Math.max(r.p, 0)),
+      z = y(Math.min(r.p, 0));
+    if (q == 0) svg += `<line x1="${x(i)}" x2="${x(i)}" y1="${plotTop}" y2="${height - 4}" stroke="var(--line)"/>`;
+    svg += `<rect data-i="${i}" x="${x(i) + 1}" y="${a}" width="${barWidth - 2}" height="${Math.max(z - a, 1)}" rx="2" fill="${barColor(r)}"/>`;
+    if (!r.known)
+      svg += `<line x1="${x(i + 0.5)}" x2="${x(i + 0.5)}" y1="${y(r.hi)}" y2="${y(r.lo)}" stroke="var(--ink)" stroke-width="1.5" opacity=".5"/>`;
+    if (q % 6 == 0)
+      svg += `<line x1="${x(i)}" x2="${x(i)}" y1="${plotBottom}" y2="${plotBottom + 5}" stroke="var(--mut)"/><text x="${x(i)}" y="${plotBottom + 19}" text-anchor="${q ? 'middle' : 'start'}" dx="${q ? 0 : 3}">${hourText(r.t)}</text>`;
+    if (q == 0 || (i == 0 && q < 17)) {
+      svg += `<text class="d" x="${x(i) + 3}" y="${plotBottom + 40}">${capitalize(relativeDay(r.t))} ${dayMonth(r.t)}</text>`;
+    }
+  });
+  if (hourOf(hours[0].t) >= 17 && hourOf(hours[0].t) < 20)
+    svg += `<text class="d" x="${x(0)}" y="${plotBottom + 40}">I dag</text>`;
+  // Stiplet linje, hvor de kendte priser slutter, og prognosen begynder
+  if (firstForecast > 0)
+    svg += `<line x1="${x(firstForecast)}" x2="${x(firstForecast)}" y1="2" y2="${plotBottom}" stroke="var(--mut)" stroke-dasharray="3 3"/><text x="${x(firstForecast) + 5}" y="12">Prognose</text>`;
+  riskBlocks.forEach(([a, b]) => {
+    const c = (x(a) + x(b + 1)) / 2,
+      v = Math.max(plotTop + 16, y(Math.max(...hours.slice(a, b + 1).map(r => r.hi))) - 5);
+    svg += `<g role="img" aria-label="Risiko for meget høje priser"><path d="M${c} ${v - 15}l9 15h-18z" fill="#f5b301" stroke="#f5b301" stroke-width="2" stroke-linejoin="round"/><path d="M${c} ${v - 10}v5m0 2.6v.1" stroke="#1a1a19" stroke-width="2" stroke-linecap="round"/></g>`;
+  });
+  svg += `<rect x="${x(best.i)}" y="${plotBottom + 1}" width="${count * barWidth}" height="4" rx="2" fill="var(--win)"/>`;
+  // Markering af den time, man trykker på (skjult fra start)
+  svg += `<rect id="cur" pointer-events="none" y="${plotTop}" width="${barWidth}" height="${plotBottom - plotTop}" fill="var(--ink)" opacity=".16" visibility="hidden"/></svg>`;
+  $('sc').innerHTML = svg;
+  $('ax').innerHTML = `<svg width="${axisWidth}" height="${height}">${axisText}</svg>`;
+  // Viser prisen for time nummer i over grafen
+  const showHour = i => {
+    const r = hours[i];
+    if (!r) return;
+    pick = r.t;
+    const c = $('cur');
+    c.setAttribute('x', x(i));
+    c.setAttribute('visibility', 'visible');
+    $('read').innerHTML =
+      `<b>${kr(r.p)} kr/kWh</b><span>${capitalize(relativeDay(r.t))} kl. ${hourText(r.t)}–${hourText(r.t + HOUR)}, ${r.known ? 'kendt pris' : `prognose, sandsynligvis ${kr(r.lo)}–${kr(r.hi)}`}${r.risk ? '. Risiko for over 4 kr' : ''}</span>`;
+  };
+  {
+    const e = $('risk');
+    e.hidden = !riskBlocks.length;
+    const l = riskBlocks.map(
+      ([a, b]) => `${relativeDay(hours[a].t)} kl. ${hourText(hours[a].t)}–${hourText(hours[b].t + HOUR)}`,
+    );
+    e.textContent = riskBlocks.length
+      ? `⚠ Risiko for priser over 4 kr ${l.slice(0, 3).join(', ')}${l.length > 3 ? ` og ${l.length - 3} ${l.length == 4 ? 'periode' : 'perioder'} mere` : ''}. Cirka hver anden advarsel holder stik.`
+      : '';
+  }
+  // Oversæt et tryk på grafen til et timenummer. Med mus er det nok at pege
+  const chart = $('sc').firstChild,
+    showAt = e => showHour(Math.floor((e.clientX - chart.getBoundingClientRect().left - axisWidth) / barWidth));
+  chart.onclick = showAt;
+  chart.onpointermove = e => {
+    if (e.pointerType == 'mouse') showAt(e);
+  };
+  $('read').innerHTML = '<b>Tryk på en time</b><span>for at se prisen og usikkerheden.</span>';
+  // --- "7 dage": et felt pr. time, en række pr. dag ---
+  const ps = hours.map(r => r.p),
+    lo = Math.min(...ps),
+    hi = Math.max(...ps),
+    byDay = {};
+  hours.forEach((r, i) => (byDay[dateKey(r.t)] ??= []).push([r, i]));
+  let heatHtml =
+    '<span></span>' +
+    [0, 6, 12, 18].map(v => `<span style="grid-column:span 6">${String(v).padStart(2, '0')}</span>`).join('');
+  for (const g of Object.values(byDay)) {
+    heatHtml += `<span>${capitalize(weekday(g[0][0].t, 'short'))} ${dayMonth(g[0][0].t).split('/')[0]}</span>`;
+    const by = {};
+    g.forEach(([r, i]) => (by[hourOf(r.t)] = [r, i]));
+    for (let v = 0; v < 24; v++) {
+      const c = by[v];
+      heatHtml += c
+        ? `<u data-i="${c[1]}" class="${c[1] >= best.i && c[1] < best.i + count ? 'w' : ''}${c[0].risk ? ' r' : ''}" style="background:${colorFor((c[0].p - COLOR_LOW) / (COLOR_HIGH - COLOR_LOW))}"></u>`
+        : '<i></i>';
+    }
+  }
+  $('heat').innerHTML = heatHtml;
+  $('scale').style.background = `linear-gradient(90deg,${[0, 0.2, 0.4, 0.6, 0.8, 1].map(colorFor)})`;
+  $('smin').textContent = '0,50 kr og under';
+  $('smax').textContent = '4 kr og over';
+  $('heat').onclick = e => {
+    if (e.target.dataset.i) showHour(+e.target.dataset.i);
+  };
+  // --- "Bedste periode hver dag" --- Et tryk på en dag flytter grafen dertil
+  const bestPerDay = {};
+  allowed.forEach(w => {
+    const z = dateKey(w.s);
+    if (!bestPerDay[z] || w.p < bestPerDay[z].p) bestPerDay[z] = w;
+  });
+  const scrollToHour = i =>
+    $('sc').scrollTo({ left: Math.max(0, x(i) - axisWidth - 60), behavior: firstDraw ? 'auto' : 'smooth' });
+  $('days').innerHTML = Object.values(bestPerDay)
+    .map(
+      w =>
+        `<button class="day ${w.s == best.s ? 'best' : ''}" data-i="${w.i}"><span><b>${capitalize(relativeDay(w.s))}</b><small>${dayMonth(w.s)}, ${w.k ? 'kendt pris' : hours[w.i].known ? 'delvis prognose' : 'prognose'}</small></span><span>kl. ${spanText(w)}</span><em>${kr(w.p)}${w.k ? '' : `<small>${kr(w.lo)}–${kr(w.hi)}</small>`}</em></button>`,
+    )
+    .join('');
+  if (!$('hi').hidden) drawHistory();
+  $('days').onclick = e => {
+    const b = e.target.closest('.day');
+    if (b) {
+      showView(1);
+      scrollToHour(+b.dataset.i);
+      showHour(+b.dataset.i);
+      $('g').scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  };
+  firstDraw = false;
 }
-load();document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+// Skift mellem Graf (1), 7 dage (2) og Historik (3)
+const showView = v => {
+  $('g').hidden = v != 1;
+  $('w').hidden = v != 2;
+  $('hi').hidden = v != 3;
+  $('read').hidden = v == 3;
+  $('risk').classList.toggle('off', v == 3);
+  [1, 2, 3].forEach(k => $('v' + k).setAttribute('aria-pressed', v == k));
+  if (v == 3) drawHistory();
+};
+$('v1').onclick = () => showView(1);
+$('v2').onclick = () => showView(2);
+$('v3').onclick = () => showView(3);
+
+// ==================== 6. Historik ====================
+// Filerne hentes først, når man åbner Historik. Priserne er spotpris i hele øre inkl. moms uden tarif,
+// én for hver time fra tidspunktet start: {start, DK1: [...], DK2: [...]}.
+//   history.json      januar 2024 og frem, opdateres ved hver kørsel
+//   history_old.json  2016-2023, ændrer sig aldrig
+//
+// histVersion  hvilken data.json historikken hører til
+// histRange    u = uge, m = måned, y = år, a = alt
+// histOffset   0 = nyeste periode, -1 = den før osv.
+let histData = null,
+  histVersion = null,
+  histRange = 'u',
+  histOffset = 0;
+const DAY = 864e5,
+  MONTHS = ['jan', 'feb', 'mar', 'apr', 'maj', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
+// Der er næsten 100.000 timer, og telefonens egen tidszone-funktion er for langsom til så mange.
+// Derfor regnes sommertiden ud her: fra sidste søndag i marts til sidste søndag i oktober.
+const lastSunday = (y, m) => {
+    const d = new Date(Date.UTC(y, m + 1, 0));
+    return d.getTime() - d.getUTCDay() * DAY + HOUR;
+  },
+  dstCache = {};
+// Lægger 1 eller 2 timer til, så tidspunktet kan læses som dansk tid
+const toLocal = t => {
+  const y = new Date(t).getUTCFullYear(),
+    [a, b] = (dstCache[y] ??= [lastSunday(y, 2), lastSunday(y, 9)]);
+  return t + (t >= a && t < b ? 2 : 1) * HOUR;
+};
+// Historik regner i dagnumre (antal dage siden 1. januar 1970)
+const dayToDate = d => new Date(d * DAY),
+  dateText = (d, y) =>
+    `${dayToDate(d).getUTCDate()}. ${MONTHS[dayToDate(d).getUTCMonth()]}${y ? ' ' + dayToDate(d).getUTCFullYear() : ''}`,
+  mondayOf = d => d - ((dayToDate(d).getUTCDay() + 6) % 7),
+  oreToKr = v => kr(v / 100);
+// 2016-2023 hentes bagefter, så visningen åbner hurtigt
+let oldData = null,
+  oldRequested = 0;
+// Sætter de gamle priser foran de nye, men kun hvis de passer sammen time for time
+const mergeOld = () => {
+  const n = (histData.start - oldData.start) / 3600;
+  if (histData.full || n !== oldData.DK1.length) return;
+  for (const a of ['DK1', 'DK2']) histData[a] = oldData[a].concat(histData[a]);
+  histData.start = oldData.start;
+  histData.full = 1;
+  delete histData.dDK1;
+  delete histData.dDK2;
+};
+const loadOld = () => {
+  if (oldRequested) return;
+  oldRequested = 1;
+  fetch('history_old.json')
+    .then(r => {
+      if (!r.ok) throw 0;
+      return r.json();
+    })
+    .then(j => {
+      oldData = j;
+      mergeOld();
+      drawHistory();
+    })
+    .catch(() => {
+      oldRequested = 0;
+    });
+};
+// Henter historikken efter behov og tegner den valgte periode
+async function drawHistory() {
+  if (!histData || histVersion != data.updated) {
+    try {
+      const r = await fetch('history.json?' + data.updated);
+      if (!r.ok) throw 0;
+      histData = await r.json();
+      histVersion = data.updated;
+      if (oldData) mergeOld();
+    } catch {
+      if (!histData) {
+        $('ht').textContent = '';
+        $('hd').textContent = 'Historikken kunne ikke hentes. Prøv igen.';
+        return;
+      }
+    }
+  }
+  loadOld();
+  // Saml timerne til døgn, én gang pr. område:
+  // d = dagnummer, h = [time, pris], s = sum, n = antal, lo/hi = laveste/højeste, lh/hh = hvornår
+  const cacheKey = 'd' + place.area;
+  if (!histData[cacheKey]) {
+    const m = new Map();
+    histData[place.area].forEach((v, i) => {
+      if (v == null) return;
+      const l = toLocal(histData.start * 1e3 + i * HOUR),
+        d = Math.floor(l / DAY),
+        q = (l - d * DAY) / HOUR;
+      let e = m.get(d);
+      if (!e) m.set(d, (e = { d, h: [], s: 0, n: 0, lo: 1e9, hi: -1e9 }));
+      e.h.push([q, v]);
+      e.s += v;
+      e.n++;
+      if (v < e.lo) {
+        e.lo = v;
+        e.lh = q;
+      }
+      if (v > e.hi) {
+        e.hi = v;
+        e.hh = q;
+      }
+    });
+    histData[cacheKey] = [...m.values()].filter(e => e.n >= 20);
+  }
+  const allDays = histData[cacheKey],
+    firstDay = allDays[0].d,
+    lastDay = allDays[allDays.length - 1].d;
+  // Første og sidste dag i den valgte periode
+  let from, to, title;
+  if (histRange == 'u') {
+    from = mondayOf(lastDay) + histOffset * 7;
+    to = from + 6;
+    title = `${dateText(from)} – ${dateText(to, 1)}`;
+  } else if (histRange == 'm') {
+    const z = dayToDate(lastDay),
+      q = new Date(Date.UTC(z.getUTCFullYear(), z.getUTCMonth() + histOffset, 1));
+    from = q / DAY;
+    to = Date.UTC(q.getUTCFullYear(), q.getUTCMonth() + 1, 0) / DAY;
+    title = capitalize(q.toLocaleDateString('da-DK', { timeZone: 'UTC', month: 'long', year: 'numeric' }));
+  } else if (histRange == 'y') {
+    const y = dayToDate(lastDay).getUTCFullYear() + histOffset;
+    from = Date.UTC(y, 0, 1) / DAY;
+    to = Date.UTC(y, 11, 31) / DAY;
+    title = '' + y;
+  } else {
+    from = firstDay;
+    to = lastDay;
+    title = `${dateText(firstDay, 1)} – ${dateText(lastDay, 1)}`;
+  }
+  $('ht').textContent = title;
+  $('hb').disabled = histRange == 'a' || from <= firstDay;
+  $('hf').disabled = histRange == 'a' || to >= lastDay;
+  document.querySelectorAll('#hr button').forEach(x => x.setAttribute('aria-pressed', x.dataset.r == histRange));
+  const selected = allDays.filter(e => e.d >= from && e.d <= to),
+    hourCount = selected.reduce((s, e) => s + e.n, 0),
+    lowest = selected.reduce((x, e) => (e.lo < x.lo ? e : x)),
+    highest = selected.reduce((x, e) => (e.hi > x.hi ? e : x)),
+    withYear = histRange == 'a',
+    twoDigits = q => String(q).padStart(2, '0');
+  $('hs').innerHTML =
+    `<div><span>Laveste</span><b>${oreToKr(lowest.lo)}</b><span>${dateText(lowest.d, withYear)}${withYear ? '' : ' kl. ' + twoDigits(lowest.lh)}</span></div><div><span>Gennemsnit</span><b>${oreToKr(selected.reduce((s, e) => s + e.s, 0) / hourCount)}</b><span>kr/kWh</span></div><div><span>Højeste</span><b>${oreToKr(highest.hi)}</b><span>${dateText(highest.d, withYear)}${withYear ? '' : ' kl. ' + twoDigits(highest.hh)}</span></div>`;
+  // items er søjlerne: x = plads, v = pris, lo/hi = streg, t = tekst ved tryk.
+  // ticks er teksterne under grafen: [plads, tekst, plads til lodret linje].
+  // Uge viser timer, måned og år viser døgn, og Alt viser måneder.
+  let items = [],
+    ticks = [];
+  if (histRange == 'u') {
+    selected.forEach(e =>
+      e.h.forEach(([q, v]) =>
+        items.push({
+          x: (e.d - from) * 24 + q,
+          v,
+          t: `${capitalize(
+            dayToDate(e.d).toLocaleDateString('da-DK', { timeZone: 'UTC', weekday: 'long' }),
+          )} ${dateText(e.d)} kl. ${twoDigits(q)}–${twoDigits((q + 1) % 24)}: ${oreToKr(v)} kr/kWh`,
+        }),
+      ),
+    );
+    for (let i = 0; i < 7; i++) ticks.push([i * 24 + 12, ['man', 'tir', 'ons', 'tor', 'fre', 'lør', 'søn'][i], i * 24]);
+  } else if (histRange == 'a') {
+    const w = new Map(),
+      y0 = dayToDate(from).getUTCFullYear();
+    selected.forEach(e => {
+      const z = dayToDate(e.d),
+        m = (z.getUTCFullYear() - y0) * 12 + z.getUTCMonth();
+      let q = w.get(m);
+      if (!q) w.set(m, (q = { m, d: e.d, s: 0, n: 0, lo: 1e9, hi: -1e9 }));
+      q.s += e.s;
+      q.n += e.n;
+      q.lo = Math.min(q.lo, e.lo);
+      q.hi = Math.max(q.hi, e.hi);
+    });
+    [...w.values()].forEach(e =>
+      items.push({
+        x: e.m,
+        v: e.s / e.n,
+        lo: e.lo,
+        hi: e.hi,
+        t: `${capitalize(MONTHS[e.m % 12])} ${y0 + ((e.m / 12) | 0)}: ${oreToKr(e.s / e.n)} kr i snit (${oreToKr(e.lo)} til ${oreToKr(e.hi)})`,
+      }),
+    );
+    const y1 = dayToDate(to).getUTCFullYear(),
+      st = y1 - y0 > 5 ? 2 : 1;
+    for (let y = y0; y <= y1; y += st) ticks.push([(y - y0) * 12 + 6, '' + y, (y - y0) * 12]);
+  } else {
+    selected.forEach(e =>
+      items.push({
+        x: e.d - from,
+        v: e.s / e.n,
+        lo: e.lo,
+        hi: e.hi,
+        t: `${capitalize(
+          dayToDate(e.d).toLocaleDateString('da-DK', { timeZone: 'UTC', weekday: 'long' }),
+        )} ${dateText(e.d)}: ${oreToKr(e.s / e.n)} kr i snit (${oreToKr(e.lo)} til ${oreToKr(e.hi)})`,
+      }),
+    );
+    if (histRange == 'm') for (let i = 0; i <= to - from; i += 7) ticks.push([i + 0.5, '' + (i + 1)]);
+    else
+      for (let m = 0; m < 12; m += 2) {
+        const s = Date.UTC(dayToDate(from).getUTCFullYear(), m, 1) / DAY - from;
+        ticks.push([s + 15, MONTHS[m]]);
+      }
+  }
+  const slots =
+    histRange == 'u'
+      ? 168
+      : histRange == 'a'
+        ? (dayToDate(to).getUTCFullYear() - dayToDate(from).getUTCFullYear() + 1) * 12
+        : to - from + 1;
+  $('hd').textContent =
+    'Tryk på en søjle for at se prisen.' +
+    (histRange == 'u' ? '' : ' Den lyse streg går fra laveste til højeste time.');
+  barChart($('hc'), items, slots, ticks, 170, x => ($('hd').textContent = x.t));
+  // Typisk døgn: gennemsnit for hver time på døgnet i perioden
+  const hourSums = Array.from({ length: 24 }, () => [0, 0]);
+  selected.forEach(e =>
+    e.h.forEach(([h, v]) => {
+      hourSums[h][0] += v;
+      hourSums[h][1]++;
+    }),
+  );
+  const hourMeans = hourSums.map(z => (z[1] ? z[0] / z[1] : 0)),
+    cheapestHour = hourMeans.indexOf(Math.min(...hourMeans)),
+    dearestHour = hourMeans.indexOf(Math.max(...hourMeans)),
+    summary = `Billigst kl. ${twoDigits(cheapestHour)}–${twoDigits((cheapestHour + 1) % 24)}, dyrest kl. ${twoDigits(dearestHour)}–${twoDigits((dearestHour + 1) % 24)}.`;
+  $('hn').textContent = summary;
+  barChart(
+    $('hh'),
+    hourMeans.map((v, x) => ({
+      x,
+      v,
+      t: `Kl. ${twoDigits(x)}–${twoDigits((x + 1) % 24)}: ${oreToKr(v)} kr/kWh i snit`,
+    })),
+    24,
+    [0, 6, 12, 18].map(x => [x + 0.5, twoDigits(x)]),
+    120,
+    x => ($('hn').textContent = x.t),
+  );
+  // De tre billigste og dyreste døgn, når perioden er på mindst to uger
+  const tables =
+    selected.length < 14
+      ? ''
+      : [
+          ['Billigste døgn', [...selected].sort((x, y) => x.s / x.n - y.s / y.n)],
+          ['Dyreste døgn', [...selected].sort((x, y) => y.s / y.n - x.s / x.n)],
+        ]
+          .map(
+            ([n, l]) =>
+              `<table><tr><th>${n}</th><th>Gennemsnit</th></tr>${l
+                .slice(0, 3)
+                .map(e => `<tr><td>${dateText(e.d, 1)}</td><td>${oreToKr(e.s / e.n)}</td></tr>`)
+                .join('')}</table>`,
+          )
+          .join('');
+  $('hl').innerHTML = tables;
+}
+// Tegner et søjlediagram i elementet el. slots er antal pladser på tværs, og onPick(item) kaldes ved tryk.
+function barChart(el, items, slots, ticks, height, onPick) {
+  const width = 340,
+    axisWidth = 34,
+    plotBottom = height - 22,
+    maxPrice = Math.max(...items.map(b => b.hi ?? b.v), 10) * 1.04,
+    minPrice = Math.min(0, ...items.map(b => b.lo ?? b.v)),
+    y = v => plotBottom - ((v - minPrice) / (maxPrice - minPrice)) * (plotBottom - 8),
+    slotWidth = (width - axisWidth) / slots,
+    gap = slotWidth > 4 ? 1 : slotWidth > 1.6 ? 0.4 : 0,
+    tickStep = [10, 25, 50, 100, 200, 500, 1000].find(s => (maxPrice - minPrice) / s <= 4) || 2000;
+  let svg = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Historiske elpriser">`;
+  for (let v = Math.ceil(minPrice / tickStep) * tickStep; v <= maxPrice; v += tickStep)
+    svg += `<line x1="${axisWidth}" x2="${width}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="0" y="${y(v) + 4}">${oreToKr(v).replace(/0$/, '')}</text>`;
+  ticks.forEach(([x, t, l]) => {
+    if (l)
+      svg += `<line x1="${axisWidth + l * slotWidth}" x2="${axisWidth + l * slotWidth}" y1="8" y2="${plotBottom}" stroke="var(--line)"/>`;
+    if (x < slots)
+      svg += `<text x="${axisWidth + x * slotWidth > width - 18 ? width : axisWidth + x * slotWidth}" y="${height - 5}" text-anchor="${axisWidth + x * slotWidth > width - 18 ? 'end' : 'middle'}">${t}</text>`;
+  });
+  items.forEach(b => {
+    const X = axisWidth + b.x * slotWidth;
+    if (b.hi != null)
+      svg += `<rect x="${X + slotWidth / 2 - Math.min(slotWidth, 3) / 2}" y="${y(b.hi)}" width="${Math.min(slotWidth, 3)}" height="${Math.max(y(b.lo) - y(b.hi), 1)}" fill="var(--c2)"/>`;
+    svg += `<rect x="${X + gap / 2}" y="${y(Math.max(b.v, 0))}" width="${slotWidth - gap}" height="${Math.max(Math.abs(y(b.v) - y(0)), 0.6)}" fill="var(--c)"/>`;
+  });
+  el.innerHTML =
+    svg +
+    `<rect class="c" y="8" width="${Math.max(slotWidth, 2)}" height="${plotBottom - 8}" fill="var(--ink)" opacity=".22" visibility="hidden" pointer-events="none"/></svg>`;
+  const chart = el.firstChild,
+    cursor = chart.querySelector('.c'),
+    pickBar = e => {
+      const r = chart.getBoundingClientRect(),
+        x = (((e.clientX - r.left) / r.width) * width - axisWidth) / slotWidth - 0.5;
+      const b = items.reduce((p, q) => (Math.abs(q.x - x) < Math.abs(p.x - x) ? q : p));
+      if (Math.abs(b.x - x) > Math.max(2, 8 / slotWidth)) return;
+      cursor.setAttribute('x', axisWidth + b.x * slotWidth);
+      cursor.setAttribute('visibility', 'visible');
+      onPick(b);
+    };
+  chart.onpointerdown = pickBar;
+  chart.onpointermove = pickBar;
+}
+
+// ==================== 7. Knapper og felter ====================
+$('hr').onclick = e => {
+  const r = e.target.dataset.r;
+  if (r) {
+    histRange = r;
+    histOffset = 0;
+    drawHistory();
+  }
+};
+$('hb').onclick = () => {
+  histOffset--;
+  drawHistory();
+};
+$('hf').onclick = () => {
+  histOffset++;
+  drawHistory();
+};
+// Plus og minus ved antal ladetimer (1-12)
+document.querySelectorAll('.step button').forEach(
+  b =>
+    (b.onclick = () => {
+      const v = place.n + +b.dataset.d;
+      if (v >= 1 && v <= 12) {
+        place.n = v;
+        savePlaces();
+        draw();
+      }
+    }),
+);
+// Åbner og lukker indstillingerne
+const togglePanel = o => {
+  $('set').hidden = !o;
+  $('cog').setAttribute('aria-expanded', o);
+};
+// Tekster i indstillingerne, der afhænger af stedet
+const settingTexts = () => {
+  $('seth').textContent = saved.ok ? 'Indstillinger for ' + place.name : 'Velkommen til Ladetid';
+  $('setm').textContent =
+    (saved.ok ? '' : 'Vælg, hvor du bor, og hvordan du lader. ') +
+    'Netselskabet står på elregningen. Valgene gemmes kun på denne telefon.';
+  $('del').hidden = saved.list.length < 2;
+  $('del').textContent = 'Fjern ' + place.name;
+};
+// Sætter det valgte steds værdier ind i felterne
+function fillSettings() {
+  for (const k of ['name', 'area', 'grid', 'kw']) $(k).value = place[k];
+  $('sup').value = place.sup || '';
+  settingTexts();
+}
+// Knapperne med steder øverst, højst 5. Et nyt sted får det modsatte prisområde
+// og Cerius (øst) eller N1 (vest) som første bud på netselskab.
+function drawPlaces() {
+  const b = saved.list.map((p, i) => {
+    const e = document.createElement('button');
+    e.textContent = p.name;
+    e.setAttribute('aria-pressed', i == saved.cur);
+    e.onclick = () => selectPlace(i);
+    return e;
+  });
+  const a = document.createElement('button');
+  a.className = 'add';
+  a.textContent = '+ Tilføj sted';
+  a.onclick = () => {
+    const w = place.area == 'DK1';
+    saved.list.push({
+      ...DEFAULT_PLACE,
+      name: saved.list.some(p => p.name == 'Sommerhus') ? 'Nyt sted' : 'Sommerhus',
+      area: w ? 'DK2' : 'DK1',
+      grid: w ? '5790000705184' : '5790001089030',
+      n: place.n,
+      kw: place.kw,
+    });
+    selectPlace(saved.list.length - 1);
+    togglePanel(true);
+  };
+  $('pl').replaceChildren(...b, ...(saved.list.length < 5 ? [a] : []));
+}
+// Skift til sted nummer i, og tegn alt igen
+function selectPlace(i) {
+  saved.cur = i;
+  place = saved.list[i];
+  deadline = 0;
+  savePlaces();
+  drawPlaces();
+  fillSettings();
+  drawInfo();
+  draw();
+}
+$('cog').onclick = () => togglePanel($('set').hidden);
+$('done').onclick = () => {
+  saved.ok = 1;
+  savePlaces();
+  settingTexts();
+  togglePanel(false);
+  scrollTo(0, 0);
+};
+$('del').onclick = () => {
+  if (saved.list.length > 1 && confirm('Fjern ' + place.name + '?')) {
+    saved.list.splice(saved.cur, 1);
+    togglePanel(false);
+    selectPlace(0);
+  }
+};
+$('name').onchange = e => {
+  place.name = e.target.value.trim() || 'Uden navn';
+  e.target.value = place.name;
+  savePlaces();
+  drawPlaces();
+  settingTexts();
+};
+// Prisområde, netselskab, ladeeffekt og tillæg gemmes, så snart de ændres
+for (const k of ['area', 'grid', 'kw', 'sup'])
+  $(k).onchange = e => {
+    const v = e.target.value;
+    place[k] = k == 'kw' ? +v : k == 'sup' ? Math.max(0, +v || 0) : v;
+    savePlaces();
+    drawInfo();
+    draw();
+  };
+// Opdater-knappen. Venter mindst 0,6 sekunder, så man når at se, at der sker noget
+$('ref').onclick = async () => {
+  const b = $('ref'),
+    o = data?.updated,
+    l = data?.live;
+  if (b.classList.contains('on')) return;
+  b.classList.add('on');
+  const [ok] = await Promise.all([loadData(), new Promise(r => setTimeout(r, 600))]);
+  b.classList.remove('on');
+  const t = $('upd').textContent;
+  $('upd').textContent = !ok
+    ? 'Ingen forbindelse, prøv igen'
+    : data.updated == o
+      ? data.live != l
+        ? 'Nye priser hentet'
+        : 'Du har den nyeste prognose'
+      : 'Ny prognose hentet';
+  if (data) setTimeout(showUpdated, 2500);
+};
+$('dl').onchange = e => {
+  deadline = +e.target.value;
+  draw();
+};
+
+// ==================== 8. Hentning af data ====================
+// Linjen under appens navn
+const showUpdated = () => {
+  const u = Date.parse(data.updated);
+  $('upd').textContent = data.live
+    ? `Priser for ${relativeDay(Date.parse(data.live + 'T11:00Z'))} er klar`
+    : `Opdateret ${relativeDay(u)} kl. ${new Date(u).toLocaleTimeString('da-DK', {
+        ...TZ_OPT,
+        hour: '2-digit',
+        minute: '2-digit',
+      })}`;
+};
+// GitHub kan være sent på den, og så mangler morgendagens priser. Derfor henter appen dem selv hos
+// Elprisen lige nu.dk. Energinet kan ikke bruges, for de svarer tomt, når en hjemmeside spørger.
+// livePrices["2026-12-24"].DK1[tid i sekunder] = kr/kWh uden moms
+const livePrices = {};
+// Tidspunktet for den sidste time med kendt pris
+const lastKnown = a => {
+  const k = a.rows.filter(r => r[4]);
+  return k.length ? k[k.length - 1][0] * 1e3 : 0;
+};
+// Erstatter prognosen med de hentede priser. Giver 1, hvis noget blev ændret.
+// nx husker den første prognosetime fra før, for den bruges i teksten om atomkraft.
+function mergeLive() {
+  let c = 0;
+  for (const n of ['DK1', 'DK2']) {
+    const a = data.areas[n];
+    for (const k in livePrices) {
+      const m = livePrices[k][n];
+      if (!m || !a.rows.some(r => !r[4] && m[r[0]] != null)) continue;
+      a.nx ??= a.rows.find(r => !r[4]);
+      a.rows = a.rows.map(r => (!r[4] && m[r[0]] != null ? [r[0], m[r[0]], m[r[0]], m[r[0]], 1, 0] : r));
+      if (n == place.area || !data.live) data.live = k;
+      c = 1;
+    }
+  }
+  return c;
+}
+// Henter de døgn, der mangler: til og med i dag, og fra kl. 13 også i morgen.
+// Tallet efter ? skifter hvert 5. minut, så et gammelt "findes ikke" ikke bliver genbrugt.
+async function fetchLive() {
+  const now = Date.now(),
+    end = dateKey(hourOf(now) >= 13 ? now + 24 * HOUR : now),
+    days = [];
+  for (let t = lastKnown(data.areas[place.area]) + 13 * HOUR; dateKey(t) <= end && days.length < 3; t += 24 * HOUR)
+    days.push(dateKey(t));
+  await Promise.all(
+    days.flatMap(d =>
+      ['DK1', 'DK2']
+        .filter(a => !livePrices[d]?.[a])
+        .map(async a => {
+          try {
+            const [y, m, x] = d.split('-'),
+              r = await fetch(
+                `https://www.elprisenligenu.dk/api/v1/prices/${y}/${m}-${x}_${a}.json?${(now / 3e5) | 0}`,
+                { cache: 'no-store', signal: AbortSignal.timeout(8000) },
+              );
+            if (!r.ok) return;
+            const o = {},
+              c = {};
+            for (const e of await r.json()) {
+              const u = Math.floor(Date.parse(e.time_start) / HOUR) * 3600,
+                v = e.DKK_per_kWh;
+              // Ligner et tal ikke en pris for den rigtige dag, bruges hele døgnet ikke
+              if (typeof v != 'number' || !isFinite(v) || dateKey(u * 1e3) != d) return;
+              o[u] = (o[u] || 0) + v;
+              c[u] = (c[u] || 0) + 1;
+            }
+            const K = Object.keys(o);
+            // Et døgn har 23-25 timer. Kommer priserne pr. kvarter, tages gennemsnittet af timen
+            if (K.length < 23) return;
+            K.forEach(u => (o[u] /= c[u]));
+            (livePrices[d] ??= {})[a] = o;
+          } catch {}
+        }),
+    ),
+  );
+  if (mergeLive()) {
+    showUpdated();
+    draw();
+  }
+}
+// Henter data.json, tegner appen og ser derefter efter nyere priser
+const loadData = () =>
+  fetch('data.json?' + Date.now())
+    .then(r => {
+      if (!r.ok) throw 0;
+      return r.json();
+    })
+    .then(d => {
+      data = d;
+      showUpdated();
+      $('grid').innerHTML = Object.entries(d.grids)
+        .sort((a, b) => a[1].name.localeCompare(b[1].name, 'da'))
+        .map(([k, g]) => `<option value="${k}">${g.name}</option>`)
+        .join('');
+      if (!d.grids[place.grid]) place.grid = Object.keys(d.grids)[0];
+      if ($('set').hidden || firstDraw) fillSettings();
+      drawPlaces();
+      if (!saved.ok && firstDraw) togglePanel(true);
+      drawInfo();
+      mergeLive();
+      showUpdated();
+      draw();
+      return fetchLive().then(() => true);
+    })
+    .catch(e => {
+      if (!data) {
+        $('upd').textContent = '';
+        $('h').textContent = 'Ingen data';
+        $('note').textContent = 'Tjek din forbindelse, og prøv igen.';
+      } else console.error(e);
+    });
+
+// ==================== 9. "Bag om prognosen" ====================
+// Udfylder de tekster og tabeller, der skifter. De faste tekster står i HTML-delen.
+function drawInfo() {
+  const areaData = data.areas[place.area],
+    firstForecastRow = areaData.nx || areaData.rows.find(r => !r[4]),
+    forecastDay = firstForecastRow
+      ? relativeDay(firstForecastRow[0] * 1e3) + ' ' + dayMonth(firstForecastRow[0] * 1e3)
+      : '',
+    accuracy = Object.entries(areaData.accuracy),
+    learning = areaData.learning,
+    oneDecimal = v => v.toFixed(1).replace('.', ','),
+    status = data.status || {},
+    usedText = g =>
+      learning.active.includes(g) ? 'Bruges i prognosen.' : 'Gør ikke prognosen bedre lige nu, så det er slået fra.';
+  // Faste tal fra årstesten: gennemsnitlig fejl 1-7 dage frem. Ret dem, hvis modellen testes igen
+  $('err').innerHTML = [0.18, 0.22, 0.24, 0.27, 0.29, 0.3, 0.31]
+    .map(
+      (v, i) =>
+        `<div class="er"><span>${i + 1}. dag</span><i style="width:${(v / 0.31) * 100}%"></i><b>${kr(v)}</b></div>`,
+    )
+    .join('');
+  {
+    const v = areaData.review || [],
+      n = v.reduce((s, z) => s + z.n, 0),
+      k = v.reduce((s, z) => s + z.hit, 0);
+    $('cov').hidden = !n;
+    $('cov').textContent = n
+      ? `Indtil nu har ${k} af ${n} målte timer ligget på stregen (${Math.round((k / n) * 100)} %).`
+      : '';
+  }
+  $('fac').innerHTML =
+    (status.hydro_no2 != null
+      ? `<p style="margin:0 0 10px"><b>Vand i Sydvestnorge:</b> ${oneDecimal(status.hydro_no2 * 100)} % fyldt, ${oneDecimal(Math.abs(status.hydro_no2_dev) * 100)} procentpoint ${status.hydro_no2_dev < 0 ? 'under' : 'over'} normalen. <span class="m">${usedText('Vand i norske magasiner')}</span></p>`
+      : '') +
+    (status.nuclear_out_gw != null
+      ? `<p style="margin:0 0 10px"><b>Fransk atomkraft ude af drift ${forecastDay}:</b> ${oneDecimal(status.nuclear_out_gw)} GW. <span class="m">${usedText('Fransk atomkraft ude af drift')}</span></p>`
+      : '') +
+    (status.gas != null
+      ? `<p style="margin:0"><b>Gas og CO₂:</b> ${oneDecimal(status.gas)} €/MWh og ${oneDecimal(status.co2)} €/ton. <span class="m">${usedText('Gas- og CO2-priser')}</span></p>`
+      : '');
+  $('acct').textContent =
+    `I test på de seneste 28 dage rammer den i gennemsnit ${kr(areaData.backtest.model)} kr/kWh ved siden af. Et simpelt ugegennemsnit rammer ${kr(areaData.backtest.naiv)} ved siden af. Tallene gælder fire dage efter den sidst kendte dag og bruger de vejrudsigter, der fandtes dengang.`;
+  $('acc').innerHTML = accuracy.length
+    ? '<tr><th>Udsendte prognoser</th><th>Fejl</th><th>Ugegennemsnit</th></tr>' +
+      accuracy
+        .map(
+          ([k, v]) =>
+            `<tr><td>${k} ${k == '1' ? 'dag' : 'dage'} frem (${v.n})</td><td>${kr(v.mae)}</td><td>${kr(v.naiv)}</td></tr>`,
+        )
+        .join('')
+    : '<tr><td>De udsendte prognoser bliver målt her, når de rigtige priser kendes.</td></tr>';
+  $('l').textContent =
+    `Den trænes hver dag, nu på ${learning.days} dages priser, og afprøver kilder og indstillinger en gang om ugen. ` +
+    (learning.corrected.length
+      ? 'Den justerer også efter sine egne tidligere fejl.'
+      : 'Den begynder at justere efter sine egne fejl, når der er mindst 10 målte prognoser.') +
+    (learning.carry == null
+      ? ''
+      : Math.abs(learning.carry) < 0.5
+        ? ' De seneste dages fejl giver ingen rettelse lige nu.'
+        : ` Den har netop ${learning.carry > 0 ? 'hævet' : 'sænket'} den første dags prognose med ${oneDecimal(Math.abs(learning.carry))} øre/kWh, fordi den ramte for ${learning.carry > 0 ? 'lavt' : 'højt'} de seneste dage.`);
+  const tried = learning.tried,
+    fromBefore = learning.active.filter(g => !tried.some(t => t.name == g));
+  $('src').innerHTML =
+    fromBefore.map(g => `<tr><td>${g}</td><td>Bruges</td><td>fra før</td></tr>`).join('') +
+    tried
+      .map(
+        t =>
+          `<tr><td>${t.name}</td><td>${t.kept || learning.active.includes(t.name) ? 'Bruges' : 'Fravalgt'}</td><td>${(t.gain > 0 ? '+' : '') + oneDecimal(t.gain)} %</td></tr>`,
+      )
+      .join('');
+}
+
+// Start, og hent igen, når man vender tilbage til appen
+loadData();
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) loadData();
+});
 </script></body></html>

@@ -1,4 +1,25 @@
-"""Ugeprognose for elprisen + daglig ladeanbefaling (data: Energi Data Service, Open-Meteo)."""
+"""Ladetid: forudsiger elprisen en uge frem og sender en daglig ladeanbefaling.
+
+Filen køres af GitHub (.github/workflows/elpris.yml) og gør dette, se main() nederst:
+
+  1. Henter priser, vejr, brændselspriser, atomkraft og tariffer
+  2. Laver data om til tal, modellen kan lære af (features, with_level)
+  3. Træner to modeller og blander deres bud (fit, lear, combine)
+  4. Retter buddet med de seneste fejl og måler usikkerheden (forecast_area)
+  5. Sender beskeden (advice, notify) og gemmer filerne, som appen viser (docs/)
+
+Ord, der går igen:
+
+  lead        antal dage efter den sidste dag med kendte priser (1 = første dag i prognosen)
+  ref         den sidste dag med kendte priser. Måldagen er ref + lead
+  level       gennemsnitsprisen de 7 dage til og med ref. Modellen forudsiger afvigelsen fra level
+  spot        ren spotpris i kr/kWh uden moms. Alt i denne fil er uden moms, indtil der ganges med 1.25
+  bp, raw     modellens bedste bud. lo/hi er den lave og høje ende af usikkerheden
+  issue       den dag, en prognose blev lavet
+  cfg         de datakilder og indstillinger, der er valgt i den ugentlige læring
+
+Tidspunkter er i UTC. Døgn og klokkeslæt er i dansk tid, og et døgn kan derfor have 23, 24 eller 25 timer.
+"""
 import io, json, os, time
 from datetime import timedelta
 from pathlib import Path
@@ -8,18 +29,20 @@ from sklearn.linear_model import LassoLarsIC
 from sklearn.preprocessing import RobustScaler
 from sklearn.ensemble import HistGradientBoostingRegressor as HGB
 
-# ---------- Indstillinger ----------
+# ==================== Indstillinger, du kan ændre ====================
 AREAS = ["DK1", "DK2"]
 # Hvem får notifikation: navnet på den secret, der holder ntfy-emnet, prisområde, netselskab og timer i træk
 RECIPIENTS = [{"secret": "NTFY_TOPIC", "area": "DK1", "grid": "5790000610099", "hours": 4}]
-NOTIFY_HOUR = 16
-HISTORY_START = "2024-01-01"
+NOTIFY_HOUR = 16            # dansk tid. Kørslerne i elpris.yml skal ligge før
+HISTORY_START = "2024-01-01"   # modellen lærer af data herfra
 MIN_SAVING = 0.10           # kr/kWh, før det kan betale sig at vente
 TUNE_EVERY = 7              # modellen afprøver kilder og indstillinger hver uge (se tidsplanen i elpris.yml)
-LOG_DAYS = 90
+LOG_DAYS = 90               # så mange dages prognoser gemmes i docs/log.json til at måle fejlen
 # Lidt vind i Danmark og Tyskland. Appen advarer om priser over 4 kr, når prognosen samtidig er mindst 3,40 kr alt inkl.
 # På et års test blev 45-58 % af de advarede døgn over 4 kr, og reglen fangede 40-53 % af de døgn, der blev det.
 RISK_WIND = .35
+# Nyt netselskab eller ny kode: slå op i "DatahubPricelist" på energidataservice.dk. Står der "Tarif mangler" i loggen,
+# har selskabet skiftet kode.
 # Netselskaber: GLN -> (visningsnavn, kode for Nettarif C). Alle bruger tidsinddelingen 0-6, 17-21 og resten.
 GRIDS = {
     "5790000705184": ("Cerius", "30TR_C_ET"), "5790000610099": ("Dinel", "TCL<100_02"),
@@ -37,19 +60,22 @@ GRIDS = {
     "5790001088217": ("Veksel", "NT-01"), "5790000610976": ("Vores Elnet", "TNT1009"),
     "5790001089375": ("Zeanet", "43110"),
 }
-# (navn, bredde, længde)
+# Steder, vejret hentes for: (navn, bredde, længde). Navnene bruges i features(). Ændres listen, skal data/weather.csv.gz
+# og arkivet i data/forecasts*.npz også hentes forfra.
 POINTS = [("hornsrev", 55.5, 7.8), ("tyskebugt", 54.2, 6.5), ("nordsoe", 56.5, 6.5),
           ("jylland", 56.2, 9.2), ("nordtyskland", 53.5, 9.5), ("sydtyskland", 49.0, 11.0)]
 # Ekstra vejrpunkter til kandidatkilderne
 EXTRA_POINTS = [("doggerbanke", 54.7, 2.0), ("oestersoe", 55.0, 13.0), ("sydsverige", 57.0, 14.0),
                 ("holland", 53.0, 5.0), ("sydnorge", 59.5, 7.5)]
-# -----------------------------------
+
+# ==================== Faste navne og adresser ====================
 TZ = "Europe/Copenhagen"
 DOCS = Path(__file__).parent / "docs"
 DATA = Path(__file__).parent / "data"
 UA = {"User-Agent": "Ladetid (privat elprisprognose, github.com/Lyngdal-Lab/Ladetid)"}
 EDS = "https://api.energidataservice.dk/dataset/"
 VARS = "wind_speed_100m,shortwave_radiation,temperature_2m"
+# Det, beslutningstræerne altid får at vide. Se features() og with_level() for betydningen.
 BASE = ["wind_sea", "wind_land", "wind_de", "sun_dk", "sun_de", "temp", "wind_day", "sun_day",
          "hour", "dow", "hol", "level", "level_h", "lead"]
 # Kandidatkilder. Modellen bruger kun dem, der gør forudsigelsen bedre på data, den ikke har set.
@@ -65,11 +91,16 @@ GROUPS = {
     "Prisens retning": ["trend", "spread"],
     "Årstid": ["doy_sin", "doy_cos"],
 }
+# Indstillinger, den ugentlige læring prøver. leaves: hvor detaljerede træerne er. half_life: efter så mange dage tæller
+# en gammel pris kun halvt (None = alle tæller lige meget).
 PARAMS = {"leaves": [24, 12, 48], "half_life": [None, 365, 120]}
 DEFAULT = {"groups": [], "leaves": 24, "half_life": None}
 
 
+# ==================== 1. Hentning af data ====================
+# Alle kilder er gratis og kræver ingen nøgle.
 def get(url, params):
+    """Henter JSON. Prøver fire gange med længere og længere pause, før den giver op."""
     for i in range(4):
         try:
             r = requests.get(url, params=params, timeout=120)
@@ -121,6 +152,7 @@ def fetch_prices():
 
 
 def _weather(url, points, var, extra):
+    """Vejr time for time fra Open-Meteo. Kolonnerne hedder sted_variabel, fx hornsrev_wind_speed_100m."""
     p = {"latitude": ",".join(str(x[1]) for x in points), "longitude": ",".join(str(x[2]) for x in points),
          "hourly": var, "wind_speed_unit": "ms", "timezone": "GMT", **extra}
     out = {}
@@ -133,7 +165,9 @@ def _weather(url, points, var, extra):
 
 
 def fetch_weather(now):
-    """Historik fra data/weather.csv.gz plus de nyeste dage og 10 dages prognose."""
+    """Historik fra data/weather.csv.gz plus de nyeste dage og 10 dages prognose.
+
+    Kun de dage, der mangler i filen, hentes. Prognosen har forrang, hvor den og historikken dækker samme time."""
     hist, fc = "https://historical-forecast-api.open-meteo.com/v1/forecast", "https://api.open-meteo.com/v1/forecast"
     xvar, f = "wind_speed_100m,temperature_2m,precipitation", DATA / "weather.csv.gz"
 
@@ -167,7 +201,10 @@ def fetch_weather(now):
 
 
 def archived_forecasts(now, update):
-    """Vejrudsigter, som de så ud 1-7 dage før. Lærer modellen, hvor usikkert vejret er. Udvides en gang om ugen."""
+    """Vejrudsigter, som de så ud 1-7 dage før. Lærer modellen, hvor usikkert vejret er. Udvides en gang om ugen.
+
+    Giver {k: vejr forudsagt k dage før}. forecasts.npz er det faste arkiv, og forecasts_new.npz er det, der er kommet til.
+    For at spare plads gemmes hele tal: vind og temperatur ganget med 10, sol som den er, og -9999 for manglende."""
     parts = []
     for f in (DATA / "forecasts.npz", DATA / "forecasts_new.npz"):
         if f.exists():
@@ -185,7 +222,8 @@ def archived_forecasts(now, update):
                     names = ",".join(f"{v}_previous_day{k}" for v in var.split(",") for k in range(1, 8))
                     out.append(_weather("https://previous-runs-api.open-meteo.com/v1/forecast", pts, names,
                                         {"start_date": f"{start:%Y-%m-%d}", "end_date": f"{stop:%Y-%m-%d}"}))
-                new.append(pd.concat(out, axis=1)[parts[0].columns]); start = stop + pd.Timedelta(days=1)
+                new.append(pd.concat(out, axis=1)[parts[0].columns])
+                start = stop + pd.Timedelta(days=1)
             tail = pd.concat(parts[1:] + new)
             i = pd.DataFrame({c: (tail[c] * (1 if "shortwave" in c else 10)).round() for c in tail}).fillna(-9999).astype("int16")
             np.savez_compressed(DATA / "forecasts_new.npz", v=i.to_numpy(), c=np.array(i.columns, dtype="U"), t=i.index.as_unit("s").asi8)
@@ -198,7 +236,9 @@ def archived_forecasts(now, update):
 
 
 def fuel_table(days):
-    """Hvad det omtrent koster at lave strøm på gas, kr/kWh. Kun priser, der var kendt dagen før prognosen."""
+    """Hvad det omtrent koster at lave strøm på gas, kr/kWh. Kun priser, der var kendt dagen før prognosen.
+
+    Et gasværk bruger ca. 2 MWh gas og udleder ca. 0,4 ton CO2 pr. MWh strøm. 7,46 er eurokursen."""
     g = stored("gas", lambda: pd.DataFrame(get(EDS + "GasDailyBalancingPrice", {
         "start": HISTORY_START, "limit": 0, "columns": "GasDay,EEXSpotIndexEUR_MWh"})["records"]))
     g = g.set_index(pd.to_datetime(g.GasDay)).sort_index().EEXSpotIndexEUR_MWh.astype(float)
@@ -212,6 +252,7 @@ def fuel_table(days):
     c = c.set_index(pd.to_datetime(c.date).dt.tz_localize(None).dt.normalize()).sort_index().price.astype(float).groupby(level=0).last()
     g, c = g.reindex(days).ffill(limit=7), c.reindex(days).ffill(limit=12)
     cost = (2 * g + .4 * c) * 7.46 / 1000
+    # shift(2): dagen ref er i morgen, når prognosen laves, så det nyeste sikre tal er fra i går
     return pd.DataFrame({"ccgt": cost, "ccgt_d": cost - cost.rolling(7, min_periods=3).mean(), "_gas": g, "_co2": c}).shift(2)
 
 
@@ -219,6 +260,7 @@ def fetch_outages():
     """EDF's meldinger om atomkraft ude af drift, alle versioner med udgivelsestidspunkt."""
     f, cols = DATA / "nuclear.csv.gz", ["Status", "Identifiant", "Nom", "Filière", "Type", "Date de publication"]
 
+    # De to filer fra EDF har forskelligt datoformat, og den daglige har en ekstra linje øverst (skip)
     def parse(raw, skip):
         try:
             t = raw.decode("utf-8")
@@ -260,11 +302,13 @@ def nuclear_table(out, refs):
     for ref in refs:
         issue = ref - pd.Timedelta(days=1)
         o = out[(out["pub"] <= issue + pd.Timedelta(hours=12)) & (out.end > issue - pd.Timedelta(days=7))]
+        # Kun nyeste version af hver melding, og ikke de annullerede
         o = o[(o.ver == o.groupby("id").ver.transform("max")) & ~o.status.str.startswith("Annul")]
         r = []
         for k in range(-6, 10):
             noon = issue + pd.Timedelta(days=k, hours=12)
             r.append(o[(o.start <= noon) & (o.end > noon)].groupby("unit").loss.max().sum() / 1000)
+        # nuc_base = snit for den seneste uge, nuc_0 til nuc_8 = 0-8 dage efter ref
         rows[ref] = [np.mean(r[:7])] + r[7:]
     return pd.DataFrame.from_dict(rows, orient="index", columns=["nuc_base"] + [f"nuc_{k}" for k in range(9)])
 
@@ -279,6 +323,7 @@ def hydro_table(days):
         s = d[q].set_index("dato").sort_index()
         normal = s[(s.iso_aar >= 2004) & (s.iso_aar < 2024)].groupby("iso_uke").fyllingsgrad.median()
         dev = s.fyllingsgrad - s.iso_uke.map(normal).ffill()
+        # Tallet flyttes 4 dage frem til den dag, det blev kendt, og gælder til det næste kommer
         put = lambda x: x.set_axis(x.index + pd.Timedelta(days=4)).reindex(days, method="ffill", limit=21)
         c[name] = put(dev)
         if name == "hyd_no2":
@@ -299,6 +344,7 @@ def tariffs(days):
         ok = df[(pd.to_datetime(df.ValidFrom) <= d) & (end > d)].sort_values("ValidFrom")
         # Er næste periodes tarif ikke offentliggjort endnu, bruges den seneste kendte
         return ok if len(ok) else df[pd.to_datetime(df.ValidFrom) <= d].sort_values("ValidFrom")
+    # Elafgift samt Energinets to tariffer (40000 og 41000), ens for alle netselskaber
     fees = {str(d): round(float(valid(state, d).groupby("ChargeTypeCode").Price1.last().astype(float).sum()), 4) for d in days}
     grids = {}
     for gln, (name, code) in GRIDS.items():
@@ -308,6 +354,7 @@ def tariffs(days):
             if not len(v):
                 break
             p = pd.Series([v.iloc[-1][f"Price{i}"] for i in range(1, 25)], dtype=float).ffill()
+            # 24 timepriser bliver til tre: laveste (nat), midterste (dag) og højeste (kl. 17-21)
             t[str(d)] = [round(float(x), 4) for x in (p.min(), p.median(), p.max())]
         if len(t) == len(days):
             grids[gln] = {"name": name, "days": t}
@@ -317,12 +364,21 @@ def tariffs(days):
 
 
 def add_costs(spot, t, fees, grid):
+    """Spotpris -> det, man betaler i stikkontakten: afgifter, nettarif og moms lagt til. Samme regnestykke som priceRows() i appen."""
     l = t.tz_convert(TZ)
     lo, mid, hi = grid["days"][str(l.date())]
     return (spot + fees[str(l.date())] + (lo if l.hour < 6 else hi if 17 <= l.hour < 21 else mid)) * 1.25
 
 
+# ==================== 2. Data gjort klar til modellen ====================
 def features(wx, idx):
+    """Vejr og kalender time for time.
+
+    wind_*   vind omregnet til møllers ydelse, 0-1 (hav, land, Nordtyskland og nabolande)
+    sun_*    solindstråling i W/m2, temp = snit af tre steder
+    *_day    døgnets gennemsnit
+    hol      1 på danske og tyske helligdage samt juleaften og nytårsaften
+    doy_*    årstiden som en cirkel, så december og januar ligger ved siden af hinanden"""
     w = wx.reindex(idx)
     zero = pd.Series(np.nan, idx)
     # Forenklet effektkurve for en vindmølle: 0 under 3 m/s, fuld effekt ved 12, stop over 25
@@ -381,6 +437,10 @@ def daily_context(price, areas, wx, last_day, extra):
 
 
 def with_level(f, lead, lvl, byh, ctx):
+    """Lægger det til, man vidste på dagen ref, når måldagen ligger lead dage senere.
+
+    Det er her, der passes på, at modellen aldrig ser ind i fremtiden: alt slås op på ref og ikke på måldagen.
+    level_h er timens normale afvigelse fra level, og *_rel er forskellen til den seneste uge."""
     f = f.copy()
     ref = pd.to_datetime(f.date) - pd.Timedelta(days=lead)
     f["lead"] = lead
@@ -410,6 +470,11 @@ def lear_inputs(f, price):
     return pd.concat([f, pd.DataFrame(new, f.index)], axis=1)
 
 
+# ==================== 3. De to modeller ====================
+# Beslutningstræer (fit) er gode til sammenhænge, der ikke er lige linjer. LEAR (lear) er en lineær model og mere stabil.
+# De laver forskellige fejl, så en blanding rammer bedre end hver for sig (combine).
+
+# Det, LEAR må vælge imellem. h0_0..h23_0 er timepriserne på dagen ref, og h0_1..h23_1 er dagen før.
 LEAR = (["wind_sea", "wind_land", "wind_de", "sun_dk", "sun_de", "temp", "wind_day", "sun_day", "wind_uk", "wind_baltic",
          "wind_se", "wind_nl", "wind_rel", "sun_rel", "temp_rel", "level", "level_h", "trend", "spread", "hol", "hyd_no2",
          "hyd_change", "nuc_out", "nuc_delta", "ccgt", "ccgt_d", "ccgt_rel"] + GROUPS["Priser i nabolandene"]
@@ -417,11 +482,15 @@ LEAR = (["wind_sea", "wind_land", "wind_de", "sun_dk", "sun_de", "temp", "wind_d
 
 
 def _lear_one(tr, te, cols):
+    """Én lineær model (én time på døgnet, ét antal dage frem). Lasso sætter selv de ligegyldige data til 0.
+
+    Prisen presses sammen med arcsinh før træningen, så enkelte pristoppe ikke styrer det hele, og foldes ud bagefter."""
     tr, ok = tr.dropna(subset=cols + ["price"]), te.dropna(subset=cols)
     if len(tr) < 150 or not len(ok):
         return pd.Series(dtype=float)
     sc, y = RobustScaler(), (tr.price - tr.level).to_numpy()
-    med = np.median(y); mad = np.median(np.abs(y - med)) * 1.4826 + 1e-6
+    med = np.median(y)
+    mad = np.median(np.abs(y - med)) * 1.4826 + 1e-6
     A = np.clip(np.nan_to_num(sc.fit_transform(tr[cols])), -8, 8)
     B = np.clip(np.nan_to_num(sc.transform(ok[cols])), -8, 8)
     m = LassoLarsIC(criterion="aic", max_iter=2000).fit(A, np.arcsinh((y - med) / mad))
@@ -442,15 +511,18 @@ def combine(tr_mix, tr_real, te, cfg, quantiles):
     try:
         q3 = lear(tr_real, te).reindex(te.index).fillna(q[0])
     except Exception as e:
-        print("LEAR fejlede, bruger kun træerne:", repr(e)); q3 = q[0]
+        print("LEAR fejlede, bruger kun træerne:", repr(e))
+        q3 = q[0]
     return (2 * q[0] + q3) / 3, q
 
 
+# ==================== 4. Usikkerhed og de første timer ====================
 # Hvor stor fejlen er 1-7 dage frem i forhold til 4 dage frem. Målt på et helt års test.
 GROWTH = np.array([.207, .231, .246, .270, .293, .305, .308]) / .270
 
 
-# Lige efter den sidst kendte pris er fejlen meget mindre. Faktor og ankervægt time for time det første døgn.
+# Lige efter den sidst kendte pris er fejlen meget mindre. Begge lister begynder ved midnat efter den sidst kendte pris.
+# FIRST: usikkerheden time for time i forhold til normalt. ANCHOR: hvor meget den sidst kendte pris vejer (1 = alt).
 FIRST = np.array([.39, .39, .44, .49, .50, .55, .63, .71])
 ANCHOR = np.array([.97, .93, .88, .82, .75, .70, .42, .22, .12, .10, .05])
 
@@ -474,11 +546,14 @@ def anchor(pred, f, price):
     return pred * (1 - w) + np.nan_to_num(last) * w
 
 
+# ==================== Beslutningstræer og ugentlig læring ====================
 def feats(cfg):
+    """De kolonner, træerne får: de faste og dem fra de valgte datakilder."""
     return BASE + [c for g in cfg["groups"] for c in GROUPS[g]]
 
 
 def fit(train, cfg, quantiles=(None, .1, .9), iters=250):
+    """Træner træerne. None giver bedste bud, og .1/.9 giver den pris, som 10 % / 90 % af priserne ligger under."""
     y = train.price - train.level
     w = None
     if cfg["half_life"]:   # nyere data vejer tungest
@@ -507,7 +582,9 @@ def cv(train, cfg, last_day, offsets=(0, 28, 56, 84, 182, 273), days=28):
 
 
 def tune(train, last_day, old):
-    """Afprøver kilder og indstillinger. En ændring beholdes kun, hvis den hjælper mindst 1 % og i de fleste perioder."""
+    """Afprøver kilder og indstillinger. En ændring beholdes kun, hvis den hjælper mindst 1 % og i de fleste perioder.
+
+    Kravet på 1 % er der for ikke at jagte tilfældigheder. Resultatet gemmes i docs/model.json og vises i appen."""
     t = train[train.lead.isin([1, 4, 7])]
     usable = [g for g, c in GROUPS.items() if t[c].notna().mean().min() > .8]
     best = {**DEFAULT, **{k: old[k] for k in DEFAULT if k in old}}
@@ -545,6 +622,11 @@ def tune(train, last_day, old):
     return {**best, "tried": tried, "cv": round(float(err.mean()), 3)}
 
 
+# ==================== Lær af egne fejl ====================
+# docs/log.json gemmer hver udsendt prognose: {område: {dato lavet: {tid: [raw, naive, rlo, rhi, mid, lo, hi]}}}
+#   raw = modellens eget bud, naive = simpelt ugegennemsnit, rlo/rhi = usikkerhed om raw,
+#   mid/lo/hi = det, der blev vist i appen efter alle rettelser
+
 def log_frame(log, price):
     """Tidligere udsendte prognoser sat over for de priser, der faktisk kom."""
     out = []
@@ -558,7 +640,7 @@ def log_frame(log, price):
     return pd.DataFrame(out, columns=["issue", "lead", "y", "raw", "naive", "lo", "hi", "final"])
 
 
-# Fejlen hænger ved fra dag til dag (korrelation ca. 0,5). Så meget af den føres videre 1-7 dage frem.
+# "Efterklang" i appen: fejlen hænger ved fra dag til dag (korrelation ca. 0,5). Så meget af den føres videre 1-7 dage frem.
 CARRY = np.array([1, .5, .25, .12, .06, .03, 0])
 
 
@@ -627,11 +709,13 @@ def review(log, price, n=14):
 
 
 def live_accuracy(lf):
+    """Gennemsnitlig fejl for de udsendte prognoser pr. antal dage frem, kr/kWh inkl. moms. Vises i appen."""
     return {str(int(k)): {"mae": round(float((g.y - g.final).abs().mean() * 1.25), 3),
                           "naiv": round(float((g.y - g.naive).abs().mean() * 1.25), 3), "n": int(g.issue.nunique())}
             for k, g in lf.groupby("lead")}
 
 
+# ==================== 5. Beskeden på telefonen ====================
 def best_windows(rows, n):
     """Alle sammenhængende vinduer på n timer."""
     out = []
@@ -644,6 +728,7 @@ def best_windows(rows, n):
 
 
 def label(w, today):
+    """Tidspunktet som tekst, fx "i morgen kl. 02–06" eller "lør 26/12 kl. 03–07"."""
     s, e = w["start"].tz_convert(TZ), w["end"].tz_convert(TZ)
     d = (s.date() - today).days
     day = {0: "i dag", 1: "i morgen"}.get(d) or f"{['man','tir','ons','tor','fre','lør','søn'][s.day_of_week]} {s.day}/{s.month}"
@@ -654,6 +739,9 @@ kr = lambda x: f"{x:.2f}".replace(".", ",") + " kr"
 
 
 def advice(rows, today, hours):
+    """Titel og tekst til beskeden: den billigste kendte periode, og om det ser ud til at blive billigere senere.
+
+    "Vent, hvis du kan" skrives kun, når selv den høje ende af prognosen er billigere end den kendte pris."""
     ws = best_windows(rows, hours)
     known = min((w for w in ws if w["known"]), key=lambda w: w["price"], default=None)
     later = min((w for w in ws if not w["known"]), key=lambda w: w["price"])
@@ -672,19 +760,25 @@ def advice(rows, today, hours):
 
 
 def notify(secret, title, body, at=None):
+    """Sender en besked med ntfy.sh. Med at planlægges den til det tidspunkt.
+
+    secret er navnet på den hemmelighed på GitHub, der indeholder ntfy-emnet. Skriv aldrig selve emnet i koden."""
     topic = os.environ.get(secret, "").strip()
     if not topic:
-        print(secret, "mangler, ingen notifikation sendt"); return False
+        print(secret, "mangler, ingen notifikation sendt")
+        return False
     msg = {"topic": topic, "title": title, "message": body, "tags": ["electric_plug"]}
     if at is not None:
         msg["delay"] = str(int(at.timestamp()))
     repo = os.environ.get("GITHUB_REPOSITORY", "")
     if "/" in repo:
-        o, r = repo.split("/"); msg["click"] = f"https://{o.lower()}.github.io/{r}/"
+        o, r = repo.split("/")
+        msg["click"] = f"https://{o.lower()}.github.io/{r}/"
     requests.post("https://ntfy.sh/", json=msg, timeout=30).raise_for_status()
     return True
 
 
+# ==================== 6. Filer til appen og selve kørslen ====================
 def history_json(p):
     """Timepriser til visningen Historik: spotpris inkl. moms i hele øre."""
     return json.dumps({"start": int(p.index[0].timestamp()), **{
@@ -692,6 +786,7 @@ def history_json(p):
 
 
 def save_history(prices):
+    """Gemmer docs/history.json (2024 og frem) og den ugentlige sikkerhedskopi af priserne."""
     p = prices[AREAS].dropna(how="all")
     p = p.reindex(pd.date_range(p.index[0], p.index[-1], freq="1h"))
     (DOCS / "history.json").write_text(history_json(p))
@@ -704,12 +799,16 @@ def forecast_area(area, prices, wx, old_fc, extra, cfg, log, now, today):
     price, areas = prices[area].dropna(), prices.drop(columns=area)
     last_known = price.index[-1]
     last_day = last_known.tz_convert(TZ).date()
+
+    # --- Træningsdata: hver tidligere dag set fra 1-8 dage før, med det vejr, det faktisk blev ---
     lvl, byh = levels(price, last_day)
     ctx = daily_context(price, areas, wx[wx.index <= last_known], last_day, extra)
-    f = features(wx, price.index); f["price"] = price
+    f = features(wx, price.index)
+    f["price"] = price
     train = pd.concat([with_level(f, L, lvl, byh, ctx) for L in range(1, 9)]).dropna(subset=BASE + ["price"])
 
-    # Samme dage igen, men med vejret, som det var forudsagt på det tidspunkt
+    # Samme dage igen, men med vejret, som det var forudsagt på det tidspunkt. Prognosen laves dagen før ref,
+    # så vejrudsigten er L + 1 dage gammel. Arkivet går højst 7 dage tilbage.
     real = pd.concat([with_level(features(old_fc[min(L + 1, 7)], price.index).assign(price=price), L, lvl, byh, ctx)
                       for L in range(1, 8)]).dropna(subset=BASE + ["price"])
 
@@ -720,6 +819,7 @@ def forecast_area(area, prices, wx, old_fc, extra, cfg, log, now, today):
         cfg = {**tune(train, last_day, cfg), "tuned": str(today)}
     cfg = {**DEFAULT, **cfg}
 
+    # --- Timerne, der skal forudsiges: fra den sidst kendte pris og 7 dage efter i dag ---
     stop = (pd.Timestamp(today) + pd.Timedelta(days=8)).tz_localize(TZ).tz_convert("UTC")
     fut = pd.date_range(last_known + pd.Timedelta(hours=1), stop, freq="1h", inclusive="left")
     ff = features(wx, pd.date_range(now.floor("D"), stop, freq="1h", inclusive="left")).reindex(fut)
@@ -727,8 +827,10 @@ def forecast_area(area, prices, wx, old_fc, extra, cfg, log, now, today):
     X = pd.concat([with_level(ff[lead == L], L, lvl, byh, ctx) for L in sorted(lead.unique())])
     if X[["wind_sea", "sun_de", "temp"]].isna().any().any():
         raise SystemExit("Vejrprognosen dækker ikke hele ugen")
+    # Mangler en kilde i dag, bruges den ikke i denne kørsel
     use = {**cfg, "groups": [g for g in cfg["groups"] if g in GROUPS and X[GROUPS[g]].notna().mean().min() > .8]}
 
+    # --- Usikkerheden ---
     # Test på de seneste 28 dage i arkivet, som modellen ikke har set, med de vejrudsigter, der fandtes dengang.
     d, dr = pd.to_datetime(train.date), pd.to_datetime(real.date)
     cut = dr.max() - pd.Timedelta(days=28)
@@ -752,6 +854,7 @@ def forecast_area(area, prices, wx, old_fc, extra, cfg, log, now, today):
     k_lo, k_hi = max(.05, -float(z.quantile(.1))), max(.05, float(z.quantile(.9)))
     print("Usikkerhed:", round(k_lo, 2), "under og", round(k_hi, 2), "over")
 
+    # --- Selve prognosen: træn på alt, og læg efterklang og anker på ---
     raw, (_, q10, q90) = combine(pd.concat([train, real]), lear_inputs(real, price), lear_inputs(X, price), use, (None, .1, .9))
     err = recent_errors(log, price)
     extra_fix = carry_over(err, last_day, X.lead)
@@ -760,6 +863,7 @@ def forecast_area(area, prices, wx, old_fc, extra, cfg, log, now, today):
     print("Seneste døgnfejl:", err.tail(3).round(3).to_dict(), "| rettelse 1. dag:", round(float(extra_fix.iloc[0]), 3))
     rlo, rhi = raw - k_lo * width(X, q10, q90), raw + k_hi * width(X, q10, q90)
     naive = X.level + X.level_h
+    # Når der er målt mindst 10 prognoser, justeres tilliden til modellen (w) og bredden (k) efter de rigtige fejl
     lf = log_frame(log, price)
     corr = learn_from_errors(lf)
     days_out = pd.Series([(t.date() - today).days for t in X.index.tz_convert(TZ)], X.index)
@@ -767,6 +871,7 @@ def forecast_area(area, prices, wx, old_fc, extra, cfg, log, now, today):
     mid = naive + w * (raw - naive) + (fixed - raw)
     lo, hi = mid - k * (raw - rlo), mid + k * (rhi - raw)
 
+    # --- Saml rækkerne til appen: kendt pris, hvor den findes, ellers prognosen ---
     risk = X.wind_day / 3 < RISK_WIND
     start = max(now.floor("h"), pd.Timestamp(today).tz_localize(TZ).tz_convert("UTC"))
     rows = []
@@ -785,23 +890,35 @@ def forecast_area(area, prices, wx, old_fc, extra, cfg, log, now, today):
 
 
 def main():
-    now = pd.Timestamp.now("UTC"); local = now.tz_convert(TZ); today = local.date()
+    """Hele kørslen. Styres af tre miljøvariabler, som elpris.yml sætter:
+
+    TEST     send beskeden med det samme (knappen "Run workflow")
+    MORNING  opdater kun appen: ingen besked, og prognosen tæller ikke med i målingen
+    TUNE     ugentlig læring: afprøv datakilder og indstillinger, gem docs/model.json, og stop
+
+    En almindelig kørsel stopper, hvis beskeden er sendt i dag, eller hvis morgendagens priser mangler før kl. 15."""
+    now = pd.Timestamp.now("UTC")
+    local = now.tz_convert(TZ)
+    today = local.date()
     test = os.environ.get("TEST") == "true"
     DOCS.mkdir(exist_ok=True)
     load = lambda n, d: json.loads((DOCS / n).read_text()) if (DOCS / n).exists() else d
     state, log, model = load("state.json", {}), load("log.json", {}), load("model.json", {})
-    if log and "DK1" not in log:
+    if log and "DK1" not in log:   # gammelt format fra før, der var to områder
         log = {"DK1": log}
     tuning = os.environ.get("TUNE") == "true"
     morning = os.environ.get("MORNING") == "true"   # opdaterer kun appen: ingen besked og ingen måling
     if state.get("notified") == str(today) and not (test or tuning or morning):
-        print("Allerede sendt i dag"); return
+        print("Allerede sendt i dag")
+        return
     prices = fetch_prices()
     last_day = prices[AREAS[0]].dropna().index[-1].tz_convert(TZ).date()
     if last_day <= today and local.hour < 15 and not (test or tuning or morning):
-        print("Morgendagens priser er ikke klar, prøver igen ved næste kørsel"); return
+        print("Morgendagens priser er ikke klar, prøver igen ved næste kørsel")
+        return
     wx = fetch_weather(now)
     days = pd.date_range(HISTORY_START, last_day)
+    # Ekstra kilder. Svarer en af dem ikke, laves prognosen uden den. status vises under "Hvad påvirker prisen lige nu?"
     extra = pd.DataFrame(index=days)
     status = {}
     try:
@@ -832,7 +949,9 @@ def main():
     dump = lambda n, o: (DOCS / n).write_text(json.dumps(o, ensure_ascii=False, separators=(",", ":")))
     if tuning and not test:
         dump("model.json", {a: model[a] for a in AREAS})
-        print("Læring gemt"); return
+        print("Læring gemt")
+        return
+    # Beskeden regnes fra kl. 16 og frem og planlægges til kl. 16, uanset hvornår kørslen bliver færdig
     at = pd.Timestamp(today).tz_localize(TZ).replace(hour=NOTIFY_HOUR)
     for r in [] if morning else RECIPIENTS:
         rows = [{"t": x["t"], "known": x["known"], **{n: add_costs(x[k], x["t"], fees, grids[r["grid"]])
@@ -848,12 +967,14 @@ def main():
     if sent and not test:
         state["notified"] = str(today)
 
+    # Gem filerne til appen. En række er [tid i sekunder, spot, lav, høj, kendt pris, lidt vind]
     for a in out.values():
         a["rows"] = [[int(x["t"].timestamp()), round(float(x["spot"]), 4), round(float(x["lo"]), 4),
                       round(float(x["hi"]), 4), int(x["known"]), int(x["risk"])] for x in a["rows"]]
     model = {a: model[a] for a in AREAS}
     if not morning:
-        dump("state.json", state); dump("log.json", log)
+        dump("state.json", state)
+        dump("log.json", log)
     dump("model.json", model)
     save_history(prices)
     dump("data.json", {"v": 2, "updated": now.isoformat(), "areas": out, "fees": fees, "grids": grids, "status": status})
