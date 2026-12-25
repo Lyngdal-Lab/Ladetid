@@ -1,9 +1,26 @@
-import requests,time
-U='https://previous-runs-api.open-meteo.com/v1/forecast'
-for m in('best_match','ecmwf_ifs025','icon_seamless','icon_eu','gfs_seamless','gfs_global','meteofrance_seamless','ukmo_seamless','gem_seamless','dmi_seamless'):
-    for d in('2024-04-10','2025-06-10','2026-12-10'):
-        v=[f'{x}_previous_day{k}' for x in('wind_speed_100m','wind_speed_120m','wind_speed_10m','shortwave_radiation') for k in(1,4,7)]
-        r=requests.get(U,params={'latitude':54.2,'longitude':9.5,'hourly':','.join(v),'models':m,'wind_speed_unit':'ms','start_date':d,'end_date':d},headers={'User-Agent':'Ladetid (privat elprisprognose, github.com/Lyngdal-Lab/Ladetid)'},timeout=60)
-        if r.ok:h=r.json()['hourly'];print('SVAR',m,d,{k.replace('_previous_day','/').replace('wind_speed_','v').replace('shortwave_radiation','sol'):sum(x is not None for x in h[k]) for k in v},flush=True)
-        else:print('SVAR',m,d,r.status_code,r.text[:120],flush=True)
-        time.sleep(1)
+import requests,time,numpy as np,pandas as pd
+UA={'User-Agent':'Ladetid (privat elprisprognose, github.com/Lyngdal-Lab/Ladetid)'};U='https://previous-runs-api.open-meteo.com/v1/forecast'
+G=[('hornsrev',55.5,7.8),('tyskebugt',54.2,6.5),('jylland',56.2,9.2),('nordtyskland',53.5,9.5),('oestersoe',55.0,13.0),('holland',53.0,5.0)]
+N=[('ditmarsken',54.2,9.0),('emsland',52.8,7.4),('mecklenburg',53.8,12.3),('brandenburg',52.6,13.3),('sachsenanhalt',51.9,11.6),('paderborn',51.6,8.8),('eifel',50.1,7.1),('bayern',48.7,12.4),('hollandland',52.4,5.6),('nordsverige',63.5,16.5)]
+def hent(pts,var,model,a,b):
+    names=[f'{v}_previous_day{k}' for v in var for k in range(1,8)]
+    for i in range(8):
+        try:
+            r=requests.get(U,params={'latitude':','.join(str(p[1]) for p in pts),'longitude':','.join(str(p[2]) for p in pts),'hourly':','.join(names),'models':model,'wind_speed_unit':'ms','timezone':'GMT','start_date':a,'end_date':b},headers=UA,timeout=180)
+            if r.ok:break
+            print('SVAR vent',model,a,r.status_code,r.text[:100],flush=True)
+        except Exception as e:print('SVAR vent',repr(e)[:80],flush=True)
+        time.sleep(120)
+    r.raise_for_status();o={}
+    for p,l in zip(pts,r.json(),strict=True):
+        t=pd.to_datetime(l['hourly']['time'],utc=True)
+        for n in names:o[f'{model}|{p[0]}|{n}']=pd.Series(l['hourly'][n],t,dtype='float32')
+    return pd.DataFrame(o)
+W=['wind_speed_100m'];D=[];s=pd.Timestamp('2024-03-01');E=pd.Timestamp('2026-12-22')
+while s<=E:
+    e=min(s+pd.Timedelta(days=89),E);q=[]
+    for pts,var,m in((N,W+['shortwave_radiation'],'best_match'),(G+N[:2],W,'ecmwf_ifs025'),(N[2:],W,'ecmwf_ifs025'),(G+N[:2],W,'gfs_seamless'),(N[2:],W,'gfs_seamless')):
+        q.append(hent(pts,var,m,f'{s:%Y-%m-%d}',f'{e:%Y-%m-%d}'));time.sleep(48)
+    D.append(pd.concat(q,axis=1));print('SVAR',s.date(),D[-1].shape,round(float(D[-1].isna().mean().mean()),3),flush=True);s=e+pd.Timedelta(days=1)
+d=pd.concat(D);i=pd.DataFrame({c:(d[c]*(1 if 'short' in c else 10)).round() for c in d}).fillna(-9999).astype('int16')
+np.savez_compressed('lab/vejr2.npz',v=i.to_numpy(),c=np.array(i.columns,dtype='U'),t=i.index.as_unit('s').asi8);print('SVAR ialt',d.shape)
