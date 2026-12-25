@@ -1,0 +1,34 @@
+# Bygger iPhone-appen på en Mac i skyen og tager skærmbilleder i en simuleret iPhone.
+name: iPhone
+on:
+  push:
+    paths: ["ios/**", ".github/workflows/iphone.yml"]
+  workflow_dispatch:
+jobs:
+  byg:
+    runs-on: macos-26
+    timeout-minutes: 40
+    defaults: {run: {working-directory: ios}}
+    steps:
+      - uses: actions/checkout@v4
+      - run: which xcodegen || brew install -q xcodegen
+      - run: xcodegen
+      - name: Byg
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project Ladetid.xcodeproj -scheme Ladetid -destination "platform=iOS Simulator,name=iPhone 17" -derivedDataPath ud -quiet 2>&1 | tee byg.txt | grep -E "error|warning: |BUILD" || test ${PIPESTATUS[0]} = 0
+      - name: Skærmbilleder af appen
+        run: |
+          mkdir -p billeder
+          id=$(xcrun simctl list devices available | grep -m1 "iPhone 17 (" | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot $id; xcrun simctl bootstatus $id
+          xcrun simctl spawn $id defaults write -g AppleLanguages -array da; xcrun simctl spawn $id defaults write -g AppleLocale da_DK
+          xcrun simctl install $id ud/Build/Products/Debug-iphonesimulator/Ladetid.app
+          for m in timer dage; do xcrun simctl launch --terminate-running-process $id dk.lyngdallab.ladetid -widget -$m; sleep 12; xcrun simctl io $id screenshot billeder/eksempel-$m.png; done
+      - name: Widget på hjemmeskærmen
+        continue-on-error: true
+        run: |
+          xcodebuild test-without-building -project Ladetid.xcodeproj -scheme Ladetid -destination "platform=iOS Simulator,name=iPhone 17" -derivedDataPath ud -resultBundlePath res.xcresult > test.txt 2>&1 || grep -E "error|Button|SearchField" test.txt | head -80
+      - run: xcrun xcresulttool export attachments --path res.xcresult --output-path billeder/hjem || true
+      - uses: actions/upload-artifact@v4
+        with: {name: billeder, path: ios/billeder}
