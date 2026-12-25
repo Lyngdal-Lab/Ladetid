@@ -1051,7 +1051,9 @@ def main():
     # Beskeden regnes fra kl. 16 og frem og planlægges til kl. 16, uanset hvornår kørslen bliver færdig
     at = pd.Timestamp(today).tz_localize(TZ).replace(hour=NOTIFY_HOUR)
     for r in [] if morning else RECIPIENTS:
-        rows = [{"t": x["t"], "known": x["known"], **{n: add_costs(x[k], x["t"], fees, grids[r["grid"]])
+        # En prognose viser aldrig under 0 kr (se priceRows() i appen). En kendt pris bruges, som den er
+        rows = [{"t": x["t"], "known": x["known"],
+                 **{n: max(add_costs(x[k], x["t"], fees, grids[r["grid"]]), -9 if x["known"] else 0)
                  for n, k in (("p", "spot"), ("lo", "lo"), ("hi", "hi"))}}
                 for x in out[r["area"]]["rows"] if x["t"] >= max(at, now.ceil("h"))]
         title, body = advice(rows, today, r["hours"])
