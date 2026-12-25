@@ -6,9 +6,9 @@ def g(n,s,e,c):
         t=time.time()
         try:
             r=requests.get(B+n,params=dict(start=s,end=e,limit=0,columns=','.join(c)),timeout=60); print('SVAR',n,s,r.status_code,len(r.content),round(time.time()-t),'s',flush=True)
-            if r.ok: return pd.DataFrame(r.json()['records'])
+            if r.ok: time.sleep(65); return pd.DataFrame(r.json()["records"])
         except Exception as x: print('SVAR',n,s,repr(x)[:80],round(time.time()-t),'s',flush=True)
-        time.sleep(10)
+        time.sleep(65)
 N={'ExchangeGreatBelt_MWh':'GreatBelt','ExchangeGE_MWh':'Germany','ExchangeNL_MWh':'Netherlands','ExchangeGB_MWh':'GreatBritain','ExchangeNO_MWh':'Norway','ExchangeSE_MWh':'Sweden'}
 a=pd.concat([g('ProductionConsumptionSettlement',f'{y}-01-01',f'{y+1}-01-01',['HourUTC','PriceArea']+list(N)) for y in (2023,2024,2025,2026)]).rename(columns=N)
 a['t']=pd.to_datetime(a.HourUTC); L=list(N.values()); a=a.groupby(['PriceArea','t'])[L].mean()
