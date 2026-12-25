@@ -925,8 +925,11 @@ function priceRows() {
       h = hourOf(t),
       q = gridDays[d],
       a = (data.fees[d] + q[h < 6 ? 0 : h >= 17 && h < 21 ? 2 : 1]) * 1.25 + place.sup / 100;
-    const P = p * 1.25 + a;
-    return { t, p: P, lo: lo * 1.25 + a, hi: hi * 1.25 + a, known: !!k, risk: !k && !!risk && P >= WARN_PRICE };
+    // En prognose viser aldrig under 0 kr. Med afgifter og nettarif sker det kun få timer om året, mest solrige
+    // sommerdage. En kendt pris vises, som den er, også hvis den er negativ.
+    const total = spot => (k ? spot * 1.25 + a : Math.max(0, spot * 1.25 + a));
+    const P = total(p);
+    return { t, p: P, lo: total(lo), hi: total(hi), known: !!k, risk: !k && !!risk && P >= WARN_PRICE };
   });
 }
 // Farverne fra billig til dyr som rød, grøn, blå
