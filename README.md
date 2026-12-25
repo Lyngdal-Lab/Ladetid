@@ -34,6 +34,7 @@ Filerne i `data/` og `.json`-filerne i `docs/` laves af kørslen. Ret dem ikke i
 | Sende besked til en mere | Lav en ny secret med vedkommendes ntfy-emne, tilføj en linje i `RECIPIENTS`, og tilføj secret under `env:` i `elpris.yml` |
 | Ændre tidspunktet for beskeden | `NOTIFY_HOUR` i `forecast.py`, og læg kørslerne i `elpris.yml` før |
 | Rette et netselskabs tarifkode | `GRIDS` i `forecast.py` |
+| Tilføje et netselskab til adressesøgningen | `GRID_AREAS` i `docs/index.html` (netområdets nummer og selskabets nummer fra `GRIDS`) |
 | Prøve en ny datakilde | Tilføj den i `main()` og `with_level()` og en linje i `GROUPS`. Den ugentlige læring bruger den kun, hvis den hjælper |
 | Ændre grænserne for farver og advarsel | `WARN_PRICE`, `COLOR_LOW` og `COLOR_HIGH` i `docs/index.html` |
 | Ændre farver i appen | De første linjer under `style` i `docs/index.html` |
@@ -55,4 +56,4 @@ Emnet til ntfy ligger i repository-secret `NTFY_TOPIC`. Alle, der kender emnet, 
 
 ## Data
 
-Energinet (Energi Data Service), Open-Meteo, EDF (Licence Ouverte), NVE, Instrat (CO₂) og [Energy-Charts.info](https://www.energy-charts.info) (CC BY 4.0). Appen henter selv de nyeste priser hos [Elprisen lige nu.dk](https://www.elprisenligenu.dk), når de mangler.
+Energinet (Energi Data Service), Open-Meteo, EDF (Licence Ouverte), NVE, Instrat (CO₂) og [Energy-Charts.info](https://www.energy-charts.info) (CC BY 4.0). Appen henter selv de nyeste priser hos [Elprisen lige nu.dk](https://www.elprisenligenu.dk), når de mangler. Netselskabet findes ud fra adressen hos Green Power Denmark ([elnet.dk](https://elnet.dk)).

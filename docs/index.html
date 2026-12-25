@@ -141,7 +141,7 @@ h2 {
   white-space: nowrap;
   height: 44px;
   line-height: 42px;
-  padding: 0 18px;
+  padding: 0 16px;
   border: 1px solid var(--line);
   border-radius: 22px;
   background: var(--card);
@@ -152,6 +152,21 @@ h2 {
   background: var(--hero);
   border-color: var(--hero);
   color: var(--heroink);
+}
+#pl [aria-pressed='true'] {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+#pl span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#pl svg {
+  display: block;
+  flex: none;
+  width: 15px;
+  height: 15px;
 }
 #pl .add {
   font-weight: 500;
@@ -309,6 +324,59 @@ select {
   border-radius: 12px;
   height: 46px;
   margin-top: 10px;
+}
+
+/* Find netselskab med adressen */
+#fa {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  width: 100%;
+  min-height: 44px;
+  line-height: 44px;
+  text-align: right;
+  color: var(--c);
+  font-weight: 600;
+}
+#fform {
+  background: var(--soft);
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 8px;
+}
+#fform label {
+  font-size: 14px;
+  font-weight: 600;
+}
+#fform div {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0;
+}
+#fform input {
+  font: inherit;
+  color: inherit;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  height: 44px;
+  flex: 1;
+  min-width: 0;
+  padding: 0 12px;
+}
+#fform button {
+  all: unset;
+  cursor: pointer;
+  background: var(--hero);
+  color: var(--heroink);
+  font-weight: 600;
+  border-radius: 12px;
+  padding: 0 18px;
+  height: 44px;
+}
+#fform p {
+  margin: 0;
+  font-size: 14px;
 }
 
 /* Faneblade: Graf, 7 dage, Historik */
@@ -673,6 +741,10 @@ th + th {
 <div class="row"><label for="name">Navn på stedet</label><input id="name" maxlength="20" autocomplete="off"></div>
 <div class="row"><label for="area">Prisområde</label><select id="area"><option value="DK1">Vest for Storebælt</option><option value="DK2">Øst for Storebælt</option></select></div>
 <div class="row"><label for="grid">Netselskab</label><select id="grid"></select></div>
+<button id="fa" aria-expanded="false" aria-controls="fform">Find netselskab med min adresse</button>
+<form id="fform" hidden><label for="fadr">Vej, husnummer og postnummer</label>
+<div><input id="fadr" autocomplete="off" autocapitalize="words" enterkeyhint="search" placeholder="Algade 1, 4500"><button>Find</button></div>
+<p id="fres" class="m" role="status">Adressen sendes til Green Power Denmark for at finde netselskabet. Appen gemmer den ikke.</p></form>
 <div class="row"><label for="kw">Ladeeffekt</label><select id="kw"><option value="2.3">2,3 kW</option><option value="3.7">3,7 kW</option><option value="7.4">7,4 kW</option><option value="11">11 kW</option><option value="22">22 kW</option></select></div>
 <div class="row"><label for="sup">Elselskabets tillæg<br><span class="m">øre/kWh inkl. moms</span></label><input id="sup" type="number" inputmode="decimal" min="0" max="200" step="any" placeholder="0"></div>
 <button id="done">Færdig</button><button id="del" hidden>Fjern stedet</button></section>
@@ -741,7 +813,7 @@ th + th {
 <p><b>Se alt.</b> Den kender ikke kabler, der er ude af drift, eller stop på danske, tyske og svenske kraftværker. Den læser heller ikke nyheder.</p>
 <p><b>Kende din regning.</b> Elselskabets tillæg er kun med, hvis du selv skriver det ind, og abonnementer er ikke med.</p>
 <p>Brug prognosen til at finde de billige timer, og tjek de rigtige priser om eftermiddagen, før du lader.</p></details>
-<p class="m" style="padding:14px 4px 0;font-size:13px"><span id="inc"></span> Data: Energinet (Energi Data Service), Open-Meteo, EDF, NVE og Energy-Charts.info (CC BY 4.0). CO₂-pris fra Instrat. De nyeste elpriser kan komme fra Elprisen lige nu.dk.</p>
+<p class="m" style="padding:14px 4px 0;font-size:13px"><span id="inc"></span> Data: Energinet (Energi Data Service), Open-Meteo, EDF, NVE og Energy-Charts.info (CC BY 4.0). CO₂-pris fra Instrat. De nyeste elpriser kan komme fra Elprisen lige nu.dk. Netselskab ud fra adresse: Green Power Denmark (elnet.dk).</p>
 </main><script>
 // Appen henter data.json (lavet af forecast.py), lægger tarif og moms på og tegner det hele.
 //
@@ -1524,7 +1596,7 @@ const settingTexts = () => {
   $('seth').textContent = saved.ok ? 'Indstillinger for ' + place.name : 'Velkommen til Ladetid';
   $('setm').textContent =
     (saved.ok ? '' : 'Vælg, hvor du bor, og hvordan du lader. ') +
-    'Netselskabet står på elregningen. Valgene gemmes kun på denne telefon.';
+    'Netselskabet står på elregningen, eller find det med adressen. Valgene gemmes kun på denne telefon.';
   $('del').hidden = saved.list.length < 2;
   $('del').textContent = 'Fjern ' + place.name;
 };
@@ -1532,16 +1604,25 @@ const settingTexts = () => {
 function fillSettings() {
   for (const k of ['name', 'area', 'grid', 'kw']) $(k).value = place[k];
   $('sup').value = place.sup || '';
+  resetFind();
   settingTexts();
 }
-// Knapperne med steder øverst, højst 5. Et nyt sted får det modsatte prisområde
-// og Cerius (øst) eller N1 (vest) som første bud på netselskab.
+const PENCIL =
+  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L17 4l3 3L8 19z"/></svg>';
+// Knapperne med steder øverst, højst 5. Det valgte sted har en blyant: et tryk mere åbner indstillingerne. Et nyt sted
+// får det modsatte prisområde og Cerius (øst) eller N1 (vest) som første bud på netselskab.
 function drawPlaces() {
   const b = saved.list.map((p, i) => {
     const e = document.createElement('button');
-    e.textContent = p.name;
+    e.append(document.createElement('span'));
+    e.firstChild.textContent = p.name;
     e.setAttribute('aria-pressed', i == saved.cur);
     e.onclick = () => selectPlace(i);
+    if (i == saved.cur) {
+      e.insertAdjacentHTML('beforeend', PENCIL);
+      e.setAttribute('aria-label', p.name + ', ret indstillinger');
+      e.onclick = () => togglePanel($('set').hidden);
+    }
     return e;
   });
   const a = document.createElement('button');
@@ -1604,6 +1685,93 @@ for (const k of ['area', 'grid', 'kw', 'sup'])
     drawInfo();
     draw();
   };
+
+// --- Find netselskab ud fra adressen ---
+// Green Power Denmarks gratis opslag (elnet.dk) svarer fx {name: "Dinel A/S", def: "232"}. def er netområdets nummer.
+// GRID_AREAS oversætter det til numrene i listen over netselskaber (GRIDS i forecast.py).
+const GRID_AREAS = {
+  '016': '5790002502699', // N1
+  '032': '5790000610877', // Nord Energi
+  '051': '5790001095277', // Elinord
+  '131': '5790001089030', // N1
+  '141': '5790001090166', // Hammel
+  '151': '5790000704842', // Konstant
+  '232': '5790000610099', // Dinel
+  '244': '5790000392261', // TREFOR
+  '245': '5790000683345', // Konstant
+  '331': '5790000681358', // Netselskabet Elværk
+  '341': '5790000681105', // Grindsted
+  '344': '5790000611003', // N1
+  '347': '5790000395620', // NOE
+  '348': '5790000681327', // RAH
+  '351': '5790001090111', // L-Net
+  '370': '5790001095451', // Aal
+  '381': '5790000610839', // Hurup
+  '531': '5790000836727', // Ravdex
+  '532': '5790001088217', // Veksel
+  '533': '5790000392551', // FLOW
+  '553': '5790000610976', // Vores Elnet
+  '740': '5790000705184', // Cerius
+  '790': '5790000705689', // Radius
+  '860': '5790001089375', // Zeanet
+  '911': '5790000706686', // TREFOR Øst (Bornholm)
+};
+const FIND_NOTE = $('fres').textContent;
+const resetFind = () => {
+  $('fform').hidden = true;
+  $('fa').setAttribute('aria-expanded', false);
+  $('fadr').value = '';
+  $('fres').textContent = FIND_NOTE;
+};
+$('fa').onclick = () => {
+  const open = $('fform').hidden;
+  resetFind();
+  $('fform').hidden = !open;
+  $('fa').setAttribute('aria-expanded', open);
+  if (open) $('fadr').focus();
+};
+// "Adelgade 44, 1. th, 8660 Skanderborg" -> ["Adelgade 44", "8660"]. Etage og dør skal væk, ellers findes intet.
+// Uden postnummer ville opslaget svare for den første vej med det navn i Danmark, så det kræves.
+function splitAddress(s) {
+  const zip = s.match(/(?:^|[\s,])(\d{4})(?=[\s,]|$)(?!.*[\s,]\d{4}(?:[\s,]|$))/);
+  if (!zip) return null;
+  const rest = s.slice(0, zip.index) + (zip.index ? '' : s.slice(4));
+  const m = rest.trim().match(/^(.*?[^\d\s].*?\s\d+)(?:\s?([a-zæøå])(?=[\s,]|$))?/i);
+  return m && [(m[1] + (m[2] || '')).replace(/[.,/\\]/g, ' ').replace(/\s+/g, ' ').trim(), zip[1]];
+}
+$('fform').onsubmit = async e => {
+  e.preventDefault();
+  const say = t => ($('fres').textContent = t),
+    a = splitAddress($('fadr').value);
+  if (!a) return say('Skriv vej, husnummer og postnummer, fx Algade 1, 4500.');
+  say('Søger…');
+  let r;
+  try {
+    const q = await fetch('https://api.elnet.greenpowerdenmark.dk/api/supplierlookup/' + encodeURIComponent(a.join(' ')), {
+      signal: AbortSignal.timeout(10000),
+    });
+    r = q.ok || q.status == 404 ? await q.json().catch(() => null) : 0;
+  } catch {
+    r = 0;
+  }
+  if (r === 0) return say('Opslaget svarer ikke lige nu. Prøv igen, eller vælg netselskabet i listen.');
+  if (!r?.name) return say('Adressen blev ikke fundet. Tjek stavningen, eller vælg netselskabet i listen.');
+  // Kendes nummeret ikke, prøves navnet, fx "Tarm Elværk Net" -> "Tarm Elværk"
+  const id =
+    GRID_AREAS[r.def] ||
+    Object.keys(data?.grids || {}).find(k => r.name.toLowerCase().startsWith(data.grids[k].name.toLowerCase()));
+  if (!data?.grids[id]) return say(`Dit netselskab er ${r.name}, men det er ikke i appens liste endnu.`);
+  place.grid = id;
+  place.area = +a[1] < 5000 ? 'DK2' : 'DK1'; // Storebælt deler Danmark: postnumre under 5000 ligger øst for
+  savePlaces();
+  drawInfo();
+  draw();
+  $('grid').value = place.grid;
+  $('area').value = place.area;
+  $('fadr').value = '';
+  $('fadr').blur();
+  say(`Fundet: ${data.grids[id].name}, ${place.area == 'DK1' ? 'vest' : 'øst'} for Storebælt. Det er valgt nu.`);
+};
 // Opdater-knappen. Venter mindst 0,6 sekunder, så man når at se, at der sker noget
 $('ref').onclick = async () => {
   const b = $('ref'),

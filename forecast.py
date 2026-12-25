@@ -59,6 +59,9 @@ GRIDS = {
     "5790000706686": ("TREFOR Øst (Bornholm)", "46"), "5790000706419": ("Tarm Elværk", "TEV-NT-01T"),
     "5790001088217": ("Veksel", "NT-01"), "5790000610976": ("Vores Elnet", "TNT1009"),
     "5790001089375": ("Zeanet", "43110"),
+    "5790001095451": ("Aal El-Net", "AAL-NT-05"),
+    "5790001095277": ("Elinord", "43300"),
+    "5790000681105": ("Grindsted Elnet", "GEV-NT-01"),
 }
 # Steder, vejret hentes for: (navn, bredde, længde). Navnene bruges i features(). Ændres listen, skal data/weather.csv.gz
 # og arkivet i data/forecasts*.npz også hentes forfra.
