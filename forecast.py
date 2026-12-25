@@ -597,8 +597,9 @@ def lear(tr, te):
     return pd.concat(out)
 
 
-# Det, modellen uden ugeniveau får at vide: vejr, forventet strøm, brændsel og kalender, men ingen elpriser.
-FREE = ([c for c in BASE if c not in ("level", "level_h", "lead")] + GROUPS["Vind i nabolandene"] + ["ccgt", "ccgt_d", "doy_sin", "doy_cos"]
+# Det, modellen uden ugeniveau får at vide: vejr, forventet strøm og ugedag, men ingen priser. Gaspris og årstid må ikke
+# komme med: de afslører, at det er en dyr periode, og så gættede den 0,90 kr på dage, hvor lignende dage kostede 0,15.
+FREE = ([c for c in BASE if c not in ("level", "level_h", "lead")] + GROUPS["Vind i nabolandene"]
         + [c for c in GROUPS["Forventet vind, sol og forbrug"] if c != "res_rel"])
 STRETCH = 1.2            # spåede stigninger over ugens niveau ganges med dette
 FREE_WEIGHT = .65        # så meget tæller modellen uden ugeniveau højst
