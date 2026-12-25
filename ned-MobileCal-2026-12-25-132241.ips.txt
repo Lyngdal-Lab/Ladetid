@@ -1,0 +1,121 @@
+{"app_name":"MobileCal","timestamp":"2026-12-25 13:22:41.00 +0000","app_version":"1.0","slice_uuid":"837345e9-c43d-33cb-b6cb-95e5fb7ee9a7","build_version":"1","platform":7,"bundleID":"com.apple.mobilecal","share_with_app_devs":0,"is_first_party":0,"bug_type":"309","os_version":"macOS 26.7.3 (25G342)","roots_installed":0,"name":"MobileCal","incident_id":"94F9EEC1-78A9-40B2-9BAE-99FBCF367305"}
+{
+  "uptime" : 1300,
+  "procRole" : "Non UI",
+  "version" : 2,
+  "userID" : 501,
+  "deployVersion" : 210,
+  "modelCode" : "Macmini6,2",
+  "coalitionID" : 1340,
+  "osVersion" : {
+    "train" : "macOS 26.7.3",
+    "build" : "25G342",
+    "releaseType" : "User"
+  },
+  "captureTime" : "2026-12-25 13:22:37.6544 +0000",
+  "codeSigningMonitor" : 0,
+  "incident" : "94F9EEC1-78A9-40B2-9BAE-99FBCF367305",
+  "pid" : 17119,
+  "cpuType" : "X86-64",
+  "procLaunch" : "2026-12-25 13:21:52.7774 +0000",
+  "procStartAbsTime" : 1299945471954,
+  "procExitAbsTime" : 1344799290986,
+  "procName" : "MobileCal",
+  "procPath" : "\/Library\/Developer\/CoreSimulator\/Volumes\/iOS_23F77\/Library\/Developer\/CoreSimulator\/Profiles\/Runtimes\/iOS 26.5.simruntime\/Contents\/Resources\/RuntimeRoot\/Applications\/MobileCal.app\/MobileCal",
+  "bundleInfo" : {"CFBundleShortVersionString":"1.0","CFBundleVersion":"1","CFBundleIdentifier":"com.apple.mobilecal"},
+  "storeInfo" : {"deviceIdentifierForVendor":"52AB4311-0DE4-5C96-84E5-A96129417C33","thirdParty":true},
+  "parentProc" : "launchd_sim",
+  "parentPid" : 8553,
+  "coalitionName" : "com.apple.CoreSimulator.SimDevice.C64CD6DE-06DF-4E9D-9CE0-084F51672E89",
+  "crashReporterKey" : "E29AB5F7-599A-DC34-5A4A-599E2AED24B2",
+  "appleIntelligenceStatus" : {"state":"unavailable","reasons":["deviceNotCapable"]},
+  "developerMode" : 1,
+  "responsiblePid" : 3470,
+  "responsibleProc" : "SimulatorTrampoline",
+  "codeSigningID" : "com.apple.mobilecal",
+  "codeSigningTeamID" : "",
+  "codeSigningFlags" : 570442241,
+  "codeSigningValidationCategory" : 1,
+  "codeSigningTrustLevel" : 4294967295,
+  "codeSigningAuxiliaryInfo" : 0,
+  "bootSessionUUID" : "FA2D3954-8F06-4822-8190-E341D87527A9",
+  "sip" : "disabled",
+  "exception" : {"codes":"0x0000000000000000, 0x0000000000000000","rawCodes":[0,0],"type":"EXC_CRASH","signal":"SIGKILL"},
+  "termination" : {"code":2343432205,"flags":6,"namespace":"FRONTBOARD","reasons":["<RBSTerminateContext| domain:10 code:0x8BADF00D explanation:process-launch watchdog transgression: app<com.apple.mobilecal((null))>:17119 exhausted real (wall clock) time allowance of 30.00 seconds","ProcessVisibility: Background","ProcessState: Running","WatchdogEvent: process-launch","WatchdogVisibility: Background","WatchdogCPUStatistics: (","\"Elapsed total CPU time (seconds): 122.370 (user 69.400, system 52.970), 100% CPU\",","\"Elapsed application CPU time (seconds): 0.259, 0% CPU\"",") reportType:CrashLog maxTerminationResistance:Interactive>"]},
+  "ktriageinfo" : "VM - (arg = 0x0) Fault was interrupted\nVM - (arg = 0x0) Fault was interrupted\n",
+  "extMods" : {"caller":{"thread_create":0,"thread_set_state":0,"task_for_pid":0},"system":{"thread_create":0,"thread_set_state":0,"task_for_pid":0},"targeted":{"thread_create":0,"thread_set_state":0,"task_for_pid":0},"warnings":0},
+  "faultingThread" : 0,
+  "threads" : [{"triggered":true,"id":55567,"threadState":{"r13":{"value":4400422144,"symbolLocation":0,"symbol":"mach_o::p6"},"rax":{"value":4400422008,"symbolLocation":16,"symbol":"vtable for mach_o::PointerFormat_DYLD_CHAINED_PTR_64_OFFSET"},"rflags":{"value":66118},"cpu":{"value":3},"r14":{"value":4398092288},"rsi":{"value":4398088192},"r8":{"value":0},"cr2":{"value":4398088192},"rdx":{"value":4398088192},"r10":{"value":140701953131304},"r9":{"value":0},"r15":{"value":4398088192},"rbx":{"value":140701953128792},"trap":{"value":14,"description":"(no mapping for user data read)"},"err":{"value":4},"r11":{"value":140701953128792},"rip":{"value":4400314366,"matchesCrashFrame":1},"rbp":{"value":140701953127840},"rsp":{"value":140701953127840},"r12":{"value":140701953127872},"rcx":{"value":140701953129472},"flavor":"x86_THREAD_STATE","rdi":{"value":4400422144,"symbolLocation":0,"symbol":"mach_o::p6"}},"frames":[{"imageOffset":313342,"symbol":"mach_o::PointerFormat_DYLD_CHAINED_PTR_64::nextLocation(void const*) const","symbolLocation":4,"imageIndex":1},{"imageOffset":308882,"symbol":"mach_o::ChainedFixups::PointerFormat::forEachFixupLocationInChain(void const*, unsigned long long, mach_o::MappedSegment const*, std::__1::span<unsigned long long const, 18446744073709551615ul>, unsigned int, unsigned int, void (mach_o::Fixup const&, bool&) block_pointer) const","symbolLocation":116,"imageIndex":1},{"imageOffset":135738,"symbol":"invocation function for block in dyld4::Loader::applyFixupsGeneric(Diagnostics&, dyld4::RuntimeState&, unsigned long long, dyld3::Array<void const*> const&, dyld3::Array<void const*> const&, bool, dyld3::Array<dyld4::Loader::MissingFlatLazySymbol> const&) const","symbolLocation":238,"imageIndex":1},{"imageOffset":308559,"symbol":"mach_o::ChainedFixups::forEachFixupChainStartLocation(std::__1::span<mach_o::MappedSegment const, 18446744073709551615ul>, void (void const*, unsigned int, unsigned int, unsigned int, mach_o::ChainedFixups::PointerFormat const&, bool&) block_pointer) const","symbolLocation":229,"imageIndex":1},{"imageOffset":135461,"symbol":"invocation function for block in dyld4::Loader::applyFixupsGeneric(Diagnostics&, dyld4::RuntimeState&, unsigned long long, dyld3::Array<void const*> const&, dyld3::Array<void const*> const&, bool, dyld3::Array<dyld4::Loader::MissingFlatLazySymbol> const&) const","symbolLocation":179,"imageIndex":1},{"imageOffset":322301,"symbol":"mach_o::Image::withSegments(void (std::__1::span<mach_o::MappedSegment const, 18446744073709551615ul>) block_pointer) const","symbolLocation":189,"imageIndex":1},{"imageOffset":134892,"symbol":"dyld4::Loader::applyFixupsGeneric(Diagnostics&, dyld4::RuntimeState&, unsigned long long, dyld3::Array<void const*> const&, dyld3::Array<void const*> const&, bool, dyld3::Array<dyld4::Loader::MissingFlatLazySymbol> const&) const","symbolLocation":254,"imageIndex":1},{"imageOffset":110817,"symbol":"dyld4::JustInTimeLoader::applyFixups(Diagnostics&, dyld4::RuntimeState&, dyld4::DyldCacheDataConstLazyScopedWriter&, bool, lsl::Vector<std::__1::pair<dyld4::Loader const*, char const*>>*) const","symbolLocation":557,"imageIndex":1},{"imageOffset":46121,"symbol":"dyld4::prepare(dyld4::APIs&, mach_o::UnsafeHeader const*)","symbolLocation":1543,"imageIndex":1},{"imageOffset":44260,"symbol":"_dyld_sim_prepare","symbolLocation":886,"imageIndex":1},{"imageOffset":86381,"symbol":"dyld4::prepareSim(dyld4::RuntimeState&, char const*)","symbolLocation":1513,"imageIndex":2},{"imageOffset":79404,"symbol":"dyld4::prepare(dyld4::APIs&, mach_o::UnsafeHeader const*)","symbolLocation":298,"imageIndex":2},{"imageOffset":79088,"symbol":"dyld4::start(dyld4::KernelArgs*, void*, void*, unsigned long long)::$_0::operator()() const","symbolLocation":284,"imageIndex":2},{"imageOffset":78198,"symbol":"start","symbolLocation":3142,"imageIndex":2}]}],
+  "usedImages" : [
+  {
+    "source" : "P",
+    "arch" : "x86_64",
+    "base" : 4395634688,
+    "CFBundleShortVersionString" : "1.0",
+    "CFBundleIdentifier" : "com.apple.mobilecal",
+    "size" : 2330624,
+    "uuid" : "837345e9-c43d-33cb-b6cb-95e5fb7ee9a7",
+    "path" : "\/Library\/Developer\/CoreSimulator\/Volumes\/iOS_23F77\/Library\/Developer\/CoreSimulator\/Profiles\/Runtimes\/iOS 26.5.simruntime\/Contents\/Resources\/RuntimeRoot\/Applications\/MobileCal.app\/MobileCal",
+    "name" : "MobileCal",
+    "CFBundleVersion" : "1"
+  },
+  {
+    "source" : "P",
+    "arch" : "x86_64",
+    "base" : 4400001024,
+    "size" : 409600,
+    "uuid" : "6bbcec0e-27a0-38f3-a222-53dfd14cd37d",
+    "path" : "\/Library\/Developer\/CoreSimulator\/Volumes\/iOS_23F77\/Library\/Developer\/CoreSimulator\/Profiles\/Runtimes\/iOS 26.5.simruntime\/Contents\/Resources\/RuntimeRoot\/usr\/lib\/dyld_sim",
+    "name" : "dyld_sim"
+  },
+  {
+    "source" : "P",
+    "arch" : "x86_64",
+    "base" : 4634497024,
+    "size" : 708608,
+    "uuid" : "22cc4f6a-197f-37c2-bbfd-3b5e8229e756",
+    "path" : "\/usr\/lib\/dyld",
+    "name" : "dyld"
+  },
+  {
+    "size" : 0,
+    "source" : "A",
+    "base" : 0,
+    "uuid" : "00000000-0000-0000-0000-000000000000"
+  }
+],
+  "vmSummary" : "ReadOnly portion of Libraries: Total=4184K resident=0K(0%) swapped_out_or_unallocated=4184K(100%)\nWritable regions: Total=9516K written=0K(0%) resident=0K(0%) swapped_out=0K(0%) unallocated=9516K(100%)\n\n                                VIRTUAL   REGION \nREGION TYPE                        SIZE    COUNT (non-coalesced) \n===========                     =======  ======= \nSTACK GUARD                       56.0M        1 \nStack                             8192K        1 \nVM_ALLOCATE                         16K        1 \nVM_ALLOCATE (reserved)               4K        1         reserved VM address space (unallocated)\n__DATA                             676K        6 \n__DATA_CONST                       112K        3 \n__DATA_DIRTY                        20K        3 \n__LINKEDIT                         832K        6 \n__TEXT                            3368K        3 \n__TPRO_CONST                         8K        2 \ndyld private memory               27.6G       27 \nmapped file                        4.3G       33 \nshared memory                        8K        2 \n===========                     =======  ======= \nTOTAL                             32.0G       89 \nTOTAL, minus reserved VM space    32.0G       89 \n",
+  "legacyInfo" : {
+  "threadTriggered" : {
+
+  }
+},
+  "logWritingSignature" : "3553e7688daa12545d436e98f9251f0617ac0dd0",
+  "bug_type" : "309",
+  "roots_installed" : 0,
+  "trmStatus" : 2105856,
+  "trialInfo" : {
+  "rollouts" : [
+    {
+      "rolloutId" : "61675b89201f677a9a4cbd65",
+      "factorPackIds" : [
+        "65a855f5f087695cfac03d1f"
+      ],
+      "deploymentId" : 240000297
+    },
+    {
+      "rolloutId" : "645eb1d0417dab722a215927",
+      "factorPackIds" : [
+
+      ],
+      "deploymentId" : 240000005
+    }
+  ],
+  "experiments" : [
+
+  ]
+},
+  "reportNotes" : [
+  "dyld_process_snapshot_get_shared_cache failed"
+]
+}

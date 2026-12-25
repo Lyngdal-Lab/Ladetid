@@ -1,0 +1,497 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Ladetid.xcodeproj -scheme Ladetid -destination id=C64CD6DE-06DF-4E9D-9CE0-084F51672E89 -derivedDataPath ud -resultBundlePath res.xcresult
+
+Writing result bundle at path:
+	/Users/runner/work/Ladetid/Ladetid/ios/res.xcresult
+
+2026-12-25 13:22:53.620165+0000 LadetidTest-Runner[18462:59428] [Default] Running tests...
+2026-12-25 13:22:54.020171+0000 LadetidTest-Runner[18462:59686] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-25 13:22:54.319452+0000 LadetidTest-Runner[18462:59689] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'All tests' started at 2026-12-25 13:23:48.259.
+Test Suite 'LadetidTest.xctest' started at 2026-12-25 13:23:48.261.
+Test Suite 'Hjemmeskaerm' started at 2026-12-25 13:23:48.262.
+Test Case '-[LadetidTest.Hjemmeskaerm testWidget]' started.
+    t =     0.01s Start Test at 2026-12-25 13:23:48.268
+    t =     1.51s Set Up
+    t =     1.53s Open dk.lyngdallab.ladetid
+    t =     1.53s     Launch dk.lyngdallab.ladetid
+    t =     1.53s         Terminate dk.lyngdallab.ladetid:14476
+2026-12-25 13:24:15.760 xcodebuild[15265:50849] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2026-12-25 13:24:15.761 xcodebuild[15265:50849] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    42.39s         Setting up automation session
+    t =    46.78s         Wait for dk.lyngdallab.ladetid to idle
+    t =    57.49s Added attachment named 'app'
+    t =    57.50s Pressing Home button
+    t =    60.11s Press Application 'com.apple.springboard'[0.50, 0.70] for 2.5 seconds
+    t =    60.11s     Wait for com.apple.springboard to idle
+    t =    61.47s     Find the Application 'com.apple.springboard'
+    t =    62.15s     Check for interrupting elements affecting " " Application
+    t =    62.45s     Synthesize event
+    t =    62.46s         Find the Application 'com.apple.springboard'
+    t =    62.78s         Find the Application 'com.apple.springboard'
+    t =    63.08s         Find the Application 'com.apple.springboard'
+    t =    66.04s     Wait for com.apple.springboard to idle
+    t =    67.73s Checking existence of `"Rediger" Button`
+    t =    69.42s Checking existence of `"Edit" Button`
+    t =    70.92s Find the "Edit" Button
+    t =    73.56s Tap "Edit" Button
+    t =    73.56s     Wait for com.apple.springboard to idle
+    t =    73.65s     Find the "Edit" Button
+    t =    74.15s     Check for interrupting elements affecting "Edit" Button
+    t =    74.73s     Synthesize event
+    t =    80.23s     Wait for com.apple.springboard to idle
+    t =    85.63s Checking existence of `"Tilføj widget" Button`
+    t =    88.40s Checking existence of `"Add Widget" Button`
+    t =    90.45s Find the "Add Widget" Button
+    t =    94.07s Tap "Add Widget" Button
+    t =    94.07s     Wait for com.apple.springboard to idle
+    t =    94.19s     Find the "Add Widget" Button
+    t =    96.08s     Check for interrupting elements affecting "Add Widget" Button
+    t =    97.92s     Synthesize event
+    t =   102.28s     Wait for com.apple.springboard to idle
+    t =   105.52s Waiting 60.0s for SearchField (First Match) to exist
+    t =   106.57s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =   106.57s         Checking existence of `SearchField (First Match)`
+    t =   107.60s Tap SearchField (First Match)
+    t =   107.60s     Wait for com.apple.springboard to idle
+    t =   107.61s     Find the SearchField (First Match)
+    t =   108.74s     Check for interrupting elements affecting "Search Widgets" SearchField
+    t =   110.81s     Synthesize event
+    t =   115.50s     Wait for com.apple.springboard to idle
+    t =   116.65s Type 'Ladetid' into "Search Widgets" SearchField
+    t =   116.65s     Wait for com.apple.springboard to idle
+    t =   116.88s     Find the "Search Widgets" SearchField
+    t =   120.07s     Check for interrupting elements affecting "Search Widgets" SearchField
+    t =   121.55s     Synthesize event
+    t =   122.30s     Wait for com.apple.springboard to idle
+    t =   130.74s Added attachment named 'søg'
+    t =   130.74s Waiting 5.0s for Cell (First Match) to exist
+    t =   131.81s     Checking `Expect predicate `existsNoRetry == 1` for object Cell (First Match)`
+    t =   131.82s         Checking existence of `Cell (First Match)`
+    t =   132.94s Tap Cell (First Match)
+    t =   132.94s     Wait for com.apple.springboard to idle
+    t =   132.98s     Find the Cell (First Match)
+    t =   134.04s     Check for interrupting elements affecting "Ladetid" Cell
+    t =   135.49s     Synthesize event
+    t =   137.92s     Wait for com.apple.springboard to idle
+    t =   148.67s Swipe left Application 'com.apple.springboard'
+    t =   148.70s     Wait for com.apple.springboard to idle
+    t =   149.15s     Find the Application 'com.apple.springboard'
+    t =   150.52s     Check for interrupting elements affecting " " Application
+    t =   151.10s     Synthesize event
+    t =   151.75s     Wait for com.apple.springboard to idle
+    t =   159.02s Added attachment named 'galleri'
+    t =   159.07s Checking existence of `" Tilføj widget" Button`
+    t =   161.29s Checking existence of `"Tilføj widget" Button`
+    t =   163.35s Checking existence of `" Add Widget" Button`
+    t =   165.33s Find the " Add Widget" Button
+    t =   167.12s Tap " Add Widget" Button
+    t =   167.12s     Wait for com.apple.springboard to idle
+    t =   167.14s     Find the " Add Widget" Button
+    t =   169.01s     Check for interrupting elements affecting " Add Widget" Button
+    t =   170.38s     Synthesize event
+    t =   175.75s     Wait for com.apple.springboard to idle
+    t =   179.51s Unable to monitor event loop
+2026-12-25 13:26:48.081048+0000 LadetidTest-Runner[18462:59869] [XPCErrors] [C:1] Error received: Connection interrupted.
+    t =   184.54s Checking existence of `"Færdig" Button`
+    t =   185.56s Checking existence of `"Færdig" Button` (retry 1)
+    t =   186.56s Checking existence of `"Færdig" Button` (retry 2)
+    t =   186.57s Checking existence of `"Done" Button`
+    t =   187.58s Checking existence of `"Done" Button` (retry 1)
+    t =   188.59s Checking existence of `"Done" Button` (retry 2)
+    t =   188.59s Checking existence of `"OK" Button`
+    t =   189.59s Checking existence of `"OK" Button` (retry 1)
+    t =   190.60s Checking existence of `"OK" Button` (retry 2)
+    t =   191.61s Checking existence of `"Færdig" Button`
+    t =   192.62s Checking existence of `"Færdig" Button` (retry 1)
+    t =   193.64s Checking existence of `"Færdig" Button` (retry 2)
+    t =   193.65s Checking existence of `"Done" Button`
+    t =   194.68s Checking existence of `"Done" Button` (retry 1)
+    t =   195.48s Interface orientation changed to Unknown
+    t =   195.49s Interface orientation changed to Portrait
+    t =   195.71s Checking existence of `"Done" Button` (retry 2)
+    t =   195.71s Checking existence of `"OK" Button`
+    t =   196.72s Checking existence of `"OK" Button` (retry 1)
+    t =   197.74s Checking existence of `"OK" Button` (retry 2)
+    t =   198.75s Checking existence of `"Færdig" Button`
+    t =   199.11s Interface orientation changed to Portrait
+    t =   199.75s Checking existence of `"Færdig" Button` (retry 1)
+    t =   218.93s Checking existence of `"Done" Button`
+    t =   220.13s Checking existence of `"OK" Button`
+    t =   227.41s Checking existence of `"Færdig" Button`
+    t =   228.68s Checking existence of `"Done" Button`
+    t =   230.46s Checking existence of `"OK" Button`
+    t =   231.74s Checking existence of `"Færdig" Button`
+    t =   232.12s Checking existence of `"Done" Button`
+    t =   232.31s Checking existence of `"OK" Button`
+    t =   237.34s Checking existence of `"Færdig" Button`
+    t =   237.63s Checking existence of `"Done" Button`
+    t =   237.72s Checking existence of `"OK" Button`
+    t =   238.92s Checking existence of `"Færdig" Button`
+    t =   239.12s Checking existence of `"Done" Button`
+    t =   239.45s Checking existence of `"OK" Button`
+    t =   240.51s Checking existence of `"Færdig" Button`
+    t =   241.06s Checking existence of `"Done" Button`
+    t =   241.11s Checking existence of `"OK" Button`
+    t =   242.28s Checking existence of `"Færdig" Button`
+    t =   242.66s Checking existence of `"Done" Button`
+    t =   242.78s Checking existence of `"OK" Button`
+    t =   243.94s Checking existence of `"Færdig" Button`
+    t =   244.67s Checking existence of `"Done" Button`
+    t =   244.76s Checking existence of `"OK" Button`
+    t =   245.83s Checking existence of `"Færdig" Button`
+    t =   246.20s Checking existence of `"Done" Button`
+    t =   246.36s Checking existence of `"OK" Button`
+    t =   247.47s Checking existence of `"Færdig" Button`
+    t =   247.48s Checking existence of `"Done" Button`
+    t =   247.51s Checking existence of `"OK" Button`
+    t =   248.58s Checking existence of `"Færdig" Button`
+    t =   249.05s Checking existence of `"Done" Button`
+    t =   249.12s Checking existence of `"OK" Button`
+    t =   250.14s Checking existence of `"Færdig" Button`
+    t =   250.30s Checking existence of `"Done" Button`
+    t =   250.55s Checking existence of `"OK" Button`
+    t =   251.61s Checking existence of `"Færdig" Button`
+    t =   252.43s Checking existence of `"Done" Button`
+    t =   253.27s Checking existence of `"OK" Button`
+    t =   254.54s Checking existence of `"Færdig" Button`
+    t =   254.81s Checking existence of `"Done" Button`
+    t =   254.82s Checking existence of `"OK" Button`
+    t =   255.84s Checking existence of `"Færdig" Button`
+    t =   255.87s Checking existence of `"Done" Button`
+    t =   255.89s Checking existence of `"OK" Button`
+    t =   257.02s Checking existence of `"Færdig" Button`
+    t =   257.04s Checking existence of `"Done" Button`
+    t =   257.05s Checking existence of `"OK" Button`
+    t =   258.07s Checking existence of `"Færdig" Button`
+    t =   258.13s Checking existence of `"Done" Button`
+    t =   258.19s Checking existence of `"OK" Button`
+    t =   259.20s Checking existence of `"Færdig" Button`
+    t =   259.23s Checking existence of `"Done" Button`
+    t =   259.31s Checking existence of `"OK" Button`
+    t =   260.33s Checking existence of `"Færdig" Button`
+    t =   260.37s Checking existence of `"Done" Button`
+    t =   260.38s Checking existence of `"OK" Button`
+    t =   261.40s Checking existence of `"Færdig" Button`
+    t =   261.44s Checking existence of `"Done" Button`
+    t =   261.45s Checking existence of `"OK" Button`
+    t =   262.46s Checking existence of `"Færdig" Button`
+    t =   262.48s Checking existence of `"Done" Button`
+    t =   262.50s Checking existence of `"OK" Button`
+    t =   263.53s Checking existence of `"Færdig" Button`
+    t =   263.54s Checking existence of `"Done" Button`
+    t =   263.56s Checking existence of `"OK" Button`
+    t =   264.58s Checking existence of `"Færdig" Button`
+    t =   264.59s Checking existence of `"Done" Button`
+    t =   264.60s Checking existence of `"OK" Button`
+    t =   265.61s Checking existence of `"Færdig" Button`
+    t =   266.69s Checking existence of `"Done" Button`
+    t =   267.88s Checking existence of `"OK" Button`
+    t =   270.08s Checking existence of `"Færdig" Button`
+    t =   270.95s Checking existence of `"Done" Button`
+    t =   272.02s Checking existence of `"OK" Button`
+    t =   274.00s Checking existence of `"Færdig" Button`
+    t =   274.65s Checking existence of `"Done" Button`
+    t =   275.83s Checking existence of `"OK" Button`
+    t =   278.05s Checking existence of `"Færdig" Button`
+    t =   279.00s Checking existence of `"Done" Button`
+    t =   279.85s Checking existence of `"OK" Button`
+    t =   281.76s Checking existence of `"Færdig" Button`
+    t =   282.57s Checking existence of `"Done" Button`
+    t =   283.62s Checking existence of `"OK" Button`
+    t =   289.71s Added attachment named 'fejl-færdig'
+    t =   289.72s Requesting snapshot of accessibility hierarchy for app with pid 20453
+    t =   348.73s Requesting snapshot of accessibility hierarchy for app with pid 20453
+Attributes: Application, 0x1120057c0, pid: 20453, label: ' '
+Element subtree:
+ →Application, 0x1120057c0, pid: 20453, label: ' '
+    Window, 0x11202f8b0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11064b410, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x110648d30, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x1106377d0, {{0.0, 0.0}, {402.0, 100.0}}
+        Other, 0x110654810, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'Home screen icons'
+          Other, 0x11061b290, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x11073ce70, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x110647ca0, {{804.0, 0.0}, {402.0, 874.0}}
+              Icon, 0x1106592e0, {{0.0, 0.0}, {0.0, 0.0}}
+                Icon, 0x110636690, {{24.3, 88.0}, {168.3, 191.0}}, identifier: 'Maps', label: 'Maps', value: Widget
+                  Other, 0x110650c30, {{26.3, 90.0}, {164.3, 178.3}}
+                    Other, 0x11064f370, {{26.3, 90.0}, {164.3, 164.3}}
+                      Other, 0x112037bb0, {{26.3, 90.0}, {164.3, 164.3}}
+                        Other, 0x112039650, {{26.3, 90.0}, {164.3, 164.3}}
+                          ScrollView, 0x112030620, {{26.3, 90.0}, {164.3, 164.3}}
+                            Other, 0x112033570, {{26.3, 90.0}, {164.3, 164.3}}
+                              Other, 0x1120377b0, {{26.3, 90.0}, {164.3, 164.3}}
+                                Other, 0x112035a70, {{26.3, 90.0}, {164.3, 164.3}}
+                                  Other, 0x112033d90, {{26.3, 90.0}, {164.3, 164.3}}
+                                    Other, 0x1120345d0, {{26.3, 90.0}, {164.3, 164.3}}
+                                      Other, 0x112032200, {{26.3, 90.0}, {164.3, 164.3}}
+                                  Other, 0x11203c540, {{26.3, 90.0}, {164.3, 164.3}}
+                                    Other, 0x1120385b0, {{26.3, 90.0}, {164.3, 164.3}}
+                                      Other, 0x11203cd80, {{26.3, 90.0}, {164.3, 164.3}}
+                            Other, 0x11203c960, {{26.3, 221.3}, {164.3, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                              Other, 0x11202b340, {{29.3, 248.3}, {155.3, 3.0}}
+                            Other, 0x11203d5c0, {{26.3, 221.3}, {164.3, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                              Other, 0x11203de00, {{29.3, 248.3}, {155.3, 3.0}}
+                    Other, 0x11203d9e0, {{84.7, 257.3}, {47.3, 19.7}}, identifier: 'label-view'
+                      Other, 0x11203d1a0, {{84.7, 257.3}, {47.3, 19.7}}
+                        Image, 0x112029880, {{67.7, 238.7}, {81.7, 55.7}}
+                        Image, 0x112030a00, {{84.7, 257.3}, {47.3, 19.7}}
+                Icon, 0x11203e640, {{209.7, 88.0}, {168.3, 191.0}}, identifier: 'Calendar', label: 'Calendar', value: Widget, Stack
+                  Other, 0x11203ee80, {{211.7, 90.0}, {164.3, 178.3}}
+                    Other, 0x11202a2c0, {{211.7, 90.0}, {164.3, 164.3}}
+                      Other, 0x11203a220, {{211.7, 90.0}, {164.3, 164.3}}
+                        Other, 0x112032610, {{211.7, 90.0}, {164.3, 164.3}}, identifier: 'widget-stack:<Calendar,News,Photos>'
+                          ScrollView, 0x112031a90, {{211.7, 90.0}, {164.3, 164.3}}
+                            Other, 0x11203ea60, {{211.7, 90.0}, {164.3, 164.3}}
+                              Other, 0x112038df0, {{211.7, 90.0}, {164.3, 164.3}}
+                                Other, 0x1120389d0, {{211.7, 90.0}, {164.3, 164.3}}
+                                  Other, 0x11203a860, {{211.7, 90.0}, {164.3, 164.3}}
+                                    Other, 0x11203ac80, {{211.7, 90.0}, {164.3, 164.3}}
+                                      Other, 0x11203b0a0, {{211.7, 90.0}, {164.3, 164.3}}
+                                        Other, 0x11203e220, {{211.7, 90.0}, {164.3, 164.3}}
+                                          Other, 0x11202bba0, {{211.7, 90.0}, {164.3, 164.3}}, label: 'Calendar'
+                                            Other, 0x112028c40, {{211.7, 90.0}, {164.3, 164.3}}
+                                              Other, 0x11202d7f0, {{211.7, 90.0}, {164.3, 164.3}}
+                                                Other, 0x112029ea0, {{211.7, 90.0}, {164.3, 164.3}}
+                                                  Other, 0x11202fc30, {{0.0, 0.0}, {0.0, 0.0}}
+                                                  Other, 0x112034df0, {{229.7, 108.0}, {114.7, 98.7}}
+                                                    Other, 0x112035210, {{229.7, 108.0}, {40.0, 51.0}}, identifier: 'iconic-date-header-view', label: 'FRIDAY, DECEMBER 25'
+                                                      StaticText, 0x1120349d0, {{229.7, 108.0}, {40.0, 13.3}}, label: 'FRIDAY'
+                                                      StaticText, 0x112038190, {{229.7, 118.3}, {40.0, 40.7}}, label: '25'
+                                                    StaticText, 0x11201b430, {{229.7, 188.7}, {114.7, 18.0}}, label: 'No Events Today'
+                                            Other, 0x11203f2a0, {{211.7, 90.0}, {164.3, 164.3}}, label: 'Calendar'
+                                  Other, 0x11203f3c0, {{211.7, 90.0}, {164.3, 164.3}}
+                                    Other, 0x11203f4e0, {{211.7, 90.0}, {164.3, 164.3}}
+                                      Other, 0x11203f600, {{211.7, 90.0}, {164.3, 164.3}}
+                            Other, 0x11203f720, {{211.7, 221.3}, {164.3, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                              Other, 0x11203f840, {{214.7, 248.3}, {96.3, 3.0}}
+                            Other, 0x11203f960, {{211.7, 221.3}, {164.3, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%
+                              Other, 0x11203fa80, {{214.7, 248.3}, {96.3, 3.0}}
+                    Other, 0x11203fba0, {{259.7, 257.3}, {68.0, 19.7}}, identifier: 'label-view'
+                      Other, 0x11203fcc0, {{259.7, 257.3}, {68.0, 19.7}}
+                        Image, 0x11203fde0, {{243.1, 238.7}, {102.0, 55.7}}
+                        Image, 0x11203ff00, {{259.7, 257.3}, {68.0, 19.7}}
+                Icon, 0x112040020, {{26.0, 288.7}, {72.0, 90.7}}, identifier: 'Calendar', label: 'Calendar', value: Friday, December 25
+                  Other, 0x112040140, {{30.3, 290.7}, {64.0, 78.0}}
+                    Other, 0x112040260, {{30.3, 290.7}, {64.0, 64.0}}
+                      Other, 0x112040380, {{30.3, 290.7}, {64.0, 64.0}}
+                        Other, 0x1120404a0, {{30.3, 290.7}, {64.0, 64.0}}
+                    Other, 0x1120405c0, {{28.0, 357.7}, {68.0, 19.7}}, identifier: 'label-view'
+                      Other, 0x1120406e0, {{28.0, 357.7}, {68.0, 19.7}}
+                        Image, 0x112040800, {{11.4, 339.1}, {102.0, 55.7}}
+                        Image, 0x112040920, {{28.0, 357.7}, {68.0, 19.7}}
+                Icon, 0x112040a40, {{120.7, 288.7}, {68.0, 90.7}}, identifier: 'Photos', label: 'Photos'
+                  Other, 0x112040b60, {{122.7, 290.7}, {64.0, 78.0}}
+                    Other, 0x112040c80, {{122.7, 290.7}, {64.0, 64.0}}
+                      Other, 0x112040da0, {{122.7, 290.7}, {64.0, 64.0}}
+                        Other, 0x112040ec0, {{122.7, 290.7}, {64.0, 64.0}}
+                    Other, 0x112040fe0, {{126.3, 357.7}, {56.3, 19.7}}, identifier: 'label-view'
+                      Other, 0x112041100, {{126.3, 357.7}, {56.3, 19.7}}
+                        Image, 0x112041220, {{109.7, 339.1}, {90.3, 55.7}}
+                        Image, 0x112041340, {{126.3, 357.7}, {56.3, 19.7}}
+                Icon, 0x112041460, {{206.7, 288.7}, {81.7, 90.7}}, identifier: 'Reminders', label: 'Reminders'
+                  Other, 0x112041580, {{215.7, 290.7}, {64.0, 78.0}}
+                    Other, 0x1120416a0, {{215.7, 290.7}, {64.0, 64.0}}
+                      Other, 0x1120417c0, {{215.7, 290.7}, {64.0, 64.0}}
+                        Other, 0x1120418e0, {{215.7, 290.7}, {64.0, 64.0}}
+                    Other, 0x112041a00, {{208.7, 357.7}, {77.7, 19.7}}, identifier: 'label-view'
+                      Other, 0x112041b20, {{208.7, 357.7}, {77.7, 19.7}}
+                        Image, 0x112041c40, {{192.1, 339.1}, {111.7, 55.7}}
+                        Image, 0x112041d60, {{208.7, 357.7}, {77.7, 19.7}}
+                Icon, 0x112041e80, {{306.0, 288.7}, {68.0, 90.7}}, identifier: 'News', label: 'News'
+                  Other, 0x112041fa0, {{308.0, 290.7}, {64.0, 78.0}}
+                    Other, 0x1120420c0, {{308.0, 290.7}, {64.0, 64.0}}
+                      Other, 0x1120421e0, {{308.0, 290.7}, {64.0, 64.0}}
+                        Other, 0x112042300, {{308.0, 290.7}, {64.0, 64.0}}
+                    Other, 0x112042420, {{315.7, 357.7}, {48.0, 19.7}}, identifier: 'label-view'
+                      Other, 0x112042540, {{315.7, 357.7}, {48.0, 19.7}}
+                        Image, 0x112042660, {{299.1, 339.1}, {82.0, 55.7}}
+                        Image, 0x112042780, {{315.7, 357.7}, {48.0, 19.7}}
+                Icon, 0x1120428a0, {{28.3, 389.0}, {68.0, 90.7}}, identifier: 'Maps', label: 'Maps'
+                  Other, 0x1120429c0, {{30.3, 391.0}, {64.0, 78.0}}
+                    Other, 0x112042ae0, {{30.3, 391.0}, {64.0, 64.0}}
+                      Other, 0x112042c00, {{30.3, 391.0}, {64.0, 64.0}}
+                        Other, 0x112042d20, {{30.3, 391.0}, {64.0, 64.0}}
+                    Other, 0x112042e40, {{38.3, 458.0}, {47.3, 19.7}}, identifier: 'label-view'
+                      Other, 0x112042f60, {{38.3, 458.0}, {47.3, 19.7}}
+                        Image, 0x112043080, {{21.4, 439.4}, {81.7, 55.7}}
+                        Image, 0x1120431a0, {{38.3, 458.0}, {47.3, 19.7}}
+                Icon, 0x1120432c0, {{120.7, 389.0}, {68.0, 90.7}}, identifier: 'Health', label: 'Health'
+                  Other, 0x1120433e0, {{122.7, 391.0}, {64.0, 78.0}}
+                    Other, 0x112043500, {{122.7, 391.0}, {64.0, 64.0}}
+                      Other, 0x112043620, {{122.7, 391.0}, {64.0, 64.0}}
+                        Other, 0x112043740, {{122.7, 391.0}, {64.0, 64.0}}
+                    Other, 0x112043860, {{127.3, 458.0}, {54.0, 19.7}}, identifier: 'label-view'
+                      Other, 0x112043980, {{127.3, 458.0}, {54.0, 19.7}}
+                        Image, 0x112043aa0, {{110.7, 439.4}, {88.0, 55.7}}
+                        Image, 0x112043bc0, {{127.3, 458.0}, {54.0, 19.7}}
+                Icon, 0x112043ce0, {{213.7, 389.0}, {68.0, 90.7}}, identifier: 'Wallet', label: 'Wallet'
+                  Other, 0x112043e00, {{215.7, 391.0}, {64.0, 78.0}}
+                    Other, 0x112043f20, {{215.7, 391.0}, {64.0, 64.0}}
+                      Other, 0x112044040, {{215.7, 391.0}, {64.0, 64.0}}
+                        Other, 0x112044160, {{215.7, 391.0}, {64.0, 64.0}}
+                    Other, 0x112044280, {{221.3, 458.0}, {52.0, 19.7}}, identifier: 'label-view'
+                      Other, 0x1120443a0, {{221.3, 458.0}, {52.0, 19.7}}
+                        Image, 0x1120444c0, {{204.7, 439.4}, {86.0, 55.7}}
+                        Image, 0x1120445e0, {{221.3, 458.0}, {52.0, 19.7}}
+                Icon, 0x112044700, {{305.7, 389.0}, {68.3, 90.7}}, identifier: 'Settings', label: 'Settings'
+                  Other, 0x112044820, {{308.0, 391.0}, {64.0, 78.0}}
+                    Other, 0x112044940, {{308.0, 391.0}, {64.0, 64.0}}
+                      Other, 0x112044a60, {{308.0, 391.0}, {64.0, 64.0}}
+                        Other, 0x112044b80, {{308.0, 391.0}, {64.0, 64.0}}
+                    Other, 0x112044ca0, {{307.7, 458.0}, {64.3, 19.7}}, identifier: 'label-view'
+                      Other, 0x112044dc0, {{307.7, 458.0}, {64.3, 19.7}}
+                        Image, 0x112044ee0, {{291.1, 439.4}, {98.3, 55.7}}
+                        Image, 0x112045000, {{307.7, 458.0}, {64.3, 19.7}}
+              Icon, 0x112045120, {{0.0, 0.0}, {0.0, 0.0}}
+                Icon, 0x112045240, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Fitness', label: 'Fitness'
+                Icon, 0x112045360, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Watch', label: 'Watch'
+                Icon, 0x112045480, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Contacts', label: 'Contacts'
+                Icon, 0x1120455a0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Files', label: 'Files'
+                Icon, 0x1120456c0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Preview', label: 'Preview'
+                Icon, 0x1120457e0, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Utilities', label: 'Utilities folder'
+                  Icon, 0x112045900, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Shortcuts', label: 'Shortcuts'
+                  Icon, 0x112045a20, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Passwords', label: 'Passwords'
+                Icon, 0x112045b40, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'Ladetid', label: 'Ladetid'
+                Icon, 0x112045c60, {{0.0, 0.0}, {0.0, 0.0}}, identifier: 'LadetidTest-Runner', label: 'LadetidTest-Runner'
+              Other, 0x112045d80, {{162.0, 703.7}, {78.0, 30.0}}, identifier: 'spotlight-pill', label: 'Search', value: Page 1 of 2
+                PageIndicator, 0x112045ea0, {{162.0, 703.7}, {78.0, 35.0}}, identifier: 'Page control', value: Page 1 of 2
+                Other, 0x112045fc0, {{162.0, 703.7}, {78.0, 30.0}}, identifier: 'spotlight-pill'
+                  Other, 0x1120460e0, {{162.0, 703.7}, {78.0, 30.0}}
+                    Image, 0x112046200, {{173.7, 713.0}, {11.3, 10.7}}, identifier: 'magnifyingglass', label: 'Search'
+                    StaticText, 0x112046320, {{188.0, 711.3}, {40.3, 14.3}}, label: 'Search'
+              Other, 0x112046440, {{0.0, 753.7}, {402.0, 120.3}}
+                Other, 0x112046560, {{17.0, 753.7}, {368.0, 103.3}}
+                  Other, 0x112046680, {{0.0, 753.7}, {402.0, 103.3}}, label: 'Dock'
+                    Other, 0x11064c6b0, {{0.0, 753.7}, {402.0, 103.3}}
+                    Icon, 0x11063c110, {{123.0, 771.3}, {68.0, 68.0}}, identifier: 'Safari', label: 'Safari'
+                      Other, 0x110649130, {{125.0, 773.3}, {64.0, 64.0}}
+                        Other, 0x110651470, {{125.0, 773.3}, {64.0, 64.0}}
+                          Other, 0x110658aa0, {{125.0, 773.3}, {64.0, 64.0}}
+                            Other, 0x11064d310, {{125.0, 773.3}, {64.0, 64.0}}
+                    Icon, 0x110630690, {{211.0, 771.3}, {68.0, 68.0}}, identifier: 'Messages', label: 'Messages'
+                      Other, 0x11064fbb0, {{213.0, 773.3}, {64.0, 64.0}}
+                        Other, 0x11064db50, {{213.0, 773.3}, {64.0, 64.0}}
+                          Other, 0x110650810, {{213.0, 773.3}, {64.0, 64.0}}
+                            Other, 0x110652910, {{213.0, 773.3}, {64.0, 64.0}}
+          Other, 0x110653570, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x110652d30, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11064ebd0, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x11064add0, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x110658ec0, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x110651cb0, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x1106503f0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11063b8f0, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x11064d730, {{0.0, 0.0}, {402.0, 874.0}}
+                  Other, 0x110651050, {{0.0, 0.0}, {402.0, 874.0}}
+                Other, 0x1106327a0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x110653150, {{0.0, 0.0}, {402.0, 874.0}}
+    Window, 0x11064df70, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x110658680, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x1106541d0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x1106482d0, {{138.3, 14.0}, {125.3, 36.7}}
+            Other, 0x110654bd0, {{138.3, 14.0}, {125.3, 36.7}}
+    Window, 0x11064cef0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11064cad0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x110653990, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x110658260, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x11064ffd0, {{138.3, 14.0}, {125.3, 36.7}}
+              Other, 0x11064a9b0, {{138.3, 14.0}, {125.3, 36.7}}
+              Other, 0x1106524f0, {{138.3, 14.0}, {125.3, 36.7}}
+                Other, 0x11065b520, {{138.3, 14.0}, {125.3, 36.7}}
+              Other, 0x11065b640, {{139.3, 15.0}, {123.3, 34.7}}
+          Other, 0x11065b760, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x11065b880, {{138.3, 14.0}, {125.3, 36.7}}
+              Other, 0x11065b9a0, {{138.3, 14.0}, {125.3, 36.7}}
+            Other, 0x11065bac0, {{138.3, 14.0}, {125.3, 36.7}}
+              Other, 0x112143470, {{139.0, 14.7}, {124.0, 35.3}}
+          Other, 0x112145270, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x1121362b0, {{138.3, 14.0}, {125.3, 36.7}}
+              Other, 0x11213b5e0, {{128.3, 10.0}, {145.3, 52.0}}
+              Other, 0x112139f50, {{138.3, 14.0}, {125.3, 36.7}}
+                Other, 0x112105e40, {{138.3, 14.0}, {125.3, 36.7}}
+                  Other, 0x112136af0, {{138.3, 14.0}, {125.3, 36.7}}
+          Other, 0x112145690, {{218.0, 28.0}, {9.0, 9.0}}
+    Window, 0x11213a790, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x112139100, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x11065bbe0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x11065bd00, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x11065be20, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11065bf40, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11065c060, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11065c180, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11065c2a0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11065c3c0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11065c4e0, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11065c600, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x11065c720, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x11065c840, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x11065c960, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11065ca80, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11065cba0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x11065ccc0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x11065cde0, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x11065cf00, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11065d020, {{0.0, 0.0}, {402.0, 874.0}}
+              Other, 0x11065d140, {{0.0, 0.0}, {402.0, 874.0}}
+    Window (Main), 0x1120467a0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1120468c0, {{0.0, 0.0}, {402.0, 874.0}}
+    Window, 0x1120469e0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x112046b00, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x112046c20, {{0.0, 0.0}, {402.0, 874.0}}
+    Window, 0x112046d40, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x112046e60, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x112046f80, {{0.0, 0.0}, {402.0, 874.0}}
+    Window, 0x1120470a0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1120471c0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x1120472e0, {{0.0, 0.0}, {402.0, 874.0}}
+    Window, 0x112047400, {{0.0, 0.0}, {134.0, 291.3}}
+      Other, 0x112047520, {{0.0, 0.0}, {134.0, 291.3}}
+        Other, 0x112047640, {{0.0, 0.0}, {134.0, 291.3}}
+    Window, 0x112047760, {{0.0, 0.0}, {402.0, 874.0}}
+      StatusBar, 0x11212cf10, {{0.0, 0.0}, {402.0, 54.0}}
+        Other, 0x11211d2d0, {{0.0, 0.0}, {402.0, 54.0}}
+          Other, 0x11213a370, {{0.0, 0.0}, {402.0, 54.0}}
+            StaticText, 0x11213b1c0, {{56.7, 22.3}, {34.7, 20.3}}, label: '1:29 PM'
+            Other, 0x11213ada0, {{288.3, 26.3}, {19.3, 12.3}}, label: 'Cellular', value: No signal
+            Other, 0x11210c2c0, {{315.0, 26.3}, {17.0, 12.3}}, identifier: '3 of 3 Wi-Fi bars', value: SSID, 3 of 3 Wi-Fi...
+            Other, 0x112145ab0, {{339.3, 26.0}, {27.3, 13.0}}, label: '100% battery power', value: Not charging
+    Window, 0x1121209a0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1121429e0, {{0.0, 0.0}, {402.0, 874.0}}
+    Window, 0x1121425b0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11210d4f0, {{0.0, 0.0}, {402.0, 874.0}}
+    Window, 0x1121383d0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x1121384f0, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x1120057c0, pid: 20453, label: ' '
+Query chain:
+ →Find: Application 'com.apple.springboard'
+  Output: {
+    Application, 0x11065d480, pid: 20453, label: ' '
+  }
+
+/Users/runner/work/Ladetid/Ladetid/ios/Test/Hjemmeskaerm.swift:20: error: -[LadetidTest.Hjemmeskaerm testWidget] : failed - Fandt ikke færdig
+    t =   385.33s Tear Down
+Test Case '-[LadetidTest.Hjemmeskaerm testWidget]' failed (398.024 seconds).
+Test Suite 'Hjemmeskaerm' failed at 2026-12-25 13:30:26.291.
+	 Executed 1 test, with 1 failure (0 unexpected) in 398.024 (398.029) seconds
+Test Suite 'LadetidTest.xctest' failed at 2026-12-25 13:30:26.293.
+	 Executed 1 test, with 1 failure (0 unexpected) in 398.024 (398.032) seconds
+Test Suite 'All tests' failed at 2026-12-25 13:30:26.295.
+	 Executed 1 test, with 1 failure (0 unexpected) in 398.024 (398.036) seconds
+2026-12-25 13:31:30.617098+0000 LadetidTest-Runner[18462:73782] [Default] Xcode took 64.16 seconds to acknowledge that testing finished.
+2026-12-25 13:33:55.953 xcodebuild[15265:50849] [MT] IDETestOperationsObserverDebug: 728.889 elapsed -- Testing started completed.
+2026-12-25 13:33:55.955 xcodebuild[15265:50849] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-25 13:33:55.955 xcodebuild[15265:50849] [MT] IDETestOperationsObserverDebug: 728.889 sec, +728.889 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/Ladetid/Ladetid/ios/res.xcresult
+
+Failing tests:
+	Hjemmeskaerm.testWidget()
+
+** TEST EXECUTE FAILED **
+
+Testing started
