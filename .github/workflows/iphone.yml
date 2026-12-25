@@ -5,16 +5,17 @@ on:
     paths: ["ios/**", ".github/workflows/iphone.yml"]
   workflow_dispatch:
 jobs:
-  # GitHub mangler ofte Mac'er, så tre slags prøves på samme tid. Den første, der bliver færdig, er nok.
+  # GitHub mangler ofte de nyeste Mac'er (macos-26). Intel-udgaven har sin egen kø og er nemmere at få.
   byg:
-    strategy: {fail-fast: false, matrix: {mac: [xcode-27, macos-26-intel, macos-15-intel]}}
+    strategy: {fail-fast: false, matrix: {mac: [macos-26-intel]}}
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
     defaults: {run: {working-directory: ios}}
     steps:
       - uses: actions/checkout@v4
-      - run: which xcodegen || brew install -q xcodegen
-      - run: xcodegen
+      - run: |
+          curl -sSL -o /tmp/x.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip
+          unzip -q /tmp/x.zip -d /tmp && /tmp/xcodegen/bin/xcodegen
       - name: Vælg en iPhone
         run: |
           linje=$(xcrun simctl list devices available | grep -E "iPhone 1[67] \(" | tail -1)

@@ -9,7 +9,8 @@ import WidgetKit
 struct GridEntity: AppEntity {
     static var typeDisplayRepresentation: TypeDisplayRepresentation = "Netselskab"
     static var defaultQuery = GridQuery()
-    let id: String, name: String
+    let id: String
+    let name: String
     var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
 }
 
