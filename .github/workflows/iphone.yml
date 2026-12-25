@@ -8,7 +8,7 @@ permissions: {contents: write}
 jobs:
   # GitHub mangler ofte de nyeste Mac'er (macos-26). Intel-udgaven har sin egen kø og er nemmere at få.
   byg:
-    strategy: {fail-fast: false, matrix: {mac: [macos-26-intel]}}
+    strategy: {fail-fast: false, matrix: {mac: [macos-26, xcode-27, macos-26-intel]}}
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
     defaults: {run: {working-directory: ios}}
@@ -44,8 +44,8 @@ jobs:
         if: always()
         run: |
           cp test.txt billeder/ 2>/dev/null || true
-          for f in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips | head -6); do head -c 60000 "$f" > "billeder/ned-$(basename "$f").txt"; done || true
+          for f in $(ls -t ~/Library/Logs/DiagnosticReports/{SpringBoard,chronod,Ladetid}*.ips 2>/dev/null | head -6); do head -c 60000 "$f" > "billeder/ned-$(basename "$f").txt"; done || true
           find billeder -name "*.png" -exec sips -Z 1300 {} \; > /dev/null
-          rm -rf /tmp/b && cp -r billeder /tmp/b && cd /tmp/b && git init -q && git checkout -qb billeder && git add . 
+          rm -rf /tmp/b && cp -r billeder /tmp/b && cd /tmp/b && git init -q && git checkout -qb billeder-${{ matrix.mac }} && git add . 
           git -c user.name=elpris-bot -c user.email=elpris-bot@users.noreply.github.com commit -qm "Skærmbilleder"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" billeder
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" billeder-${{ matrix.mac }}
