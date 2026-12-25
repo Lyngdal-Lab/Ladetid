@@ -34,9 +34,9 @@ final class Hjemmeskaerm: XCTestCase {
         search.tap(); search.typeText("Ladetid"); sleep(3); shot("søg")
         let hit = home.collectionViews.cells.containing(NSPredicate(format: "label CONTAINS 'Ladetid'")).firstMatch
         if hit.waitForExistence(timeout: 5) { hit.tap() } else { home.staticTexts["Ladetid"].firstMatch.tap() }
-        sleep(4); shot("galleri")
+        sleep(6); home.swipeLeft(); sleep(3); shot("galleri")  // næste størrelse er den brede
         tap([" Tilføj widget", "Tilføj widget", " Add Widget", "Add Widget"], "tilføj2")
-        sleep(2); XCUIDevice.shared.press(.home); sleep(8); shot("timer")
+        sleep(3); tap(["Færdig", "Done", "OK"], "færdig"); sleep(8); shot("timer")
         let days = home.buttons["Dage"].firstMatch
         if !days.waitForExistence(timeout: 60) { shot("fejl-dage"); print(home.debugDescription); XCTFail("Ingen Dage-knap") }
         days.tap(); sleep(5); shot("dage")
