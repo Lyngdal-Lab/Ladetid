@@ -44,6 +44,7 @@ jobs:
         if: always()
         run: |
           cp test.txt billeder/ 2>/dev/null || true
+          for f in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips | head -6); do head -c 60000 "$f" > "billeder/ned-$(basename "$f").txt"; done || true
           find billeder -name "*.png" -exec sips -Z 1300 {} \; > /dev/null
           rm -rf /tmp/b && cp -r billeder /tmp/b && cd /tmp/b && git init -q && git checkout -qb billeder && git add . 
           git -c user.name=elpris-bot -c user.email=elpris-bot@users.noreply.github.com commit -qm "Skærmbilleder"

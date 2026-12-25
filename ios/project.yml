@@ -9,7 +9,7 @@ settings:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "0.1"
     CURRENT_PROJECT_VERSION: "1"
-    CODE_SIGNING_ALLOWED: "NO"   # ingen Apple-konto endnu; skal fjernes, når appen skal på en rigtig telefon
+    CODE_SIGN_IDENTITY: "-"   # kun til simulatoren; ændres, når appen skal på en rigtig telefon med en Apple-konto
 targets:
   Ladetid:
     type: application

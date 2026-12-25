@@ -51,7 +51,7 @@ struct MediumCard: View {
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 5) {
                     if let b = s.best {
-                        Label("\(dayName(b.start, from: s.date).capitalized(with: dk.locale)) \(b.span)", systemImage: "powerplug.fill")
+                        Label("\(dayName(b.start, from: s.date).capFirst) \(b.span)", systemImage: "powerplug.fill")
                             .labelStyle(Tight())
                             .font(.system(size: 14, weight: .semibold))
                             .accessibilityLabel("Lad \(dayName(b.start, from: s.date)) klokken \(b.span)")
@@ -74,7 +74,7 @@ struct MediumCard: View {
                     }
                 } else {
                     ForEach(s.days.prefix(7)) { d in
-                        column(dayName(d.start, from: s.date, short: true).capitalized(with: dk.locale), d.price, known: d.known,
+                        column(dayName(d.start, from: s.date, short: true).capFirst, d.price, known: d.known,
                                best: s.best.map { dk.isDate($0.start, inSameDayAs: d.start) } ?? false)
                     }
                 }

@@ -152,3 +152,8 @@ func dayName(_ d: Date, from now: Date, short: Bool = false) -> String {
 extension Window {
     var span: String { "\(two(dk.component(.hour, from: start)))–\(two(dk.component(.hour, from: end)))" }
 }
+
+extension String {
+    /// Stort begyndelsesbogstav: "i dag" bliver til "I dag"
+    var capFirst: String { prefix(1).uppercased() + dropFirst() }
+}
