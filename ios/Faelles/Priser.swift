@@ -82,7 +82,8 @@ struct Snapshot {
             let t = Date(timeIntervalSince1970: r[0]), d = key.string(from: t), h = dk.component(.hour, from: t)
             guard let fee = f.fees[d], let tariff = grid.days[d] else { return nil }
             let net = tariff[h < 6 ? 0 : (17..<21).contains(h) ? 2 : 1]
-            return Hour(start: t, price: (r[1] + fee + net) * 1.25 + place.supplement / 100, known: r[4] == 1)
+            let total = (r[1] + fee + net) * 1.25 + place.supplement / 100, known = r[4] == 1
+            return Hour(start: t, price: known ? total : max(0, total), known: known)  // en prognose viser aldrig under 0 kr
         }
         let ahead = all.filter { $0.start.addingTimeInterval(3600) > date }
         guard let first = ahead.first else { return nil }
