@@ -1,5 +1,5 @@
 name: Opslag
-on: {push: {branches: [lab], paths: [opslag.py]}}
+on: {push: {branches: [lab], paths: [opslag.py, kabler.py]}}
 permissions: {contents: write}
 jobs:
   t:
@@ -7,6 +7,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          pip install -q requests; python3 -u opslag.py
+          pip install -q requests; python3 -u kabler.py
           git config user.name elpris-bot; git config user.email elpris-bot@users.noreply.github.com
-          if [ -f jao.csv.gz ]; then git add jao.csv.gz; git commit -qm "Kabeldata til test"; git push -q; fi
+          if [ -f jao.csv ]; then git add jao.csv; git commit -qm "Kabeldata til test"; git pull -q --rebase; git push -q; fi
