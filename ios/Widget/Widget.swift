@@ -59,16 +59,17 @@ struct Entry: TimelineEntry {
 struct Provider: AppIntentTimelineProvider {
     var mode: Mode { Mode(rawValue: UserDefaults.standard.string(forKey: "mode") ?? "") ?? .hours }
 
-    func placeholder(in context: Context) -> Entry { Entry(date: .now, snapshot: nil, mode: .hours) }
+    func placeholder(in context: Context) -> Entry { Entry(date: .now, snapshot: Snapshot(Store.example, place: Place(), at: .now), mode: .hours) }
 
     func snapshot(for c: PlaceIntent, in context: Context) async -> Entry {
-        Entry(date: .now, snapshot: (await Store.load()).flatMap { Snapshot($0, place: c.place, at: .now) }, mode: mode)
+        if context.isPreview { return placeholder(in: context) }
+        return Entry(date: .now, snapshot: (await Store.load()).flatMap { Snapshot($0, place: c.place, at: .now) }, mode: mode)
     }
 
     /// Ét billede pr. time de næste 12 timer, så "Nu" altid passer. Nye data hentes ca. hver anden time.
     func timeline(for c: PlaceIntent, in context: Context) async -> Timeline<Entry> {
         guard let f = await Store.load() else {
-            return Timeline(entries: [placeholder(in: context)], policy: .after(.now.addingTimeInterval(900)))
+            return Timeline(entries: [Entry(date: .now, snapshot: nil, mode: .hours)], policy: .after(.now.addingTimeInterval(900)))
         }
         let next = dk.dateInterval(of: .hour, for: .now)!.end
         let times = [Date.now] + (0..<12).map { next.addingTimeInterval(Double($0) * 3600) }

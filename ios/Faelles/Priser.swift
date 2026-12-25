@@ -112,6 +112,21 @@ struct Snapshot {
 enum Store {
     static var file: URL { FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appending(path: "data.json") }
 
+    /// Den seneste prognose på telefonen, ellers opdigtede priser. Kun til eksemplet i listen over widgets.
+    static var example: Forecast {
+        if let d = try? Data(contentsOf: file), let f = try? JSONDecoder().decode(Forecast.self, from: d) { return f }
+        let start = dk.startOfDay(for: .now), key = DateFormatter()
+        key.calendar = dk; key.timeZone = dk.timeZone; key.dateFormat = "yyyy-MM-dd"
+        let rows = (0..<168).map { i -> [Double] in
+            let p = 0.75 + 0.45 * sin(Double(i - 11) * .pi / 6) * (i % 24 < 6 ? 1.2 : 0.7) - (i / 24 == 3 ? 0.4 : 0)
+            return [start.addingTimeInterval(Double(i) * 3600).timeIntervalSince1970, p, p, p, i < 48 ? 1 : 0, 0]
+        }
+        let days = (0..<9).map { key.string(from: start.addingTimeInterval(Double($0) * 86400)) }
+        return Forecast(updated: "", areas: ["DK1": .init(rows: rows), "DK2": .init(rows: rows)],
+                        fees: Dictionary(uniqueKeysWithValues: days.map { ($0, 0.12) }),
+                        grids: [Place().grid: .init(name: "Dinel", days: Dictionary(uniqueKeysWithValues: days.map { ($0, [0.08, 0.13, 0.36]) }))])
+    }
+
     static func load() async -> Forecast? {
         var q = URLRequest(url: WEB.appending(path: "data.json"), cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
         q.setValue("Ladetid iPhone", forHTTPHeaderField: "User-Agent")

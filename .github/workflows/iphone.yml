@@ -29,8 +29,10 @@ jobs:
         run: |
           mkdir -p billeder
           id=$ID
+          # Dansk skal sættes, før telefonen tændes, ellers genstarter hjemmeskærmen midt i det hele
+          p=~/Library/Developer/CoreSimulator/Devices/$id/data/Library/Preferences; mkdir -p $p
+          defaults write $p/.GlobalPreferences AppleLanguages -array da; defaults write $p/.GlobalPreferences AppleLocale da_DK
           xcrun simctl boot $id; xcrun simctl bootstatus $id
-          xcrun simctl spawn $id defaults write -g AppleLanguages -array da; xcrun simctl spawn $id defaults write -g AppleLocale da_DK
           xcrun simctl install $id ud/Build/Products/Debug-iphonesimulator/Ladetid.app
           for m in timer doegn dage; do xcrun simctl launch --terminate-running-process $id dk.lyngdallab.ladetid -widget -$m; sleep 12; xcrun simctl io $id screenshot billeder/eksempel-$m.png; done
       - name: Widget på hjemmeskærmen
