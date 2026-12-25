@@ -45,6 +45,12 @@ struct Hour: Identifiable {
     var hour: Int { dk.component(.hour, from: start) }
 }
 
+/// Tre timer samlet, til visningen "Døgn"
+struct Block: Identifiable {
+    let start: Date, end: Date, price: Double, known: Bool
+    var id: Date { start }
+}
+
 struct Day: Identifiable {
     let start: Date
     let price: Double  // gennemsnit af dagens (resterende) timer
@@ -62,6 +68,7 @@ struct Snapshot {
     let place: Place
     let date: Date
     let hours: [Hour]  // fra nu og frem
+    let blocks: [Block]  // det næste døgn, tre timer ad gangen
     let days: [Day]
     let best: Window?
     let high: Double, low: Double  // dagens dyreste og billigste time
@@ -81,6 +88,11 @@ struct Snapshot {
         guard let first = ahead.first else { return nil }
         self.place = place; self.date = date; hours = ahead
 
+        blocks = stride(from: 0, to: min(21, ahead.count - 2), by: 3).map { i in
+            let b = ahead[i..<i + 3]
+            return Block(start: b.first!.start, end: b.last!.start.addingTimeInterval(3600),
+                         price: b.map(\.price).reduce(0, +) / 3, known: b.allSatisfy(\.known))
+        }
         days = Dictionary(grouping: ahead) { dk.startOfDay(for: $0.start) }
             .map { d, h in Day(start: d, price: h.map(\.price).reduce(0, +) / Double(h.count), known: h.allSatisfy(\.known)) }
             .sorted { $0.start < $1.start }

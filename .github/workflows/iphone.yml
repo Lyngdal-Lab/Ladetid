@@ -6,29 +6,34 @@ on:
   workflow_dispatch:
 jobs:
   byg:
-    runs-on: macos-26
+    strategy: {fail-fast: false, matrix: {mac: [macos-26, macos-15]}}
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
     defaults: {run: {working-directory: ios}}
     steps:
       - uses: actions/checkout@v4
       - run: which xcodegen || brew install -q xcodegen
       - run: xcodegen
+      - name: Vælg en iPhone
+        run: |
+          linje=$(xcrun simctl list devices available | grep -E "iPhone 1[67] \(" | tail -1)
+          echo "ID=$(echo "$linje" | grep -oE "[0-9A-F-]{36}")" >> $GITHUB_ENV; echo "$linje"; xcodebuild -version
       - name: Byg
         run: |
           set -o pipefail
-          xcodebuild build-for-testing -project Ladetid.xcodeproj -scheme Ladetid -destination "platform=iOS Simulator,name=iPhone 17" -derivedDataPath ud -quiet 2>&1 | tee byg.txt | grep -E "error|warning: |BUILD" || test ${PIPESTATUS[0]} = 0
+          xcodebuild build-for-testing -project Ladetid.xcodeproj -scheme Ladetid -destination "id=$ID" -derivedDataPath ud -quiet 2>&1 | tee byg.txt | grep -E "error|warning: |BUILD" || test ${PIPESTATUS[0]} = 0
       - name: Skærmbilleder af appen
         run: |
           mkdir -p billeder
-          id=$(xcrun simctl list devices available | grep -m1 "iPhone 17 (" | grep -oE "[0-9A-F-]{36}")
+          id=$ID
           xcrun simctl boot $id; xcrun simctl bootstatus $id
           xcrun simctl spawn $id defaults write -g AppleLanguages -array da; xcrun simctl spawn $id defaults write -g AppleLocale da_DK
           xcrun simctl install $id ud/Build/Products/Debug-iphonesimulator/Ladetid.app
-          for m in timer dage; do xcrun simctl launch --terminate-running-process $id dk.lyngdallab.ladetid -widget -$m; sleep 12; xcrun simctl io $id screenshot billeder/eksempel-$m.png; done
+          for m in timer doegn dage; do xcrun simctl launch --terminate-running-process $id dk.lyngdallab.ladetid -widget -$m; sleep 12; xcrun simctl io $id screenshot billeder/eksempel-$m.png; done
       - name: Widget på hjemmeskærmen
         continue-on-error: true
         run: |
-          xcodebuild test-without-building -project Ladetid.xcodeproj -scheme Ladetid -destination "platform=iOS Simulator,name=iPhone 17" -derivedDataPath ud -resultBundlePath res.xcresult > test.txt 2>&1 || grep -E "error|Button|SearchField" test.txt | head -80
+          xcodebuild test-without-building -project Ladetid.xcodeproj -scheme Ladetid -destination "id=$ID" -derivedDataPath ud -resultBundlePath res.xcresult > test.txt 2>&1 || grep -E "error|Button|SearchField" test.txt | head -80
       - run: xcrun xcresulttool export attachments --path res.xcresult --output-path billeder/hjem || true
       - uses: actions/upload-artifact@v4
-        with: {name: billeder, path: ios/billeder}
+        with: {name: "billeder-${{ matrix.mac }}", path: ios/billeder}
