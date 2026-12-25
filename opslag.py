@@ -1,9 +1,12 @@
-import requests,json,re
-U='https://api.energidataservice.dk/dataset/DatahubPricelist'
-G=set("5790000705184 5790000610099 5790000836239 5790001100520 5790000392551 5790001090166 5790000610839 5790000704842 5790000683345 5790001090111 5790001089023 5790001089030 5790000611003 5790002502699 5790000395620 5790000681358 5790000610877 5790000681327 5790000705689 5790000836727 5790001095444 5790000392261 5790000706686 5790000706419 5790001088217 5790000610976 5790001089375".split())
-r=requests.get(U,params={'limit':0,'start':'2026-01-01','filter':json.dumps({'ChargeType':['D03']}),'columns':'ChargeOwner,GLN_Number,ChargeTypeCode,Note,ValidFrom,ValidTo,Price1,Price13,Price18'},timeout=300)
-R=r.json()['records'];print('SVAR antal',len(R))
-for x in sorted(R,key=lambda x:(x['ChargeOwner'] or '',x['ChargeTypeCode'],x['ValidFrom'])):
-    if str(x['GLN_Number']) in G or (x['ValidTo'] and x['ValidTo']<'2026-12-26'):continue
-    if re.search('elinord|kimbrer|l.s.|grindsted|forsyning|aal|midt|tarm|sunds',(x['ChargeOwner'] or ''),re.I) and re.search(r' C|C ',x['Note'] or ''):print('SVAR',[x[k] for k in('ChargeOwner','GLN_Number','ChargeTypeCode','Note','ValidFrom','Price1','Price13','Price18')])
-print('SVAR ejere',sorted({(x['ChargeOwner'],str(x['GLN_Number'])) for x in R if str(x['GLN_Number']) not in G and not(x['ValidTo'] and x['ValidTo']<'2026-12-26')}))
+import requests,pandas as pd
+P={'hornsrev':(55.5,7.8),'tyskebugt':(54.2,6.5),'jylland':(56.2,9.2),'nordtyskland':(53.5,9.5),'sydtyskland':(49.0,11.0),'sydsverige':(57,14),'holland':(53,5)}
+q=','.join(f'{v}{k}' for v in('wind_speed_100m','shortwave_radiation','temperature_2m') for k in('','_previous_day1','_previous_day2','_previous_day3'))
+j=requests.get('https://previous-runs-api.open-meteo.com/v1/forecast',params={'latitude':','.join(str(x[0]) for x in P.values()),'longitude':','.join(str(x[1]) for x in P.values()),'hourly':q,'wind_speed_unit':'ms','timezone':'Europe/Copenhagen','past_days':3,'forecast_days':3},timeout=120).json()
+for n,l in zip(P,j):
+    d=pd.DataFrame(l['hourly']);d=d.groupby(d.time.str[:10]).mean(numeric_only=True).round(1)
+    for v in('wind_speed_100m','temperature_2m'):
+        print('SVAR',n,v[:4],{i[5:]:[r.get(v+k) for k in('','_previous_day1','_previous_day2','_previous_day3')] for i,r in d.iterrows()})
+for z in('de','dk'):
+    try:
+        e=requests.get('https://api.energidataservice.dk/dataset/DayAheadPrices',params={'start':'2026-12-23','limit':0,'filter':'{"PriceArea":["DK1","DK2","DE","NO2","SE3","SE4"]}','columns':'TimeDK,PriceArea,DayAheadPriceDKK'},timeout=120).json()['records'];d=pd.DataFrame(e);print('SVAR priser',(d.groupby([d.TimeDK.str[:10],'PriceArea']).DayAheadPriceDKK.mean()/1000).round(2).unstack().to_dict('index'));break
+    except Exception as x:print('SVAR fejl',x)
