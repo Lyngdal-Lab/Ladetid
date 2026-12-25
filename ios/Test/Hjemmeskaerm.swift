@@ -37,5 +37,6 @@ final class Hjemmeskaerm: XCTestCase {
         sleep(2); XCUIDevice.shared.press(.home); sleep(8); shot("timer")
         let days = home.buttons["Dage"].firstMatch
         XCTAssert(days.waitForExistence(timeout: 10)); days.tap(); sleep(5); shot("dage")
+        home.buttons["Døgn"].firstMatch.tap(); sleep(5); shot("doegn")
     }
 }

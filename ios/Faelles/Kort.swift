@@ -1,7 +1,7 @@
 // Tegningen af widgetten. Ligger for sig selv, så appen kan vise den samme tegning som eksempel.
 import SwiftUI
 
-enum Mode: String { case hours, days }
+enum Mode: String { case hours, blocks, days }
 
 /// Symbol og farve for en pris: blad = billig, lyn = middel, flamme = dyr, trekant = meget dyr
 struct Level {
@@ -62,7 +62,12 @@ struct MediumCard: View {
             }
             Spacer(minLength: 4)
             HStack(spacing: 0) {
-                if mode == .hours {
+                if mode == .blocks {
+                    ForEach(s.blocks) { b in
+                        column("\(two(dk.component(.hour, from: b.start)))–\(two(dk.component(.hour, from: b.end)))", b.price, known: b.known,
+                               best: s.best.map { $0.start < b.end && b.start < $0.end } ?? false)
+                    }
+                } else if mode == .hours {
                     ForEach(s.hours.prefix(7)) { h in
                         column(h.id == s.hours[0].id ? "Nu" : two(h.hour), h.price, known: h.known,
                                best: s.best.map { $0.start <= h.start && h.start < $0.end } ?? false)
@@ -78,6 +83,7 @@ struct MediumCard: View {
             Spacer(minLength: 4)
             HStack(spacing: 3) {
                 tab("Timer", .hours)
+                tab("Døgn", .blocks)
                 tab("Dage", .days)
             }
             .padding(2)

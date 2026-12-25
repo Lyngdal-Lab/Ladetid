@@ -34,7 +34,7 @@ struct Web: UIViewRepresentable {
 /// Eksempler på widgetten med dagens rigtige priser
 struct Gallery: View {
     @State var forecast: Forecast?
-    @State var mode: Mode = ProcessInfo.processInfo.arguments.contains("-dage") ? .days : .hours
+    @State var mode: Mode = ProcessInfo.processInfo.arguments.contains("-dage") ? .days : ProcessInfo.processInfo.arguments.contains("-doegn") ? .blocks : .hours
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
