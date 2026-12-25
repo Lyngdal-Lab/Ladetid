@@ -1,0 +1,8 @@
+name: Opslag
+on: {push: {branches: [lab], paths: [opslag.py]}}
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q requests; python3 -u opslag.py
