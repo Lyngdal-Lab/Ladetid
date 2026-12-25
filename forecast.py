@@ -613,7 +613,7 @@ def loosen(pred, tr, te):
     2. Når vind og sol dækker næsten alt forbrug, bliver strømmen billig, uanset hvor dyr ugen har været. Så tæller en
        model med, der slet ikke kender ugens priser. Den er dårligere til hverdag og bruges derfor kun de dage.
 
-    Tilsammen ca. 2,7 % bedre på et års test, og ca. 24 % bedre på blæsende dage i en dyr uge."""
+    Tilsammen ca. 2,5 % bedre på et års test, og ca. 20 % bedre på blæsende dage i en dyr uge."""
     rise = pred.groupby([te.lead, te.date]).transform("mean") - te.level
     out = pred + (STRETCH - 1) * rise.clip(lower=0)
     cols = [c for c in FREE if c in te and te[c].notna().mean() > .8]
