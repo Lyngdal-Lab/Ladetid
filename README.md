@@ -56,4 +56,4 @@ Emnet til ntfy ligger i repository-secret `NTFY_TOPIC`. Alle, der kender emnet, 
 
 ## Data
 
-Energinet (Energi Data Service), Open-Meteo, EDF (Licence Ouverte), NVE, Instrat (CO₂) og [Energy-Charts.info](https://www.energy-charts.info) (CC BY 4.0). Appen henter selv de nyeste priser hos [Elprisen lige nu.dk](https://www.elprisenligenu.dk), når de mangler. Netselskabet findes ud fra adressen hos Green Power Denmark ([elnet.dk](https://elnet.dk)).
+Energinet (Energi Data Service), Open-Meteo (bl.a. med vejrmodeller fra ECMWF og NOAA), EDF (Licence Ouverte), NVE, Instrat (CO₂) og [Energy-Charts.info](https://www.energy-charts.info) (CC BY 4.0). Appen henter selv de nyeste priser hos [Elprisen lige nu.dk](https://www.elprisenligenu.dk), når de mangler. Netselskabet findes ud fra adressen hos Green Power Denmark ([elnet.dk](https://elnet.dk)).

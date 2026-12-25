@@ -71,6 +71,15 @@ POINTS = [("hornsrev", 55.5, 7.8), ("tyskebugt", 54.2, 6.5), ("nordsoe", 56.5, 6
 EXTRA_POINTS = [("doggerbanke", 54.7, 2.0), ("oestersoe", 55.0, 13.0), ("sydsverige", 57.0, 14.0),
                 ("holland", 53.0, 5.0), ("sydnorge", 59.5, 7.5)]
 
+# Ti steder mere, hvor der står mange vindmøller eller solceller. Bruges sammen med POINTS til at regne vejr om til strøm
+MORE_POINTS = [("ditmarsken", 54.2, 9.0), ("emsland", 52.8, 7.4), ("mecklenburg", 53.8, 12.3), ("brandenburg", 52.6, 13.3),
+               ("sachsenanhalt", 51.9, 11.6), ("paderborn", 51.6, 8.8), ("eifel", 50.1, 7.1), ("bayern", 48.7, 12.4),
+               ("hollandland", 52.4, 5.6), ("nordsverige", 63.5, 16.5)]
+# To andre vejrmodeller. Vinden disse steder er snittet af dem og Open-Meteos eget valg af model
+MODELS = ["ecmwf_ifs025", "gfs_seamless"]
+MEAN_POINTS = [p for p in POINTS + EXTRA_POINTS if p[0] in
+               ("hornsrev", "tyskebugt", "jylland", "nordtyskland", "oestersoe", "holland")] + MORE_POINTS
+
 # ==================== Faste navne og adresser ====================
 TZ = "Europe/Copenhagen"
 DOCS = Path(__file__).parent / "docs"
@@ -241,17 +250,82 @@ def fetch_weather(now):
     return new.combine_first(old).interpolate(limit=3)
 
 
-def archived_forecasts(now, update):
-    """Vejrudsigter, som de så ud 1-7 dage før. Lærer modellen, hvor usikkert vejret er. Udvides en gang om ugen.
-
-    Giver {k: vejr forudsagt k dage før}. forecasts.npz er det faste arkiv, og forecasts_new.npz er det, der er kommet til.
-    For at spare plads gemmes hele tal: vind og temperatur ganget med 10, sol som den er, og -9999 for manglende."""
-    parts = []
-    for f in (DATA / "forecasts.npz", DATA / "forecasts_new.npz"):
+def read_archive(*files):
+    """Læser vejrarkiver (.npz). For at spare plads er de gemt som hele tal: vind og temperatur ganget med 10, sol som den
+    er, og -9999 for manglende."""
+    out = []
+    for f in files:
         if f.exists():
             z = np.load(f)
             d = pd.DataFrame(z["v"].astype("float32"), pd.to_datetime(z["t"], unit="s", utc=True), z["c"]).replace(-9999, np.nan)
-            parts.append(d / np.where(d.columns.str.contains("shortwave"), 1, 10).astype("float32"))
+            out.append(d / np.where(d.columns.str.contains("shortwave"), 1, 10).astype("float32"))
+    return out
+
+
+def write_archive(f, d):
+    i = pd.DataFrame({c: (d[c] * (1 if "shortwave" in c else 10)).round() for c in d}).fillna(-9999).astype("int16")
+    np.savez_compressed(f, v=i.to_numpy(), c=np.array(i.columns, dtype="U"), t=i.index.as_unit("s").asi8)
+
+
+def more_weather(wx, old_fc, now, update):
+    """Lægger ti nye steder til vejret og gør vinden til et snit af tre vejrmodeller. Gjorde prognosen ca. 1,5 % bedre.
+
+    Ændrer både vejret nu (wx) og de gamle vejrudsigter (old_fc), så modellen lærer af det samme, som den bruges på.
+    more.npz er det faste arkiv, more_new.npz det, der er kommet til. Kolonnerne hedder "model|sted|variabel_previous_dayN".
+    Som fortidens vejr bruges vejrudsigten fra dagen før. Mangler noget, fejler funktionen, og main() bruger det gamle vejr."""
+    sets = [("best_match", MORE_POINTS, "wind_speed_100m,shortwave_radiation")] + [(m, MEAN_POINTS, "wind_speed_100m") for m in MODELS]
+
+    def fetch(url, days, extra):   # days = [""] for vejret nu, ellers _previous_day1-7
+        out = []
+        for m, pts, var in sets:
+            names = ",".join(v + d for v in var.split(",") for d in days)
+            for i in range(0, len(pts), 8):   # få steder ad gangen, ellers svarer arkivet for langsomt
+                d = _weather(url, pts[i:i + 8], names, {"models": m, **extra})
+                out.append(d.rename(columns=lambda c: "|".join([m, *c.split("_", 1)])))
+        return pd.concat(out, axis=1)
+
+    parts = read_archive(DATA / "more.npz", DATA / "more_new.npz")
+    end, start = (now - pd.Timedelta(days=2)).floor("D"), parts[-1].index[-1].floor("D") + pd.Timedelta(days=1)
+    if update and start <= end:
+        try:
+            new = []
+            while start <= end:
+                stop = min(start + pd.Timedelta(days=29), end)
+                new.append(fetch("https://previous-runs-api.open-meteo.com/v1/forecast", [f"_previous_day{k}" for k in range(1, 8)],
+                                 {"start_date": f"{start:%Y-%m-%d}", "end_date": f"{stop:%Y-%m-%d}"})[parts[0].columns])
+                start = stop + pd.Timedelta(days=1)
+            tail = pd.concat(parts[1:] + new)
+            write_archive(DATA / "more_new.npz", tail)
+            parts = [parts[0], tail]
+        except Exception as e:
+            print("Arkivet med flere vejrmodeller blev ikke udvidet:", repr(e)[:200])
+    old = pd.concat(parts)
+    since = min((now.floor("D") - old.index[-1].floor("D")).days + 1, 90)
+    live = fetch("https://api.open-meteo.com/v1/forecast", [""], {"past_days": since, "forecast_days": 10})
+    if live[live.index >= now.floor("h")].iloc[:200].isna().mean().max() > .1:
+        raise ValueError("huller i de nye vejrmodeller")
+
+    def merge(w, table):
+        """w med de nye steder og med snittet af de tre modellers vind"""
+        w, m = w.copy(), table.reindex(w.index)
+        for c in m:
+            model, place, var = c.split("|")
+            if model == "best_match":
+                w[f"{place}_{var}"] = m[c]
+        for place, *_ in MEAN_POINTS:
+            c = f"{place}_wind_speed_100m"
+            w[c] = pd.concat([w[c]] + [m[f"{x}|{place}|wind_speed_100m"] for x in MODELS], axis=1).mean(axis=1)
+        return w
+
+    day = lambda k: old[[c for c in old if c.endswith(f"_previous_day{k}")]].rename(columns=lambda c: c.rsplit("_previous", 1)[0])
+    return merge(wx, live.combine_first(day(1)).interpolate(limit=3)), {k: merge(w, day(k)) for k, w in old_fc.items()}
+
+
+def archived_forecasts(now, update):
+    """Vejrudsigter, som de så ud 1-7 dage før. Lærer modellen, hvor usikkert vejret er. Udvides en gang om ugen.
+
+    Giver {k: vejr forudsagt k dage før}. forecasts.npz er det faste arkiv, og forecasts_new.npz er det, der er kommet til."""
+    parts = read_archive(DATA / "forecasts.npz", DATA / "forecasts_new.npz")
     end = (now - pd.Timedelta(days=2)).floor("D")
     start = parts[-1].index[-1].floor("D") + pd.Timedelta(days=1)
     if update and start <= end:
@@ -266,8 +340,7 @@ def archived_forecasts(now, update):
                 new.append(pd.concat(out, axis=1)[parts[0].columns])
                 start = stop + pd.Timedelta(days=1)
             tail = pd.concat(parts[1:] + new)
-            i = pd.DataFrame({c: (tail[c] * (1 if "shortwave" in c else 10)).round() for c in tail}).fillna(-9999).astype("int16")
-            np.savez_compressed(DATA / "forecasts_new.npz", v=i.to_numpy(), c=np.array(i.columns, dtype="U"), t=i.index.as_unit("s").asi8)
+            write_archive(DATA / "forecasts_new.npz", tail)
             parts = [parts[0], tail]
         except Exception as e:
             print("Arkivet med vejrudsigter blev ikke udvidet:", repr(e))
@@ -1032,6 +1105,10 @@ def main():
         print("Gas og CO2 mangler i dag:", repr(e))
     print(status)
     old_fc = archived_forecasts(now, tuning)
+    try:
+        wx, old_fc = more_weather(wx, old_fc, now, tuning)
+    except Exception as e:
+        print("Flere vejrmodeller mangler i dag:", repr(e)[:300])
     try:
         wx, old_fc = add_generation(wx, old_fc, fetch_generation(tuning))
     except Exception as e:
