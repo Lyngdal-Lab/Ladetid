@@ -5,8 +5,9 @@ on:
     paths: ["ios/**", ".github/workflows/iphone.yml"]
   workflow_dispatch:
 jobs:
+  # GitHub mangler ofte Mac'er, så tre slags prøves på samme tid. Den første, der bliver færdig, er nok.
   byg:
-    strategy: {fail-fast: false, matrix: {mac: [macos-26, macos-15]}}
+    strategy: {fail-fast: false, matrix: {mac: [xcode-27, macos-26-intel, macos-15-intel]}}
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
     defaults: {run: {working-directory: ios}}
