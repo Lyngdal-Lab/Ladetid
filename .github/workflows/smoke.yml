@@ -1,9 +1,8 @@
-name: Energy-Charts-test
+name: Vejrmodeller
 on: {push: {branches: [tabpfn], paths: [lab/tab.py]}}
 jobs:
   t:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q "pandas<4" "scikit-learn<2" requests holidays; python3 -u lab/tab.py
+      - run: pip install -q requests; python3 -u lab/tab.py
