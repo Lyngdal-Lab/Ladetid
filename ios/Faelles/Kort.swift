@@ -1,0 +1,141 @@
+// Tegningen af widgetten. Ligger for sig selv, så appen kan vise den samme tegning som eksempel.
+import SwiftUI
+
+enum Mode: String { case hours, days }
+
+/// Symbol og farve for en pris: blad = billig, lyn = middel, flamme = dyr, trekant = meget dyr
+struct Level {
+    let symbol: String, color: Color, sky: [Color]
+    init(_ p: Double) {
+        switch p {
+        case ..<PRICE_LOW:
+            (symbol, color) = ("leaf.fill", Color(red: 0.55, green: 0.93, blue: 0.62))
+            sky = [Color(red: 0.13, green: 0.47, blue: 0.33), Color(red: 0.06, green: 0.32, blue: 0.23)]
+        case ..<PRICE_HIGH:
+            (symbol, color) = ("bolt.fill", Color(red: 1, green: 0.84, blue: 0.30))
+            sky = [Color(red: 0.36, green: 0.43, blue: 0.51), Color(red: 0.24, green: 0.30, blue: 0.38)]
+        case ..<PRICE_EXTREME:
+            (symbol, color) = ("flame.fill", Color(red: 1, green: 0.66, blue: 0.35))
+            sky = [Color(red: 0.58, green: 0.33, blue: 0.22), Color(red: 0.40, green: 0.19, blue: 0.16)]
+        default:
+            (symbol, color) = ("exclamationmark.triangle.fill", Color(red: 1, green: 0.80, blue: 0.35))
+            sky = [Color(red: 0.56, green: 0.16, blue: 0.17), Color(red: 0.34, green: 0.07, blue: 0.11)]
+        }
+    }
+}
+
+struct Sky: View {
+    let price: Double
+    var body: some View { LinearGradient(colors: Level(price).sky, startPoint: .top, endPoint: .bottom) }
+}
+
+/// Knappen til at skifte visning. Widgetten bruger en AppIntent og appen en almindelig handling.
+typealias ModeButton = (Mode, AnyView) -> AnyView
+
+/// Den brede widget
+struct MediumCard: View {
+    let s: Snapshot
+    let mode: Mode
+    let button: ModeButton
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: -3) {
+                    Text(s.place.name).font(.system(size: 16, weight: .semibold))
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Text(kr(s.now)).font(.system(size: 34, weight: .light))
+                        Text("kr/kWh").font(.system(size: 12, weight: .medium)).opacity(0.75)
+                    }
+                }
+                Spacer(minLength: 8)
+                VStack(alignment: .trailing, spacing: 5) {
+                    if let b = s.best {
+                        Label("\(dayName(b.start, from: s.date).capitalized(with: dk.locale)) \(b.span)", systemImage: "powerplug.fill")
+                            .labelStyle(Tight())
+                            .font(.system(size: 14, weight: .semibold))
+                            .accessibilityLabel("Lad \(dayName(b.start, from: s.date)) klokken \(b.span)")
+                    }
+                    Text("H: \(kr(s.high))  L: \(kr(s.low))").font(.system(size: 13, weight: .medium)).opacity(0.85)
+                }
+                .padding(.top, 2)
+            }
+            Spacer(minLength: 4)
+            HStack(spacing: 0) {
+                if mode == .hours {
+                    ForEach(s.hours.prefix(7)) { h in
+                        column(h.id == s.hours[0].id ? "Nu" : two(h.hour), h.price, known: h.known,
+                               best: s.best.map { $0.start <= h.start && h.start < $0.end } ?? false)
+                    }
+                } else {
+                    ForEach(s.days.prefix(7)) { d in
+                        column(dayName(d.start, from: s.date, short: true).capitalized(with: dk.locale), d.price, known: d.known,
+                               best: s.best.map { dk.isDate($0.start, inSameDayAs: d.start) } ?? false)
+                    }
+                }
+            }
+            .padding(.horizontal, -6)
+            Spacer(minLength: 4)
+            HStack(spacing: 3) {
+                tab("Timer", .hours)
+                tab("Dage", .days)
+            }
+            .padding(2)
+            .background(.white.opacity(0.12), in: Capsule())
+        }
+        .foregroundStyle(.white)
+        .monospacedDigit()
+    }
+
+    /// Én kolonne: tid, symbol og pris. Prognoser er lidt svagere end kendte priser; ladetidspunktet får en lys ramme.
+    func column(_ title: String, _ price: Double, known: Bool, best: Bool) -> some View {
+        let l = Level(price)
+        return VStack(spacing: 3) {
+            Text(title).font(.system(size: 11, weight: .semibold)).opacity(best ? 1 : 0.7)
+            Image(systemName: best ? "powerplug.fill" : l.symbol).font(.system(size: 15)).foregroundStyle(best ? .white : l.color).frame(height: 18)
+            Text(kr(price)).font(.system(size: 13, weight: .semibold)).opacity(known || best ? 1 : 0.8)
+        }
+        .lineLimit(1).minimumScaleFactor(0.8)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 4)
+        .background(.white.opacity(best ? 0.18 : 0), in: RoundedRectangle(cornerRadius: 10))
+    }
+
+    func tab(_ title: String, _ m: Mode) -> some View {
+        button(m, AnyView(
+            Text(title).font(.system(size: 12, weight: .semibold))
+                .opacity(m == mode ? 1 : 0.7)
+                .frame(maxWidth: .infinity).frame(height: 22)
+                .background(.white.opacity(m == mode ? 0.22 : 0), in: Capsule())
+                .contentShape(Capsule())))
+    }
+}
+
+/// Den lille widget: kun prisen nu og hvornår man skal lade
+struct SmallCard: View {
+    let s: Snapshot
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text(s.place.name).font(.system(size: 15, weight: .semibold)).lineLimit(1)
+                Spacer()
+                Image(systemName: Level(s.now).symbol).foregroundStyle(Level(s.now).color)
+            }
+            Text(kr(s.now)).font(.system(size: 40, weight: .light))
+            Text("kr/kWh nu").font(.system(size: 12, weight: .medium)).opacity(0.75)
+            Spacer()
+            if let b = s.best {
+                Label("Lad \(dayName(b.start, from: s.date))", systemImage: "powerplug.fill").labelStyle(Tight()).font(.system(size: 13, weight: .medium))
+                Text("kl. \(b.span)").font(.system(size: 17, weight: .semibold))
+            }
+        }
+        .foregroundStyle(.white)
+        .monospacedDigit()
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Symbol og tekst tæt sammen
+struct Tight: LabelStyle {
+    func makeBody(configuration c: Configuration) -> some View { HStack(spacing: 5) { c.icon; c.title } }
+}

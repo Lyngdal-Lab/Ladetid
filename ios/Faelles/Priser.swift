@@ -1,0 +1,127 @@
+// Henter prognosen og regner spotpriser om til det, man betaler i stikkontakten.
+// Samme regnestykke som priceRows() i docs/index.html. Bruges af både appen og widgetten.
+import Foundation
+
+let WEB = URL(string: "https://lyngdal-lab.github.io/Ladetid/")!
+
+// Grænser i kr/kWh for de fire symboler
+let PRICE_LOW = 1.0, PRICE_HIGH = 2.0, PRICE_EXTREME = 3.4
+
+/// Dansk kalender, så timer og dage passer, også når telefonen er i udlandet
+let dk: Calendar = {
+    var c = Calendar(identifier: .iso8601)
+    c.timeZone = TimeZone(identifier: "Europe/Copenhagen")!
+    c.locale = Locale(identifier: "da_DK")
+    return c
+}()
+
+/// docs/data.json, kun de dele widgetten bruger
+struct Forecast: Codable {
+    struct Area: Codable { let rows: [[Double]] }  // [tid, spot, lav, høj, kendt, lidt vind] uden moms
+    struct Grid: Codable { let name: String; let days: [String: [Double]] }  // dag: [lav, høj, spids]
+    let updated: String
+    let areas: [String: Area]
+    let fees: [String: Double]
+    let grids: [String: Grid]
+}
+
+/// Et sted, som man vælger det i widgettens indstillinger
+struct Place {
+    var name = "Hjemme"
+    var grid = "5790000610099"  // Dinel
+    var hours = 4  // timer, bilen skal lade
+    var supplement = 0.0  // elselskabets tillæg i øre/kWh
+
+    // Netselskaber øst for Storebælt: Cerius, Radius, Elektrus, TREFOR Øst og Zeanet. Resten ligger vest for.
+    static let east: Set = ["5790000705184", "5790000705689", "5790000836239", "5790000706686", "5790001089375"]
+    var area: String { Self.east.contains(grid) ? "DK2" : "DK1" }
+}
+
+struct Hour: Identifiable {
+    let start: Date
+    let price: Double  // kr/kWh, alt inkl.
+    let known: Bool  // false = prognose
+    var id: Date { start }
+    var hour: Int { dk.component(.hour, from: start) }
+}
+
+struct Day: Identifiable {
+    let start: Date
+    let price: Double  // gennemsnit af dagens (resterende) timer
+    let known: Bool
+    var id: Date { start }
+}
+
+/// Det billigste sammenhængende tidsrum at lade i
+struct Window {
+    let start: Date, end: Date, price: Double, known: Bool
+}
+
+/// Alt, hvad widgetten viser på et bestemt tidspunkt
+struct Snapshot {
+    let place: Place
+    let date: Date
+    let hours: [Hour]  // fra nu og frem
+    let days: [Day]
+    let best: Window?
+    let high: Double, low: Double  // dagens dyreste og billigste time
+    var now: Double { hours.first?.price ?? 0 }
+
+    init?(_ f: Forecast, place: Place, at date: Date) {
+        guard let rows = f.areas[place.area]?.rows, let grid = f.grids[place.grid] else { return nil }
+        let key = DateFormatter()
+        key.calendar = dk; key.timeZone = dk.timeZone; key.dateFormat = "yyyy-MM-dd"
+        let all: [Hour] = rows.compactMap { r in
+            let t = Date(timeIntervalSince1970: r[0]), d = key.string(from: t), h = dk.component(.hour, from: t)
+            guard let fee = f.fees[d], let tariff = grid.days[d] else { return nil }
+            let net = tariff[h < 6 ? 0 : (17..<21).contains(h) ? 2 : 1]
+            return Hour(start: t, price: (r[1] + fee + net) * 1.25 + place.supplement / 100, known: r[4] == 1)
+        }
+        let ahead = all.filter { $0.start.addingTimeInterval(3600) > date }
+        guard let first = ahead.first else { return nil }
+        self.place = place; self.date = date; hours = ahead
+
+        days = Dictionary(grouping: ahead) { dk.startOfDay(for: $0.start) }
+            .map { d, h in Day(start: d, price: h.map(\.price).reduce(0, +) / Double(h.count), known: h.allSatisfy(\.known)) }
+            .sorted { $0.start < $1.start }
+        let today = all.filter { dk.isDate($0.start, inSameDayAs: first.start) }.map(\.price)
+        high = today.max()!; low = today.min()!
+
+        let n = max(1, place.hours)
+        best = (0..<max(0, ahead.count - n + 1)).map { i -> Window in
+            let w = ahead[i..<i + n]
+            return Window(start: w.first!.start, end: w.last!.start.addingTimeInterval(3600),
+                          price: w.map(\.price).reduce(0, +) / Double(n), known: w.allSatisfy(\.known))
+        }.min { $0.price < $1.price }
+    }
+}
+
+/// Henter prognosen. Uden net bruges den seneste, der blev hentet.
+enum Store {
+    static var file: URL { FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appending(path: "data.json") }
+
+    static func load() async -> Forecast? {
+        var q = URLRequest(url: WEB.appending(path: "data.json"), cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
+        q.setValue("Ladetid iPhone", forHTTPHeaderField: "User-Agent")
+        if let (d, _) = try? await URLSession.shared.data(for: q), let f = try? JSONDecoder().decode(Forecast.self, from: d) {
+            try? d.write(to: file)
+            return f
+        }
+        return (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(Forecast.self, from: $0) }
+    }
+}
+
+// Tekster
+func kr(_ v: Double) -> String { v.formatted(.number.precision(.fractionLength(2)).locale(Locale(identifier: "da_DK"))) }
+func two(_ h: Int) -> String { String(format: "%02d", h) }
+
+/// "i dag", "i morgen" eller "man."
+func dayName(_ d: Date, from now: Date, short: Bool = false) -> String {
+    if dk.isDate(d, inSameDayAs: now) { return "i dag" }
+    if !short, dk.isDate(d, inSameDayAs: now.addingTimeInterval(86400)) { return "i morgen" }
+    return ["søn.", "man.", "tir.", "ons.", "tor.", "fre.", "lør."][dk.component(.weekday, from: d) - 1]
+}
+
+extension Window {
+    var span: String { "\(two(dk.component(.hour, from: start)))–\(two(dk.component(.hour, from: end)))" }
+}
