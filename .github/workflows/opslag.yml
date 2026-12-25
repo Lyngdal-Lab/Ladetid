@@ -7,5 +7,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          pip install -q requests; python3 -u opslag.py
+          pip install -q requests pandas; python3 -u opslag.py
           git config user.name elpris-bot; git config user.email elpris-bot@users.noreply.github.com
+          if [ -f flow.csv.gz ]; then git add flow.csv.gz; git commit -qm 'Energinets kabelflow til test'; git pull -q --rebase; git push -q; fi
