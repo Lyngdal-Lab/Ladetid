@@ -1,0 +1,9 @@
+name: Dag26
+on: {push: {branches: [lab], paths: [dag26.py]}}
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install "pandas<4" "scikit-learn<2" requests holidays
+      - run: python3 -u dag26.py
