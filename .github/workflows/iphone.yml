@@ -4,6 +4,7 @@ on:
   push:
     paths: ["ios/**", ".github/workflows/iphone.yml"]
   workflow_dispatch:
+permissions: {contents: write}
 jobs:
   # GitHub mangler ofte de nyeste Mac'er (macos-26). Intel-udgaven har sin egen kø og er nemmere at få.
   byg:
@@ -37,5 +38,11 @@ jobs:
         run: |
           xcodebuild test-without-building -project Ladetid.xcodeproj -scheme Ladetid -destination "id=$ID" -derivedDataPath ud -resultBundlePath res.xcresult > test.txt 2>&1 || grep -E "error|Button|SearchField" test.txt | head -80
       - run: xcrun xcresulttool export attachments --path res.xcresult --output-path billeder/hjem || true
-      - uses: actions/upload-artifact@v4
-        with: {name: "billeder-${{ matrix.mac }}", path: ios/billeder}
+      - name: Gem billederne på grenen "billeder"
+        if: always()
+        run: |
+          cp test.txt billeder/ 2>/dev/null || true
+          find billeder -name "*.png" -exec sips -Z 1300 {} \; > /dev/null
+          rm -rf /tmp/b && cp -r billeder /tmp/b && cd /tmp/b && git init -q && git checkout -qb billeder && git add . 
+          git -c user.name=elpris-bot -c user.email=elpris-bot@users.noreply.github.com commit -qm "Skærmbilleder"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" billeder
