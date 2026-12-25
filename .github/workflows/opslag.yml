@@ -7,6 +7,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          pip install -q requests; python3 -u kabler.py
+          pip install -q requests; python3 -u opslag.py
           git config user.name elpris-bot; git config user.email elpris-bot@users.noreply.github.com
-          if [ -f jao.csv ]; then git add jao.csv; git commit -qm "Kabeldata til test"; git pull -q --rebase; git push -q; fi
