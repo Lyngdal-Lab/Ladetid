@@ -40,6 +40,7 @@ struct Place {
 struct Hour: Identifiable {
     let start: Date
     let price: Double  // kr/kWh, alt inkl.
+    let lo: Double, hi: Double  // usikkerheden. Det samme som prisen, når den er kendt
     let known: Bool  // false = prognose
     var id: Date { start }
     var hour: Int { dk.component(.hour, from: start) }
@@ -54,23 +55,25 @@ struct Block: Identifiable {
 struct Day: Identifiable {
     let start: Date
     let price: Double  // gennemsnit af dagens (resterende) timer
+    let low: Double, high: Double  // dagens billigste og dyreste (resterende) time
     let known: Bool
     var id: Date { start }
 }
 
 /// Det billigste sammenhængende tidsrum at lade i
 struct Window {
-    let start: Date, end: Date, price: Double, known: Bool
+    let start: Date, end: Date, price: Double, lo: Double, hi: Double, known: Bool
 }
 
-/// Alt, hvad widgetten viser på et bestemt tidspunkt
+/// Alt, hvad widgetten og appen viser på et bestemt tidspunkt
 struct Snapshot {
     let place: Place
     let date: Date
     let hours: [Hour]  // fra nu og frem
     let blocks: [Block]  // det næste døgn, tre timer ad gangen
     let days: [Day]
-    let best: Window?
+    let best: Window?  // billigst af alle
+    let bestKnown: Window?  // billigst af dem, hvor alle timer har en kendt pris
     let high: Double, low: Double  // dagens dyreste og billigste time
     var now: Double { hours.first?.price ?? 0 }
 
@@ -82,8 +85,12 @@ struct Snapshot {
             let t = Date(timeIntervalSince1970: r[0]), d = key.string(from: t), h = dk.component(.hour, from: t)
             guard let fee = f.fees[d], let tariff = grid.days[d] else { return nil }
             let net = tariff[h < 6 ? 0 : (17..<21).contains(h) ? 2 : 1]
-            let total = (r[1] + fee + net) * 1.25 + place.supplement / 100, known = r[4] == 1
-            return Hour(start: t, price: known ? total : max(0, total), known: known)  // en prognose viser aldrig under 0 kr
+            let known = r[4] == 1
+            func total(_ spot: Double) -> Double {
+                let v = (spot + fee + net) * 1.25 + place.supplement / 100
+                return known ? v : max(0, v)  // en prognose viser aldrig under 0 kr
+            }
+            return Hour(start: t, price: total(r[1]), lo: total(r[2]), hi: total(r[3]), known: known)
         }
         let ahead = all.filter { $0.start.addingTimeInterval(3600) > date }
         guard let first = ahead.first else { return nil }
@@ -95,17 +102,24 @@ struct Snapshot {
                          price: b.map(\.price).reduce(0, +) / 3, known: b.allSatisfy(\.known))
         }
         days = Dictionary(grouping: ahead) { dk.startOfDay(for: $0.start) }
-            .map { d, h in Day(start: d, price: h.map(\.price).reduce(0, +) / Double(h.count), known: h.allSatisfy(\.known)) }
+            .map { d, h in
+                let p = h.map(\.price)
+                return Day(start: d, price: p.reduce(0, +) / Double(p.count), low: p.min()!, high: p.max()!, known: h.allSatisfy(\.known))
+            }
             .sorted { $0.start < $1.start }
         let today = all.filter { dk.isDate($0.start, inSameDayAs: first.start) }.map(\.price)
         high = today.max()!; low = today.min()!
 
         let n = max(1, place.hours)
-        best = (0..<max(0, ahead.count - n + 1)).map { i -> Window in
+        // Alle perioder på n timer i træk
+        let windows = (0..<max(0, ahead.count - n + 1)).map { i -> Window in
             let w = ahead[i..<i + n]
+            func mean(_ k: KeyPath<Hour, Double>) -> Double { w.map { $0[keyPath: k] }.reduce(0, +) / Double(n) }
             return Window(start: w.first!.start, end: w.last!.start.addingTimeInterval(3600),
-                          price: w.map(\.price).reduce(0, +) / Double(n), known: w.allSatisfy(\.known))
-        }.min { $0.price < $1.price }
+                          price: mean(\.price), lo: mean(\.lo), hi: mean(\.hi), known: w.allSatisfy(\.known))
+        }
+        best = windows.min { $0.price < $1.price }
+        bestKnown = windows.filter(\.known).min { $0.price < $1.price }
     }
 }
 
@@ -148,6 +162,12 @@ func dayName(_ d: Date, from now: Date, short: Bool = false) -> String {
     if dk.isDate(d, inSameDayAs: now) { return "i dag" }
     if !short, dk.isDate(d, inSameDayAs: now.addingTimeInterval(86400)) { return "i morgen" }
     return ["søn.", "man.", "tir.", "ons.", "tor.", "fre.", "lør."][dk.component(.weekday, from: d) - 1]
+}
+
+/// "i dag", "i morgen" eller "mandag"
+func dayNameLong(_ d: Date, from now: Date) -> String {
+    let s = dayName(d, from: now)
+    return s.hasSuffix(".") ? ["søndag", "mandag", "tirsdag", "onsdag", "torsdag", "fredag", "lørdag"][dk.component(.weekday, from: d) - 1] : s
 }
 
 extension Window {
