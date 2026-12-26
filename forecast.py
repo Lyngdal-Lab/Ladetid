@@ -71,6 +71,12 @@ POINTS = [("hornsrev", 55.5, 7.8), ("tyskebugt", 54.2, 6.5), ("nordsoe", 56.5, 6
 EXTRA_POINTS = [("doggerbanke", 54.7, 2.0), ("oestersoe", 55.0, 13.0), ("sydsverige", 57.0, 14.0),
                 ("holland", 53.0, 5.0), ("sydnorge", 59.5, 7.5)]
 
+# Jævnstrømskabler fra Vestdanmark: (navn i appen, normal kapacitet i MW). Bruges kun til nyheden i appen, når et kabel
+# mangler kapacitet. Forbindelserne til Tyskland og fra Sjælland til Sverige er luftledninger og vekselstrøm uden et fast loft.
+CABLES = {"ExchangeNorway": ("Kablerne til Norge", 1632), "ExchangeSweden": ("Kablerne til Sverige", 715),
+          "ExchangeNetherlands": ("Kablet til Holland", 700), "ExchangeGreatBritain": ("Kablet til England", 1456),
+          "ExchangeGreatBelt": ("Storebæltskablet", 590)}
+
 # ==================== Faste navne og adresser ====================
 TZ = "Europe/Copenhagen"
 DOCS = Path(__file__).parent / "docs"
@@ -295,6 +301,43 @@ def fuel_table(days):
     cost = (2 * g + .4 * c) * 7.46 / 1000
     # shift(2): dagen ref er i morgen, når prognosen laves, så det nyeste sikre tal er fra i går
     return pd.DataFrame({"ccgt": cost, "ccgt_d": cost - cost.rolling(7, min_periods=3).mean(), "_gas": g, "_co2": c}).shift(2)
+
+
+def fetch_flows(now):
+    """Målt strøm på kablerne til udlandet de seneste 14 døgn, snit pr. time i MW (Energinet). Eksport er negativ."""
+    j = get(EDS + "ElectricityProdex5MinRealtime", {
+        "start": str((now - pd.Timedelta(days=14)).date()), "limit": 0, "filter": '{"PriceArea":["DK1"]}',
+        "columns": ",".join(["Minutes5UTC", *CABLES])})
+    d = pd.DataFrame(j["records"])
+    d["t"] = pd.to_datetime(d["Minutes5UTC"])
+    # asfreq giver tomme timer, hvor målingen mangler, så et hul ikke ligner et kabel uden strøm
+    return d.set_index("t")[list(CABLES)].astype(float).resample("1h").mean().asfreq("1h")
+
+
+def limited_cables(flows):
+    """Kabler, der ser ud til at mangle kapacitet lige nu. Vises som nyhed i appen, men bruges ikke i prognosen.
+
+    Et kabel med lidt strøm er ikke nødvendigvis i stykker, for der kan bare være lidt at handle med. Derfor skal
+    strømmen have ramt det samme, lave loft i mindst 4 af 24 timer. Nyheden bliver stående, til strømmen kommer over
+    loftet igen. Prøvet mod ENTSO-E's meldinger om kablerne i 2026."""
+    out = []
+    for c, (name, normal) in CABLES.items():
+        f = flows[c].abs().dropna()
+        for end in range(len(f), 23, -1):          # baglæns: find det nyeste døgn med et loft
+            day = f.iloc[end - 24:end]
+            top = day.max()
+            if top < .75 * normal and (day >= top * .97).sum() >= 4:
+                break
+        else:
+            continue
+        limit = max(top * 1.05, 20)
+        if f.iloc[end:].max() > limit:             # der har været mere strøm siden, så kablet er i orden igen
+            continue
+        over = f.index[f > limit]                  # loftet begyndte timen efter, at der sidst var mere strøm
+        since = over[-1] + pd.Timedelta(hours=1) if len(over) else None
+        out.append({"name": name, "mw": int(round(top)), "normal": normal,
+                    "since": str(since.tz_localize("UTC").tz_convert(TZ).date()) if since is not None else None})
+    return out
 
 
 def fetch_outages():
@@ -1060,6 +1103,10 @@ def main():
         status["gas"], status["co2"] = round(float(fuel._gas.iloc[-1]), 1), round(float(fuel._co2.iloc[-1]), 1)
     except Exception as e:
         print("Gas og CO2 mangler i dag:", repr(e))
+    try:
+        status["cables"] = limited_cables(fetch_flows(now))
+    except Exception as e:
+        print("Strømmen på udlandskablerne mangler i dag:", repr(e)[:300])
     print(status)
     old_fc = archived_forecasts(now, tuning)
     try:
