@@ -143,7 +143,7 @@ struct HoursCard: View {
                 .scrollTargetLayout()
             }
             .scrollPosition(id: $front, anchor: .leading)
-            .scrollTargetBehavior(.viewAligned)
+            .scrollTargetBehavior(.viewAligned(limitBehavior: .never))  // et hurtigt stryg må gerne nå flere døgn frem
             .accessibilityIdentifier("timer")
             .padding(.horizontal, -8)
         }
@@ -161,7 +161,14 @@ struct HoursCard: View {
         }
         .lineLimit(1).fixedSize(horizontal: true, vertical: false)
         .frame(width: 56).padding(.vertical, 8)
-        .background(.white.opacity(charge ? 0.2 : 0))
+        // Ét samlet lyst felt med runde hjørner i begge ender
+        .background {
+            if charge {
+                let start = h.start == best.start, end = h.start.addingTimeInterval(3600) == best.end
+                UnevenRoundedRectangle(topLeadingRadius: start ? 12 : 0, bottomLeadingRadius: start ? 12 : 0, bottomTrailingRadius: end ? 12 : 0, topTrailingRadius: end ? 12 : 0)
+                    .fill(Color(red: 0.25, green: 0.45, blue: 0.37)).padding(.trailing, end ? 0 : -1)
+            }
+        }
         .overlay(alignment: .leading) { if midnight { Rectangle().fill(.white.opacity(0.3)).frame(width: 1) } }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(dayNameLong(h.start, from: s.date)) klokken \(h.hour): \(kr(h.price)) kroner" + (h.known ? "" : ", prognose") + (charge ? ", bedste ladetid" : ""))
@@ -225,11 +232,13 @@ struct BestCard: View {
 struct GraphCard: View {
     let s: Snapshot
     @State var week = !Demo.has("-doegn")
-    @State var touched: Date? = Demo.value("-time").flatMap(Double.init).map { Date.now.addingTimeInterval($0 * 3600) }
+    @State var touched: Date?  // hvor fingeren er lige nu
+    /// Den valgte time. Bliver stående, når fingeren slippes
+    @State var picked: Date? = Demo.value("-time").flatMap(Double.init).map { Date.now.addingTimeInterval($0 * 3600) }
 
     var body: some View {
         let shown = week ? s.hours : Array(s.hours.prefix(48))
-        let hour = touched.flatMap { t in shown.last { $0.start <= t } }
+        let hour = picked.flatMap { t in shown.last { $0.start <= t } }
         let from = shown.first!.start, to = shown.last!.start.addingTimeInterval(3600)
         let top = max(1, shown.map(\.hi).max()! * 1.12), bottom = min(0, shown.map(\.lo).min()!)
         Card(title: "Pris time for time", symbol: "chart.xyaxis.line") {
@@ -274,6 +283,7 @@ struct GraphCard: View {
             .chartXScale(domain: from...to)
             .chartYScale(domain: bottom...top)
             .chartXSelection(value: $touched)
+            .onChange(of: touched) { _, t in if let t { picked = t } }
             .chartXAxis {
                 AxisMarks(values: ticks(from, to)) { v in
                     AxisGridLine().foregroundStyle(.white.opacity(0.12))

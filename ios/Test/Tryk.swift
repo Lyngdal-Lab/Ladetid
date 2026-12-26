@@ -22,10 +22,11 @@ final class Tryk: XCTestCase {
         app.swipeUp(); sleep(2); app.swipeUp(); sleep(3); shot("tryk-4-nederst")
         let graph = app.descendants(matching: .any)["graf"].firstMatch
         XCTAssert(graph.exists, "Ingen graf")
-        // Træk med fingeren, og tag billedet, mens den stadig holder
+        // Træk med fingeren. Den valgte time bliver stående bagefter
         let a = graph.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)), b = graph.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.5))
-        DispatchQueue.global().asyncAfter(deadline: .now() + 6) { self.shot("tryk-5-graf") }
-        a.press(forDuration: 0.6, thenDragTo: b, withVelocity: .slow, thenHoldForDuration: 12)
+        a.press(forDuration: 0.6, thenDragTo: b, withVelocity: .slow, thenHoldForDuration: 1)
+        sleep(3); shot("tryk-5-graf")
+        XCTAssertFalse(app.staticTexts["Træk hen over grafen"].exists, "Grafen valgte ingen time")
         print("RESULTAT tryk: færdig")
     }
 }
