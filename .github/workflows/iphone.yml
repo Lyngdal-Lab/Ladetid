@@ -40,7 +40,7 @@ jobs:
           xcrun simctl spawn $id defaults read com.apple.Accessibility ReduceMotionEnabled
           xcrun simctl install $id ud/Build/Products/Debug-iphonesimulator/Ladetid.app
           foto() { xcrun simctl terminate $id dk.lyngdallab.ladetid || true; xcrun simctl launch $id dk.lyngdallab.ladetid "${@:2}"; sleep 22; xcrun simctl io $id screenshot billeder/$1.png; }
-          foto forside-0; foto forside-1; foto forside-2 -rul graf -time 30; foto forside-3 -rul uge -doegn; foto widget -widget
+          foto forside-1; foto forside-1; foto forside-2 -rul graf -time 30; foto forside-3 -rul uge -doegn; foto widget -widget
       # Prøven på hjemmeskærmen tager lang tid og kører kun, når der står [hjem] i beskeden til ændringen
       - name: Læg widgetten på hjemmeskærmen
         if: contains(github.event.head_commit.message, '[hjem]')
