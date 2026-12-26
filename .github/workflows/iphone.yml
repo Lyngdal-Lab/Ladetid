@@ -39,12 +39,19 @@ jobs:
           xcrun simctl spawn $id defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
           xcrun simctl spawn $id defaults read com.apple.Accessibility ReduceMotionEnabled
           xcrun simctl install $id ud/Build/Products/Debug-iphonesimulator/Ladetid.app
-          xcrun simctl launch $id dk.lyngdallab.ladetid -widget; sleep 25; xcrun simctl io $id screenshot billeder/eksempel.png
+          foto() { xcrun simctl terminate $id dk.lyngdallab.ladetid || true; xcrun simctl launch $id dk.lyngdallab.ladetid "${@:2}"; sleep 22; xcrun simctl io $id screenshot billeder/$1.png; }
+          foto forside-0; foto forside-1; foto forside-2 -rul graf -time 30; foto forside-3 -rul uge -doegn; foto widget -widget
+      # Prøven på hjemmeskærmen tager lang tid og kører kun, når der står [hjem] i beskeden til ændringen
+      - name: Læg widgetten på hjemmeskærmen
+        if: contains(github.event.head_commit.message, '[hjem]')
+        run: |
+          id=$ID
           # Læg widgetterne på hjemmeskærmen, mens telefonen er slukket
           sb=~/Library/Developer/CoreSimulator/Devices/$id/data/Library/SpringBoard
           sleep 20; xcrun simctl shutdown $id; ls -la $sb; python3 Test/laeg_widget.py $sb | tee billeder/laeg.txt
           xcrun simctl boot $id; xcrun simctl bootstatus $id; sleep 60; xcrun simctl io $id screenshot billeder/hjem-efter-start.png; uptime
       - name: Widget på hjemmeskærmen
+        if: contains(github.event.head_commit.message, '[hjem]')
         continue-on-error: true
         run: |
           sysctl -n hw.model hw.ncpu machdep.cpu.brand_string; uptime
@@ -53,11 +60,12 @@ jobs:
           # Systemloggen fortæller, hvorfor hjemmeskærmen genstartede
           xcrun simctl spawn $ID log show --last 15m --style compact --predicate '(process == "SpringBoard" AND messageType >= 16) OR eventMessage CONTAINS[c] "dk.lyngdallab" OR (eventMessage CONTAINS "SpringBoard" AND (eventMessage CONTAINS[c] "exit" OR eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "watchdog" OR eventMessage CONTAINS[c] "crash"))' > log.txt 2>&1 || true
           wc log.txt; ls -t ~/Library/Logs/DiagnosticReports | head -30
-      - run: xcrun xcresulttool export attachments --path res.xcresult --output-path billeder/hjem || true
+      - if: contains(github.event.head_commit.message, '[hjem]')
+        run: xcrun xcresulttool export attachments --path res.xcresult --output-path billeder/hjem || true
       - name: Gem billederne på grenen "billeder"
         if: always()
         run: |
-          cp test.txt billeder/ 2>/dev/null || true; gzip -c log.txt > billeder/log.txt.gz || true
+          mkdir -p billeder; cp test.txt billeder/ 2>/dev/null || true; cp byg.txt billeder/ || true; test -f log.txt && gzip -c log.txt > billeder/log.txt.gz || true
           for f in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | grep -E "SpringBoard|chronod|Ladetid|backboardd|WidgetRenderer" | head -8); do head -c 200000 "$f" > "billeder/ned-$(basename "$f").txt"; done || true
           find billeder -name "*.mp4" -delete; find billeder -name "*.png" -exec sips -Z 1300 {} \; > /dev/null
           rm -rf /tmp/b && cp -r billeder /tmp/b && cd /tmp/b && git init -q && git checkout -qb billeder-${{ matrix.mac }} && git add . 

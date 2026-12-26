@@ -1,26 +1,13 @@
-// Appen: viser Ladetid fra nettet og en side, der viser widgetten.
+// Appens start, websiden med alle detaljer og eksemplerne på widgetten. Selve forsiden ligger i Forside.swift.
 import SwiftUI
 import WebKit
 
 @main
 struct LadetidApp: App {
-    // Startes appen med "-widget", åbner den direkte på eksemplerne. Bruges til skærmbilleder.
-    @State var gallery = ProcessInfo.processInfo.arguments.contains("-widget")
-    var body: some Scene {
-        WindowGroup {
-            Web(url: WEB)
-                .ignoresSafeArea(edges: .bottom)
-                .safeAreaInset(edge: .bottom) {
-                    Button { gallery = true } label: { Label("Widget", systemImage: "square.grid.2x2").font(.footnote.weight(.semibold)) }
-                        .padding(8)
-                        .frame(maxWidth: .infinity)
-                        .background(.bar)
-                }
-                .sheet(isPresented: $gallery) { Gallery() }
-        }
-    }
+    var body: some Scene { WindowGroup { Front() } }
 }
 
+/// Ladetid fra nettet. Her ligger alt det, forsiden ikke viser: historik, hvor god prognosen er, og hvilke data den bruger
 struct Web: UIViewRepresentable {
     let url: URL
     func makeUIView(context: Context) -> WKWebView {
