@@ -1,4 +1,4 @@
-// Forsiden: prisen nu, bedste tidspunkt at lade, graf og ugens dage. Tallene kommer fra Snapshot i Faelles/Priser.swift.
+// Forsiden er bygget som en vejrapp: prisen nu, de næste timer, de næste dage og derefter ladetid og graf. Tallene kommer fra Snapshot i Faelles/Priser.swift.
 import Charts
 import SwiftUI
 
@@ -11,6 +11,8 @@ struct Front: View {
     @State var forecast: Forecast?
     @State var failed = false
     @State var now = Date.now
+    /// Den time, der står forrest i timestriben. Ændres både, når man ruller, og når man trykker på en dag
+    @State var front: Date?
     @State var sheet: Sheet? = Demo.has("-widget") ? .widget : nil
     enum Sheet: String, Identifiable { case web, widget; var id: String { rawValue } }
 
@@ -23,9 +25,16 @@ struct Front: View {
                     ScrollView {
                         VStack(spacing: 14) {
                             NowView(s: s)
-                            BestCard(s: s, best: best, hours: $hours)
+                            HoursCard(s: s, best: best, front: $front).id("timer")
+                            WeekCard(s: s) { day in
+                                withAnimation {
+                                    front = s.hours.first { $0.start >= day.start }?.id
+                                    scroll.scrollTo("timer", anchor: .center)
+                                }
+                            }
+                            .id("uge")
+                            BestCard(s: s, best: best, hours: $hours).id("lad")
                             GraphCard(s: s).id("graf")
-                            WeekCard(s: s).id("uge")
                             links
                         }
                         .padding(.horizontal, 16).padding(.bottom, 24)
@@ -114,6 +123,61 @@ struct Card<Content: View>: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.black.opacity(0.2), in: RoundedRectangle(cornerRadius: 20))
+    }
+}
+
+/// Ugens timer på en stribe, man kan rulle i. Overskriften følger med og viser, hvilken dag man er nået til
+struct HoursCard: View {
+    let s: Snapshot, best: Window
+    @Binding var front: Date?
+
+    var body: some View {
+        let first = s.hours.first { $0.id == front } ?? s.hours[0]
+        Card(title: dayTitle(first.start), symbol: "clock") {
+            Text(summary).font(.subheadline)
+            Divider().overlay(.white.opacity(0.2))
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 0) {
+                    ForEach(s.hours) { h in column(h) }
+                }
+                .scrollTargetLayout()
+            }
+            .scrollPosition(id: $front, anchor: .leading)
+            .scrollTargetBehavior(.viewAligned)
+            .accessibilityIdentifier("timer")
+            .padding(.horizontal, -8)
+        }
+    }
+
+    /// Én time: tid, symbol og pris. Døgnets første time viser dagen og får en streg foran. Ladetiden har lys baggrund
+    func column(_ h: Hour) -> some View {
+        let l = Level(h.price), now = h.id == s.hours[0].id, midnight = h.hour == 0 && !now
+        let charge = best.start <= h.start && h.start < best.end
+        return VStack(spacing: 8) {
+            Text(now ? "Nu" : midnight ? dayName(h.start, from: s.date, short: true).capFirst : two(h.hour))
+                .font(.subheadline.weight(now || midnight ? .bold : .medium))
+            Image(systemName: charge ? "powerplug.fill" : l.symbol).font(.title3).foregroundStyle(charge ? .white : l.color).frame(height: 24)
+            Text(kr(h.price)).font(.body.weight(.semibold)).opacity(h.known || charge ? 1 : 0.8)
+        }
+        .lineLimit(1).fixedSize(horizontal: true, vertical: false)
+        .frame(width: 56).padding(.vertical, 8)
+        .background(.white.opacity(charge ? 0.2 : 0))
+        .overlay(alignment: .leading) { if midnight { Rectangle().fill(.white.opacity(0.3)).frame(width: 1) } }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(dayNameLong(h.start, from: s.date)) klokken \(h.hour): \(kr(h.price)) kroner" + (h.known ? "" : ", prognose") + (charge ? ", bedste ladetid" : ""))
+    }
+
+    /// "I dag", "I morgen" eller "Mandag 28. december"
+    func dayTitle(_ d: Date) -> String {
+        let name = dayNameLong(d, from: s.date).capFirst
+        if name.hasPrefix("I ") { return name }
+        return name + " " + d.formatted(Date.FormatStyle(locale: Locale(identifier: "da_DK"), timeZone: dk.timeZone).day().month(.wide))
+    }
+    var summary: String {
+        let lad = "Lad \(dayNameLong(best.start, from: s.date)) kl. \(best.span)."
+        guard let f = s.hours.first(where: { !$0.known }) else { return lad }
+        let last = f.start.addingTimeInterval(-3600)
+        return lad + (f.id == s.hours[0].id ? " Alle priser er prognose." : " Priserne er kendte til og med \(dayNameLong(last, from: s.date)), resten er prognose.")
     }
 }
 
@@ -227,7 +291,7 @@ struct GraphCard: View {
                 }
             }
             .frame(height: 200)
-            .accessibilityLabel("Graf over elprisen time for time")
+            .accessibilityLabel("Graf over elprisen time for time").accessibilityIdentifier("graf")
             HStack(spacing: 14) {
                 key(0.35, "Bedste ladetid")
                 key(0.16, "Usikkerhed")
@@ -255,17 +319,18 @@ struct GraphCard: View {
     }
 }
 
-/// Ugens dage med dagens billigste og dyreste time, som i en vejrapp
+/// Ugens dage med dagens billigste og dyreste time, som i en vejrapp. Et tryk på en dag viser dens timer i striben ovenover
 struct WeekCard: View {
     let s: Snapshot
+    let open: (Day) -> Void
     var body: some View {
         let low = s.days.map(\.low).min()!, high = max(s.days.map(\.high).max()!, low + 0.01)
-        Card(title: "De næste dage, billigste og dyreste time", symbol: "calendar") {
+        Card(title: "De næste dage", symbol: "calendar") {
             VStack(spacing: 0) {
                 ForEach(s.days) { d in
                     let best = s.best.map { dk.isDate($0.start, inSameDayAs: d.start) } ?? false
                     if d.id != s.days[0].id { Divider().overlay(.white.opacity(0.15)) }
-                    HStack(spacing: 10) {
+                    Button { open(d) } label: { HStack(spacing: 10) {
                         Text(dayName(d.start, from: s.date, short: true).capFirst).font(.body.weight(.semibold)).frame(width: 52, alignment: .leading)
                         Image(systemName: best ? "powerplug.fill" : Level(d.price).symbol).foregroundStyle(best ? .white : Level(d.price).color).frame(width: 24)
                         Text(kr(d.low)).opacity(0.75).frame(width: 46, alignment: .trailing)
@@ -278,7 +343,9 @@ struct WeekCard: View {
                         .frame(height: 5)
                         Text(kr(d.high)).frame(width: 46, alignment: .trailing)
                     }
-                    .padding(.vertical, 11)
+                    .padding(.vertical, 11).contentShape(Rectangle()) }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("dag-\(s.days.firstIndex { $0.id == d.id } ?? 0)")
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(dayNameLong(d.start, from: s.date)): fra \(kr(d.low)) til \(kr(d.high)) kroner" + (best ? ", bedste dag at lade" : ""))
                 }
