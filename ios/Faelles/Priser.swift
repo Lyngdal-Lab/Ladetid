@@ -127,9 +127,12 @@ struct Snapshot {
 enum Store {
     static var file: URL { FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appending(path: "data.json") }
 
+    /// Den seneste prognose, der blev hentet
+    static var saved: Forecast? { (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(Forecast.self, from: $0) } }
+
     /// Den seneste prognose på telefonen, ellers opdigtede priser. Kun til eksemplet i listen over widgets.
     static var example: Forecast {
-        if let d = try? Data(contentsOf: file), let f = try? JSONDecoder().decode(Forecast.self, from: d) { return f }
+        if let f = saved { return f }
         let start = dk.startOfDay(for: .now), key = DateFormatter()
         key.calendar = dk; key.timeZone = dk.timeZone; key.dateFormat = "yyyy-MM-dd"
         let rows = (0..<168).map { i -> [Double] in
@@ -149,7 +152,7 @@ enum Store {
             try? d.write(to: file)
             return f
         }
-        return (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(Forecast.self, from: $0) }
+        return saved
     }
 }
 
@@ -171,7 +174,8 @@ func dayNameLong(_ d: Date, from now: Date) -> String {
 }
 
 extension Window {
-    var span: String { "\(two(dk.component(.hour, from: start)))–\(two(dk.component(.hour, from: end)))" }
+    /// "13–17". De usynlige tegn om stregen sørger for, at tidsrummet ikke bliver delt på to linjer
+    var span: String { "\(two(dk.component(.hour, from: start)))\u{2060}–\u{2060}\(two(dk.component(.hour, from: end)))" }
 }
 
 extension String {

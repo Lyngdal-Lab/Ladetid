@@ -74,6 +74,8 @@ struct Front: View {
     }
 
     func load() async {
+        // Vis de seneste priser fra telefonen med det samme, mens de nye bliver hentet
+        if forecast == nil { forecast = Store.saved }
         let f = await Store.load()
         now = .now
         if let f { forecast = f }
@@ -161,7 +163,7 @@ struct GraphCard: View {
         let shown = week ? s.hours : Array(s.hours.prefix(36))
         let hour = touched.flatMap { t in shown.last { $0.start <= t } }
         let from = shown.first!.start, to = shown.last!.start.addingTimeInterval(3600)
-        let top = max(1, shown.map(\.hi).max()! * 1.05), bottom = min(0, shown.map(\.lo).min()!)
+        let top = max(1, shown.map(\.hi).max()! * 1.12), bottom = min(0, shown.map(\.lo).min()!)
         Card(title: "Pris time for time", symbol: "chart.xyaxis.line") {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 1) {
@@ -193,7 +195,7 @@ struct GraphCard: View {
                 // Her holder de kendte priser op
                 if let f = shown.first(where: { !$0.known }), f.start > from {
                     RuleMark(x: .value("Prognose", f.start)).foregroundStyle(.white.opacity(0.5)).lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                        .annotation(position: .topTrailing, alignment: .leading, spacing: 2) { Text("Prognose").font(.caption2).opacity(0.7) }
+                        .annotation(position: .trailing, alignment: .top, spacing: 4) { Text("Prognose").font(.caption2).opacity(0.7) }
                 }
                 if let h = hour {
                     RuleMark(x: .value("Valgt", h.start)).foregroundStyle(.white.opacity(0.7)).lineStyle(StrokeStyle(lineWidth: 1))
