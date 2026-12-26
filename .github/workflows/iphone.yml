@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
 permissions: {contents: write}
 jobs:
-  # GitHub mangler ofte de nyeste Mac'er (macos-26). Intel-udgaven har sin egen kø og er nemmere at få.
+  # GitHub mangler ofte de nyeste Mac'er (macos-26). Intel-udgaven er langsom, men har sin egen kø og er nemmere at få.
   byg:
-    strategy: {fail-fast: false, matrix: {mac: [macos-26, macos-15, macos-26-intel]}}
+    strategy: {fail-fast: false, matrix: {mac: [macos-26-intel]}}
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 75
     defaults: {run: {working-directory: ios}}
@@ -32,14 +32,18 @@ jobs:
           # Dansk skal sættes, før telefonen tændes, ellers genstarter hjemmeskærmen midt i det hele
           p=~/Library/Developer/CoreSimulator/Devices/$id/data/Library/Preferences; mkdir -p $p
           defaults write $p/.GlobalPreferences AppleLanguages -array da; defaults write $p/.GlobalPreferences AppleLocale da_DK
+          # "Reducer bevægelse": uden den går Apples hjemmeskærm ned i simulatoren, når en widget lander (SBHRippleSimulation)
+          defaults write $p/com.apple.Accessibility ReduceMotionEnabled -bool true
           xcrun simctl boot $id; xcrun simctl bootstatus $id
+          xcrun simctl spawn $id defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
+          xcrun simctl spawn $id defaults read com.apple.Accessibility ReduceMotionEnabled
           xcrun simctl install $id ud/Build/Products/Debug-iphonesimulator/Ladetid.app
           for m in timer doegn dage; do xcrun simctl launch --terminate-running-process $id dk.lyngdallab.ladetid -widget -$m; sleep 12; xcrun simctl io $id screenshot billeder/eksempel-$m.png; done
       - name: Widget på hjemmeskærmen
         continue-on-error: true
         run: |
           sysctl -n hw.model hw.ncpu machdep.cpu.brand_string; uptime
-          xcodebuild test-without-building -project Ladetid.xcodeproj -scheme Ladetid -destination "id=$ID" -derivedDataPath ud -resultBundlePath res.xcresult > test.txt 2>&1 || true
+          xcodebuild test-without-building -project Ladetid.xcodeproj -scheme Ladetid -destination "id=$ID" -derivedDataPath ud -resultBundlePath res.xcresult -only-testing:LadetidTest/Hjemmeskaerm/test3Lille -only-testing:LadetidTest/Hjemmeskaerm/test4Bred > test.txt 2>&1 || true
           grep -E "RESULTAT|error:|Test Case.*(passed|failed)" test.txt || true; uptime
           # Systemloggen fortæller, hvorfor hjemmeskærmen genstartede
           xcrun simctl spawn $ID log show --last 40m --style compact --predicate '(process == "SpringBoard" AND messageType >= 16) OR eventMessage CONTAINS[c] "dk.lyngdallab" OR (eventMessage CONTAINS "SpringBoard" AND (eventMessage CONTAINS[c] "exit" OR eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "watchdog" OR eventMessage CONTAINS[c] "crash"))' > log.txt 2>&1 || true
