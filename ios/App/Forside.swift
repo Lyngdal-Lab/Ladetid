@@ -45,6 +45,10 @@ struct Front: View {
                 ProgressView()
             }
         }
+        // Dækker bag uret, så indholdet ikke løber ind over det, når man ruller
+        .overlay(alignment: .top) {
+            Color.clear.frame(height: 0).background(Level(s?.now ?? 0).sky[0], ignoresSafeAreaEdges: .top)
+        }
         .foregroundStyle(.white)
         .tint(.white)
         .monospacedDigit()
@@ -160,7 +164,7 @@ struct GraphCard: View {
     @State var touched: Date? = Demo.value("-time").flatMap(Double.init).map { Date.now.addingTimeInterval($0 * 3600) }
 
     var body: some View {
-        let shown = week ? s.hours : Array(s.hours.prefix(36))
+        let shown = week ? s.hours : Array(s.hours.prefix(48))
         let hour = touched.flatMap { t in shown.last { $0.start <= t } }
         let from = shown.first!.start, to = shown.last!.start.addingTimeInterval(3600)
         let top = max(1, shown.map(\.hi).max()! * 1.12), bottom = min(0, shown.map(\.lo).min()!)
@@ -169,14 +173,15 @@ struct GraphCard: View {
                 VStack(alignment: .leading, spacing: 1) {
                     if let h = hour {
                         Text("\(kr(h.price)) kr").font(.title3.weight(.semibold))
-                        Text("\(dayName(h.start, from: s.date).capFirst) kl. \(two(h.hour))" + (h.known ? ", kendt pris" : ", mellem \(kr(h.lo)) og \(kr(h.hi))")).font(.footnote).opacity(0.75)
+                        Text("\(dayName(h.start, from: s.date).capFirst) kl. \(two(h.hour))" + (h.known ? ", kendt pris" : " (\(kr(h.lo))–\(kr(h.hi)))")).font(.footnote).opacity(0.75)
                     } else {
                         Text("Træk hen over grafen").font(.title3.weight(.semibold))
                         Text("for at se prisen og usikkerheden").font(.footnote).opacity(0.75)
                     }
                 }
+                .lineLimit(1).minimumScaleFactor(0.8)  // altid to linjer, så grafen ikke hopper, når man vælger en time
                 Spacer()
-                Picker("Periode", selection: $week) { Text("36 t").tag(false); Text("Uge").tag(true) }
+                Picker("Periode", selection: $week) { Text("48 t").tag(false); Text("Uge").tag(true) }
                     .pickerStyle(.segmented).frame(width: 116)
             }
             Chart {
@@ -236,7 +241,8 @@ struct GraphCard: View {
     func ticks(_ from: Date, _ to: Date) -> [Date] {
         var t = dk.startOfDay(for: from), out: [Date] = []
         while t < to {
-            if t >= from { out.append(t) }
+            // Udelad en streg helt ude i kanten, hvor der ikke er plads til teksten
+            if t >= from, to.timeIntervalSince(t) > (week ? 12 : 3) * 3600 { out.append(t) }
             t = dk.date(byAdding: week ? .day : .hour, value: week ? 1 : 6, to: t)!
         }
         return out
