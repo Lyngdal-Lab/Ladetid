@@ -1,4 +1,4 @@
-// Bruger appen som et menneske: ruller i timerne, trykker på en dag og trækker hen over grafen. Tager billeder undervejs.
+// Bruger appen som et menneske, fra den åbnes første gang. Tager billeder undervejs.
 import XCTest
 
 final class Tryk: XCTestCase {
@@ -8,25 +8,59 @@ final class Tryk: XCTestCase {
         a.name = name; a.lifetime = .keepAlways
         add(a)
     }
-    func testForside() {
+    /// Skriver en adresse, og venter på svaret
+    func find(_ address: String) {
+        let f = app.textFields["adresse"].firstMatch
+        XCTAssert(f.waitForExistence(timeout: 60), "Intet adressefelt")
+        f.tap(); f.typeText(address)
+        app.buttons["Find"].firstMatch.tap()
+        XCTAssert(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Fundet'")).firstMatch.waitForExistence(timeout: 40), "Fandt ikke " + address)
+    }
+
+    /// Velkomst, et sted mere, skift mellem dem og en frist
+    func test1Steder() {
+        continueAfterFailure = false
+        app.launch()
+        XCTAssert(app.buttons["Kom i gang"].waitForExistence(timeout: 120), "Ingen velkomst")
+        sleep(3); shot("a1-velkomst")
+        find("Rådhuspladsen 2, 8000"); shot("a2-fundet")
+        app.buttons["Kom i gang"].tap()
+        XCTAssert(app.scrollViews["timer"].firstMatch.waitForExistence(timeout: 60), "Ingen forside")
+        app.buttons["Steder"].tap(); app.buttons["Tilføj sted"].firstMatch.tap(); sleep(2)
+        app.textFields["navn"].tap(); app.textFields["navn"].typeText("Sommerhus")
+        find("Algade 1, 4500"); shot("a3-nyt-sted")
+        app.buttons["Gem"].tap(); sleep(3); shot("a4-steder")
+        app.buttons["Færdig"].firstMatch.tap(); sleep(3); shot("a5-sommerhus")
+        // Stryg tilbage til det første sted, på prisen øverst
+        let top = app.windows.firstMatch
+        top.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.22)).press(forDuration: 0.05, thenDragTo: top.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.22)))
+        sleep(3); shot("a6-hjemme")
+        XCTAssert(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Hjemme'")).firstMatch.isHittable || app.otherElements.containing(NSPredicate(format: "label BEGINSWITH 'Hjemme'")).firstMatch.exists, "Skiftede ikke sted")
+        print("RESULTAT steder: færdig")
+    }
+
+    /// Timer, dage, frist og graf. Stederne fra test1Steder skal være husket
+    func test2Forside() {
         continueAfterFailure = true
         app.launch()
         let hours = app.scrollViews["timer"].firstMatch
         XCTAssert(hours.waitForExistence(timeout: 120), "Ingen timestribe")
-        sleep(5); shot("tryk-1-start")
-        hours.swipeLeft(); sleep(4); shot("tryk-2-rullet")
+        sleep(5); hours.swipeLeft(); sleep(3); shot("b1-rullet")
         let day = app.buttons["dag-2"].firstMatch
         if !day.isHittable { app.swipeUp(); sleep(3) }
-        XCTAssert(day.isHittable, "Ingen dag at trykke på")
-        day.tap(); sleep(5); shot("tryk-3-dag")
-        app.swipeUp(); sleep(2); app.swipeUp(); sleep(3); shot("tryk-4-nederst")
+        day.tap(); sleep(4); shot("b2-dag")
+        let menu = app.buttons["frist"].firstMatch
+        for _ in 0..<3 where !menu.isHittable { app.swipeUp(); sleep(2) }
+        menu.tap(); sleep(2); shot("b3-frist")
+        app.buttons["I morgen kl. 07"].firstMatch.tap(); sleep(3); shot("b4-frist-valgt")
+        app.swipeUp(); sleep(3)
         let graph = app.descendants(matching: .any)["graf"].firstMatch
         XCTAssert(graph.exists, "Ingen graf")
         // Træk med fingeren. Den valgte time bliver stående bagefter
         let a = graph.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)), b = graph.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.5))
         a.press(forDuration: 0.6, thenDragTo: b, withVelocity: .slow, thenHoldForDuration: 1)
-        sleep(3); shot("tryk-5-graf")
+        sleep(3); shot("b5-graf")
         XCTAssertFalse(app.staticTexts["Træk hen over grafen"].exists, "Grafen valgte ingen time")
-        print("RESULTAT tryk: færdig")
+        print("RESULTAT forside: færdig")
     }
 }

@@ -25,12 +25,15 @@ struct Forecast: Codable {
     let grids: [String: Grid]
 }
 
-/// Et sted, som man vælger det i widgettens indstillinger
-struct Place {
+/// Et sted med de valg, prisen afhænger af. Appen gemmer sine steder i Places, og widgetten har sine egne i PlaceIntent
+struct Place: Codable, Identifiable, Equatable {
+    var id = UUID()
     var name = "Hjemme"
     var grid = "5790000610099"  // Dinel
     var hours = 4  // timer, bilen skal lade
     var supplement = 0.0  // elselskabets tillæg i øre/kWh
+    var kw = 11.0  // bilens ladeeffekt. 0 = ingen elbil
+    var hasCar: Bool { kw > 0 }
 
     // Netselskaber øst for Storebælt: Cerius, Radius, Elektrus, TREFOR Øst og Zeanet. Resten ligger vest for.
     static let east: Set = ["5790000705184", "5790000705689", "5790000836239", "5790000706686", "5790001089375"]
@@ -77,7 +80,8 @@ struct Snapshot {
     let high: Double, low: Double  // dagens dyreste og billigste time
     var now: Double { hours.first?.price ?? 0 }
 
-    init?(_ f: Forecast, place: Place, at date: Date) {
+    /// deadline: bilen skal være færdig senest her. nil = når som helst i ugen
+    init?(_ f: Forecast, place: Place, at date: Date, deadline: Date? = nil) {
         guard let rows = f.areas[place.area]?.rows, let grid = f.grids[place.grid] else { return nil }
         let key = DateFormatter()
         key.calendar = dk; key.timeZone = dk.timeZone; key.dateFormat = "yyyy-MM-dd"
@@ -118,6 +122,7 @@ struct Snapshot {
             return Window(start: w.first!.start, end: w.last!.start.addingTimeInterval(3600),
                           price: mean(\.price), lo: mean(\.lo), hi: mean(\.hi), known: w.allSatisfy(\.known))
         }
+        .filter { deadline == nil || $0.end <= deadline! }
         best = windows.min { $0.price < $1.price }
         bestKnown = windows.filter(\.known).min { $0.price < $1.price }
     }

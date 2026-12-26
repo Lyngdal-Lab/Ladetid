@@ -1,0 +1,277 @@
+// Brugerens steder: gemte valg, velkomst, listen over steder, indstillinger for et sted og opslag af netselskab.
+import SwiftUI
+
+/// Stederne og deres indstillinger. Gemmes kun på telefonen
+final class Places: ObservableObject {
+    @Published var list: [Place] { didSet { save() } }
+    @Published var current: UUID { didSet { save() } }
+    @Published var welcomed: Bool { didSet { save() } }
+    /// Det sted, der vises nu
+    var shown: Place { list.first { $0.id == current } ?? list[0] }
+
+    private struct Saved: Codable { var list: [Place], current: UUID, welcomed: Bool }
+    private static let key = "steder"
+
+    init() {
+        var s = Saved(list: [Place()], current: UUID(), welcomed: false)
+        if Demo.has("-demo") {  // to steder til skærmbilleder
+            s = Saved(list: [Place(), Place(name: "Sommerhus", grid: "5790000705184")], current: UUID(), welcomed: true)
+        } else if let d = UserDefaults.standard.data(forKey: Self.key), let x = try? JSONDecoder().decode(Saved.self, from: d), !x.list.isEmpty {
+            s = x
+        }
+        list = s.list; welcomed = s.welcomed
+        current = s.list.contains { $0.id == s.current } ? s.current : s.list[0].id
+    }
+    private func save() {
+        if let d = try? JSONEncoder().encode(Saved(list: list, current: current, welcomed: welcomed)) { UserDefaults.standard.set(d, forKey: Self.key) }
+    }
+    /// Gemmer et nyt eller ændret sted
+    func keep(_ p: Place) {
+        if let i = list.firstIndex(where: { $0.id == p.id }) { list[i] = p } else { list.append(p) }
+        current = p.id
+    }
+    /// Der skal altid være mindst ét sted
+    func remove(_ id: UUID) {
+        guard list.count > 1 else { return }
+        if current == id { current = list.first { $0.id != id }!.id }
+        list.removeAll { $0.id == id }
+    }
+}
+
+/// Første gang appen åbnes: find netselskabet, så prisen passer fra starten
+struct Welcome: View {
+    @ObservedObject var places: Places
+    let forecast: Forecast?
+    @State var place = Place(grid: "")
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    VStack(spacing: 10) {
+                        Image(systemName: "bolt.circle.fill").font(.system(size: 60)).foregroundStyle(.green)
+                        Text("Elprisen, som en vejrudsigt").font(.title.bold())
+                        Text("Se strømprisen time for time og en uge frem, og find det billigste tidspunkt at lade bilen eller sætte vasken over.")
+                            .foregroundStyle(.secondary)
+                    }
+                    .multilineTextAlignment(.center).frame(maxWidth: .infinity)
+                }
+                .listRowBackground(Color.clear)
+                GridFinder(forecast: forecast, grid: $place.grid)
+                Section {
+                    CarPicker(kw: $place.kw)
+                }
+            }
+            .safeAreaInset(edge: .bottom) {
+                Button { places.list = [place]; places.current = place.id; places.welcomed = true } label: {
+                    Text("Kom i gang").font(.headline).frame(maxWidth: .infinity, minHeight: 34)
+                }
+                .buttonStyle(.borderedProminent).tint(.green)
+                .disabled(forecast?.grids[place.grid] == nil)
+                .padding(16).background(.bar)
+            }
+        }
+    }
+}
+
+/// Listen over steder med prisen lige nu
+struct PlacesList: View {
+    @ObservedObject var places: Places
+    let forecast: Forecast?, now: Date
+    @Environment(\.dismiss) var dismiss
+    @State var edited: Place?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(places.list) { p in
+                        HStack {
+                            Button { places.current = p.id; dismiss() } label: {
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(p.name).font(.headline)
+                                        Text(forecast?.grids[p.grid]?.name ?? "").font(.subheadline).foregroundStyle(.secondary)
+                                    }
+                                    Spacer()
+                                    if let s = forecast.flatMap({ Snapshot($0, place: p, at: now) }) {
+                                        Image(systemName: Level(s.now).symbol).foregroundStyle(Level(s.now).color)
+                                        Text(kr(s.now)).font(.title2.weight(.light)).monospacedDigit()
+                                    }
+                                }
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            Button { edited = p } label: { Image(systemName: "slider.horizontal.3").frame(width: 44, height: 44) }
+                                .buttonStyle(.borderless).accessibilityLabel("Indstillinger for \(p.name)")
+                        }
+                    }
+                    .onDelete { i in i.map { places.list[$0].id }.forEach(places.remove) }
+                    .onMove { places.list.move(fromOffsets: $0, toOffset: $1) }
+                    .deleteDisabled(places.list.count < 2)
+                } footer: {
+                    Text("Prisen er i kr/kWh lige nu. Stryg til venstre på et sted for at slette det.")
+                }
+                Button { edited = Place(name: "", grid: "") } label: { Label("Tilføj sted", systemImage: "plus") }
+            }
+            .navigationTitle("Steder")
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Færdig") { dismiss() } } }
+            .sheet(item: $edited) { p in PlaceForm(places: places, forecast: forecast, place: p) }
+        }
+        .preferredColorScheme(.dark)
+    }
+}
+
+/// Indstillinger for ét sted. Intet gemmes, før man trykker Gem
+struct PlaceForm: View {
+    @ObservedObject var places: Places
+    let forecast: Forecast?
+    @State var place: Place
+    @Environment(\.dismiss) var dismiss
+
+    var body: some View {
+        let isNew = !places.list.contains { $0.id == place.id }
+        NavigationStack {
+            Form {
+                Section("Navn") {
+                    TextField("Fx Hjemme eller Sommerhus", text: $place.name).accessibilityIdentifier("navn")
+                }
+                GridFinder(forecast: forecast, grid: $place.grid)
+                Section("Elbil") { CarPicker(kw: $place.kw) }
+                Section {
+                    HStack {
+                        Text("Tillæg")
+                        TextField("0", value: $place.supplement, format: .number.locale(Locale(identifier: "da_DK")))
+                            .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
+                        Text("øre/kWh").foregroundStyle(.secondary)
+                    }
+                } header: { Text("Elselskabets tillæg") } footer: {
+                    Text("Står på din elregning eller i din aftale. Skriv det med moms, eller lad feltet stå på 0.")
+                }
+                if !isNew, places.list.count > 1 {
+                    Button("Slet stedet", role: .destructive) { places.remove(place.id); dismiss() }
+                }
+            }
+            .navigationTitle(isNew ? "Nyt sted" : place.name).navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Annuller") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Gem") {
+                        place.name = place.name.trimmingCharacters(in: .whitespaces)
+                        place.supplement = min(200, max(0, place.supplement))
+                        places.keep(place); dismiss()
+                    }
+                    .disabled(place.name.trimmingCharacters(in: .whitespaces).isEmpty || forecast?.grids[place.grid] == nil)
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+    }
+}
+
+struct CarPicker: View {
+    @Binding var kw: Double
+    var body: some View {
+        Picker("Ladeeffekt", selection: $kw) {
+            Text("Ingen elbil").tag(0.0)
+            ForEach([2.3, 3.7, 7.4, 11, 22], id: \.self) { Text("\($0.formatted(.number.locale(Locale(identifier: "da_DK")))) kW").tag($0) }
+        }
+    }
+}
+
+/// Find netselskabet med en adresse, eller vælg det i listen
+struct GridFinder: View {
+    let forecast: Forecast?
+    @Binding var grid: String
+    @State var address = ""
+    @State var message = ""
+    @State var busy = false
+
+    var body: some View {
+        Section {
+            HStack {
+                TextField("Adresse, fx Algade 1, 4500", text: $address)
+                    .textContentType(.fullStreetAddress).autocorrectionDisabled().submitLabel(.search)
+                    .onSubmit(find).accessibilityIdentifier("adresse")
+                if busy { ProgressView() } else { Button("Find", action: find).buttonStyle(.borderless).disabled(address.isEmpty) }
+            }
+            if !message.isEmpty { Text(message).font(.subheadline).foregroundStyle(.secondary) }
+            Picker("Netselskab", selection: $grid) {
+                if forecast?.grids[grid] == nil { Text("Vælg").tag(grid) }
+                ForEach((forecast?.grids ?? [:]).sorted { $0.value.name < $1.value.name }, id: \.key) { Text($0.value.name).tag($0.key) }
+            }
+            .pickerStyle(.navigationLink)
+        } header: { Text("Netselskab") } footer: {
+            Text("Transporten af strøm koster forskelligt fra sted til sted. Adressen bruges kun til opslaget hos Green Power Denmark og bliver ikke gemt i appen.")
+        }
+    }
+
+    func find() {
+        guard let a = splitAddress(address) else { message = "Skriv vej, husnummer og postnummer, fx Algade 1, 4500."; return }
+        busy = true; message = ""
+        Task {
+            message = await lookup(a); busy = false
+        }
+    }
+
+    /// Slår adressen op og vælger netselskabet. Svaret er teksten til brugeren
+    func lookup(_ a: String) async -> String {
+        var u = URLRequest(url: URL(string: "https://api.elnet.greenpowerdenmark.dk/api/supplierlookup/")!.appending(path: a), timeoutInterval: 10)
+        u.setValue("Ladetid iPhone", forHTTPHeaderField: "User-Agent")
+        guard let (d, r) = try? await URLSession.shared.data(for: u), let code = (r as? HTTPURLResponse)?.statusCode, code == 200 || code == 404
+        else { return "Opslaget svarer ikke lige nu. Prøv igen, eller vælg netselskabet i listen." }
+        guard let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any], let name = j["name"] as? String, !name.isEmpty
+        else { return "Adressen blev ikke fundet. Tjek stavningen, eller vælg netselskabet i listen." }
+        let number = (j["def"] as? String) ?? (j["def"] as? Int).map { String(format: "%03d", $0) } ?? ""
+        // Kendes nummeret ikke, prøves navnet, fx "Tarm Elværk Net" -> "Tarm Elværk"
+        let grids = forecast?.grids ?? [:]
+        guard let id = GRID_AREAS[number] ?? grids.first(where: { name.lowercased().hasPrefix($0.value.name.lowercased()) })?.key, let g = grids[id]
+        else { return "Dit netselskab er \(name), men det er ikke i appens liste endnu." }
+        grid = id
+        return "Fundet: \(g.name), \(Place(grid: id).area == "DK1" ? "vest" : "øst") for Storebælt."
+    }
+}
+
+/// "Algade 1, 2. tv, 4500 Nykøbing" -> "Algade 1 4500". Samme regler som splitAddress() i docs/index.html
+func splitAddress(_ s: String) -> String? {
+    func match(_ pattern: String, _ t: String) -> [String?]? {
+        guard let e = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive),
+              let m = e.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)) else { return nil }
+        return (0..<m.numberOfRanges).map { Range(m.range(at: $0), in: t).map { String(t[$0]) } }
+    }
+    // Det sidste firecifrede tal er postnummeret
+    guard let z = match(#"(?:^|[\s,])(\d{4})(?=[\s,]|$)(?!.*[\s,]\d{4}(?:[\s,]|$))"#, s), let whole = z[0], let zip = z[1], let at = s.range(of: whole, options: .backwards) else { return nil }
+    let rest = at.lowerBound == s.startIndex ? String(s[at.upperBound...]) : String(s[..<at.lowerBound])
+    guard let m = match(#"^(.*?[^\d\s].*?\s\d+)(?:\s?([a-zæøå])(?=[\s,]|$))?"#, rest.trimmingCharacters(in: .whitespaces)), let street = m[1] else { return nil }
+    let clean = (street + (m[2] ?? "")).replacingOccurrences(of: #"[.,/\\]"#, with: " ", options: .regularExpression)
+    return clean.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression).trimmingCharacters(in: .whitespaces) + " " + zip
+}
+
+/// Opslaget svarer med netområdets nummer. Her bliver det til numrene i data.json. Samme liste som i docs/index.html
+let GRID_AREAS = [
+    "016": "5790002502699",  // N1
+    "032": "5790000610877",  // Nord Energi
+    "051": "5790001095277",  // Elinord
+    "131": "5790001089030",  // N1
+    "141": "5790001090166",  // Hammel
+    "151": "5790000704842",  // Konstant
+    "232": "5790000610099",  // Dinel
+    "244": "5790000392261",  // TREFOR
+    "245": "5790000683345",  // Konstant
+    "331": "5790000681358",  // Netselskabet Elværk
+    "341": "5790000681105",  // Grindsted
+    "344": "5790000611003",  // N1
+    "347": "5790000395620",  // NOE
+    "348": "5790000681327",  // RAH
+    "351": "5790001090111",  // L-Net
+    "370": "5790001095451",  // Aal
+    "381": "5790000610839",  // Hurup
+    "531": "5790000836727",  // Ravdex
+    "532": "5790001088217",  // Veksel
+    "533": "5790000392551",  // FLOW
+    "553": "5790000610976",  // Vores Elnet
+    "740": "5790000705184",  // Cerius
+    "790": "5790000705689",  // Radius
+    "860": "5790001089375",  // Zeanet
+    "911": "5790000706686",  // TREFOR Øst (Bornholm)
+]
