@@ -40,7 +40,7 @@ targets:
   LadetidTest:
     type: bundle.ui-testing
     platform: iOS
-    sources: [Test]
+    sources: [{path: Test, excludes: ['*.py']}]
     settings: {base: {GENERATE_INFOPLIST_FILE: "YES"}}
     dependencies: [{target: Ladetid}]
 schemes:

@@ -49,6 +49,21 @@ final class Hjemmeskaerm: XCTestCase {
         XCTAssertEqual(before, after, "Hjemmeskærmen genstartede")
     }
 
+    /// Widgets, der allerede ligger på hjemmeskærmen (se laeg_widget.py): virker knapperne, og bliver hjemmeskærmen oppe?
+    func test0Direkte() {
+        continueAfterFailure = false
+        XCUIDevice.shared.press(.home); sleep(20); shot("direkte-1-timer")
+        let before = pid()
+        for (label, name) in [("Dage", "2-dage"), ("Døgn", "3-doegn"), ("Timer", "4-timer")] {
+            let b = home.buttons[label].firstMatch
+            if !b.waitForExistence(timeout: 90) { print(home.debugDescription); shot("fejl-" + name); XCTFail("Ingen knap: " + label) }
+            b.tap(); sleep(15); shot("direkte-" + name)
+        }
+        let after = pid()
+        print("RESULTAT direkte: hjemmeskærm \(before) -> \(after) \(before == after ? "OK" : "GENSTARTET")")
+        XCTAssertEqual(before, after, "Hjemmeskærmen genstartede")
+    }
+
     func test1Apple() { addWidget("apple", search: "Reminders", page: 0) }
     func test2Kontrol() { XCUIApplication().launch(); sleep(6); addWidget("kontrol", search: "Ladetid", page: 2) }
     func test3Lille() { addWidget("lille", search: "Ladetid", page: 0) }
