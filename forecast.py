@@ -71,7 +71,7 @@ POINTS = [("hornsrev", 55.5, 7.8), ("tyskebugt", 54.2, 6.5), ("nordsoe", 56.5, 6
 EXTRA_POINTS = [("doggerbanke", 54.7, 2.0), ("oestersoe", 55.0, 13.0), ("sydsverige", 57.0, 14.0),
                 ("holland", 53.0, 5.0), ("sydnorge", 59.5, 7.5)]
 
-# Jævnstrømskabler fra Vestdanmark: (navn i appen, normal kapacitet i MW). Bruges kun til nyheden i appen, når et kabel
+# Jævnstrømskabler fra Vestdanmark: (navn i appen, normal kapacitet i MW). Bruges kun til teksten i appen, når et kabel
 # mangler kapacitet. Forbindelserne til Tyskland og fra Sjælland til Sverige er luftledninger og vekselstrøm uden et fast loft.
 CABLES = {"ExchangeNorway": ("Kablerne til Norge", 1632), "ExchangeSweden": ("Kablerne til Sverige", 715),
           "ExchangeNetherlands": ("Kablet til Holland", 700), "ExchangeGreatBritain": ("Kablet til England", 1456),
@@ -297,10 +297,14 @@ def fuel_table(days):
         return pd.DataFrame(r.json())
     c = stored("co2", co2)
     c = c.set_index(pd.to_datetime(c.date).dt.tz_localize(None).dt.normalize()).sort_index().price.astype(float).groupby(level=0).last()
-    g, c = g.reindex(days).ffill(limit=7), c.reindex(days).ffill(limit=12)
+    # Datoen for de nyeste tal, prognosen må kende (se shift nedenfor). Vises i appen, så gamle tal kan ses
+    dates = {k: str(x.dropna()[:days[-1] - pd.Timedelta(days=2)].index[-1].date()) for k, x in (("gas_day", g), ("co2_day", c))}
+    # CO2-prisen ændrer sig langsomt, og kilden holder af og til pause i flere uger. Så bruges det seneste tal op til 30 dage
+    g, c = g.reindex(days).ffill(limit=7), c.reindex(days).ffill(limit=30)
     cost = (2 * g + .4 * c) * 7.46 / 1000
     # shift(2): dagen ref er i morgen, når prognosen laves, så det nyeste sikre tal er fra i går
-    return pd.DataFrame({"ccgt": cost, "ccgt_d": cost - cost.rolling(7, min_periods=3).mean(), "_gas": g, "_co2": c}).shift(2)
+    out = pd.DataFrame({"ccgt": cost, "ccgt_d": cost - cost.rolling(7, min_periods=3).mean(), "_gas": g, "_co2": c}).shift(2)
+    return out, dates
 
 
 def fetch_flows(now):
@@ -315,10 +319,12 @@ def fetch_flows(now):
 
 
 def limited_cables(flows):
-    """Kabler, der ser ud til at mangle kapacitet lige nu. Vises som nyhed i appen, men bruges ikke i prognosen.
+    """Kabler, der ser ud til at mangle kapacitet lige nu. Vises under "Hvad påvirker prisen lige nu?".
+
+    Bruges ikke i prognosen: i et års test gjorde kablerne den ikke bedre.
 
     Et kabel med lidt strøm er ikke nødvendigvis i stykker, for der kan bare være lidt at handle med. Derfor skal
-    strømmen have ramt det samme, lave loft i mindst 4 af 24 timer. Nyheden bliver stående, til strømmen kommer over
+    strømmen have ramt det samme, lave loft i mindst 4 af 24 timer. Teksten bliver stående, til strømmen kommer over
     loftet igen. Prøvet mod ENTSO-E's meldinger om kablerne i 2026."""
     out = []
     for c, (name, normal) in CABLES.items():
@@ -412,7 +418,8 @@ def hydro_table(days):
         c[name] = put(dev)
         if name == "hyd_no2":
             c["hyd_change"], c["_fill"] = put(dev.diff(4)), put(s.fyllingsgrad)
-    return c
+            day = str(s[:days[-1] - pd.Timedelta(days=4)].index[-1].date())   # søndagen, tallet gælder for
+    return c, day
 
 
 def tariffs(days):
@@ -1088,19 +1095,24 @@ def main():
     extra = pd.DataFrame(index=days)
     status = {}
     try:
-        extra = extra.join(nuclear_table(fetch_outages(), days))
+        outages = fetch_outages()
+        extra = extra.join(nuclear_table(outages, days))
         status["nuclear_out_gw"] = round(float(extra.nuc_1.iloc[-1]), 1)
+        known = outages["pub"][outages["pub"] <= days[-1] - pd.Timedelta(hours=12)]   # samme skæring som i nuclear_table()
+        status["nuclear_day"] = str(known.max().date())
     except Exception as e:
         print("Fransk atomkraft mangler i dag:", repr(e))
     try:
-        extra = extra.join(hydro_table(days))
+        hydro, status["hydro_day"] = hydro_table(days)
+        extra = extra.join(hydro)
         status["hydro_no2"], status["hydro_no2_dev"] = (round(float(extra[c].iloc[-1]), 3) for c in ("_fill", "hyd_no2"))
     except Exception as e:
         print("Norske magasiner mangler i dag:", repr(e))
     try:
-        fuel = fuel_table(days)
+        fuel, dates = fuel_table(days)
         extra = extra.join(fuel.drop(columns=["_gas", "_co2"]))
         status["gas"], status["co2"] = round(float(fuel._gas.iloc[-1]), 1), round(float(fuel._co2.iloc[-1]), 1)
+        status |= dates
     except Exception as e:
         print("Gas og CO2 mangler i dag:", repr(e))
     try:
