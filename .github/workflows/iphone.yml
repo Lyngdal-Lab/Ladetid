@@ -70,4 +70,4 @@ jobs:
           find billeder -name "*.mp4" -delete; find billeder -name "*.png" -exec sips -Z 1300 {} \; > /dev/null
           rm -rf /tmp/b && cp -r billeder /tmp/b && cd /tmp/b && git init -q && git checkout -qb billeder-${{ matrix.mac }} && git add . 
           git -c user.name=elpris-bot -c user.email=elpris-bot@users.noreply.github.com commit -qm "Skærmbilleder"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" billeder-${{ matrix.mac }}
+          for i in 1 2 3 4 5; do git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" billeder-${{ matrix.mac }} && break; sleep 20; done   # nettet på Mac'en falder af og til ud
