@@ -1,0 +1,15 @@
+name: Ablation
+on: {push: {branches: [lab], paths: [ablation.py]}}
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    strategy: {fail-fast: false, matrix: {a: [DK1, DK2], v: [A, B, C, P1, P2]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install -q pandas==3.0.5 scikit-learn==1.9.1 numpy==2.5.3 requests holidays joblib
+      - run: python3 -u ablation.py ${{ matrix.a }} ${{ matrix.v }}
+      - uses: actions/upload-artifact@v4
+        with: {name: "abl-${{ matrix.a }}-${{ matrix.v }}", path: "abl_*.pkl"}
