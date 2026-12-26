@@ -318,6 +318,17 @@ def fetch_flows(now):
     return d.set_index("t")[list(CABLES)].astype(float).resample("1h").mean().asfreq("1h")
 
 
+def wind_share(wx, today):
+    """Hvor stor en del af Danmarks elforbrug vinden ventes at dække i dag og de næste seks dage, i procent.
+
+    Tallene er dem, prognosen selv bruger (add_generation). normal er gennemsnittet for det seneste år."""
+    d = wx[["gen_wind_dk", "gen_load_dk"]].groupby(pd.to_datetime(wx.index.tz_convert(TZ).date)).mean()
+    share = d.gen_wind_dk / d.gen_load_dk * 100
+    t = pd.Timestamp(today)
+    return {"normal": int(round(share[t - pd.Timedelta(days=365):t - pd.Timedelta(days=1)].mean())),
+            "days": [[str(k.date()), int(round(v))] for k, v in share[t:t + pd.Timedelta(days=6)].dropna().items()]}
+
+
 def limited_cables(flows):
     """Kabler, der ser ud til at mangle kapacitet lige nu. Vises under "Hvad påvirker prisen lige nu?".
 
@@ -1123,6 +1134,8 @@ def main():
     old_fc = archived_forecasts(now, tuning)
     try:
         wx, old_fc = add_generation(wx, old_fc, fetch_generation(tuning))
+        status["wind"] = wind_share(wx, today)
+        print("Vindens andel af forbruget:", status["wind"])
     except Exception as e:
         print("Forventet vind, sol og forbrug mangler i dag:", repr(e)[:300])
     fees, grids = tariffs([today + timedelta(days=i) for i in range(9)])

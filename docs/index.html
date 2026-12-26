@@ -816,6 +816,7 @@ th + th {
 <p><b>Kende din regning.</b> Elselskabets tillæg er kun med, hvis du selv skriver det ind, og abonnementer er ikke med.</p>
 <p>Brug prognosen til at finde de billige timer, og tjek de rigtige priser om eftermiddagen, før du lader.</p></details>
 <p class="m" style="padding:14px 4px 0;font-size:13px"><span id="inc"></span> Data: Energinet (Energi Data Service), Open-Meteo, EDF, NVE og Energy-Charts.info (CC BY 4.0). CO₂-pris fra Instrat. De nyeste elpriser kan komme fra Elprisen lige nu.dk. Netselskab ud fra adresse: Green Power Denmark (elnet.dk).</p>
+<p class="m" style="padding:10px 4px 0;font-size:13px"><b>Forbehold:</b> Ladetid er et privat hobbyprojekt. Prognosen er et bud og kan ramme helt forkert, og også de kendte priser og tariffer kan indeholde fejl. Din regning fra elselskabet er den, der gælder. Du bruger appen på eget ansvar.</p>
 </main><script>
 // Appen henter data.json (lavet af forecast.py), lægger tarif og moms på og tegner det hele.
 //
@@ -1955,8 +1956,22 @@ function drawInfo() {
     cableText = c => {
       const pct = Math.round((c.mw / c.normal) * 100);
       return `${c.name} har ${pct < 2 ? 'været ude af drift' : `højst kørt med ${pct} % af normal kapacitet`}${c.since ? ` siden ${day(c.since)}` : ''}.`;
+    },
+    // Vinden: i dag og i morgen, og derefter ugens mest og mindst blæsende dag. Dage, der er gået, springes over
+    windDays = (status.wind ? status.wind.days : []).filter(d => d[0] >= dateKey(Date.now())),
+    windName = d => relativeDay(+new Date(d + 'T12:00')),
+    windText = () => {
+      const sorted = [...windDays].sort((a, b) => b[1] - a[1]),
+        show = d => `${windName(d[0])} (${d[1]} %)`;
+      return (
+        `Ventes at dække ${windDays.slice(0, 2).map((d, i) => `${d[1]} % ${i ? '' : 'af forbruget '}${windName(d[0])}`).join(' og ')}.` +
+        (windDays.length > 3 ? ` Mest vind ${show(sorted[0])}, mindst ${show(sorted[sorted.length - 1])}.` : '')
+      );
     };
   $('fac').innerHTML =
+    (windDays.length
+      ? fact('Vind i Danmark', windText(), `Normalt ca. ${status.wind.normal} %. Meget vind giver som regel lave priser. Bruges i prognosen.`)
+      : '') +
     (status.cables
       ? fact(
           'Kabler til udlandet',
