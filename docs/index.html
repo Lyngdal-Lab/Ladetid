@@ -439,6 +439,18 @@ select {
   text-align: right;
 }
 
+/* Nyhed om kablerne til udlandet */
+#news {
+  padding: 12px 16px;
+  font-size: 15px;
+}
+#news p {
+  margin: 0;
+}
+#news p + p {
+  margin-top: 6px;
+}
+
 /* Advarsel om meget høje priser */
 #risk.off {
   display: none;
@@ -751,6 +763,8 @@ th + th {
 <!-- Bedste tidspunkt at lade. Udfyldes af draw() -->
 <section class="hero"><p class="s" id="k">Bedste tidspunkt at lade</p><h1 id="h">&nbsp;</h1>
 <div class="nums" id="nums"></div><p id="note"></p></section>
+<!-- Nyhed, når et kabel til udlandet mangler kapacitet -->
+<section class="sec" id="news" hidden></section>
 <!-- Ladetimer og frist -->
 <section class="sec">
 <div class="row"><span>Antal ladetimer</span><div class="step"><button data-d="-1" aria-label="Færre timer">−</button><output id="n"></output><button data-d="1" aria-label="Flere timer">+</button></div></div>
@@ -798,6 +812,7 @@ th + th {
 <tr><td>CO₂-pris</td><td>Instrat</td></tr>
 <tr><td>Fransk atomkraft ude af drift</td><td>EDF</td></tr>
 <tr><td>Vand i norske magasiner</td><td>NVE</td></tr>
+<tr><td>Strøm på kablerne til udlandet (kun som nyhed)</td><td>Energinet</td></tr>
 <tr><td>Nettariffer og afgifter</td><td>Energinet</td></tr></table>
 <p>Alt hentes morgen og eftermiddag. Modellen får også ugedag, helligdage og tidspunkt. Natten til søndag tester den, hvilke kilder der hjælper, og slår resten fra i beslutningstræerne.</p></details>
 <details class="sec tx"><summary>Hvordan skal usikkerheden forstås?</summary>
@@ -1942,6 +1957,22 @@ function drawInfo() {
     $('cov').hidden = !n;
     $('cov').textContent = n
       ? `Indtil nu har ${k} af ${n} målte timer ligget på stregen (${Math.round((k / n) * 100)} %).`
+      : '';
+  }
+  // Nyhed om kablerne. Listen kommer fra limited_cables() i forecast.py og er tom, når alt er normalt
+  {
+    const cables = status.cables || [],
+      day = d => new Date(d + 'T12:00').toLocaleDateString('da-DK', { day: 'numeric', month: 'long' });
+    $('news').hidden = !cables.length;
+    $('news').innerHTML = cables.length
+      ? cables
+          .map(c => {
+            const pct = Math.round((c.mw / c.normal) * 100),
+              since = c.since ? ` siden ${day(c.since)}` : '';
+            return `<p><b>${c.name}</b> ${pct < 2 ? `har været ude af drift${since}` : `har højst kørt med ${pct} % af normal kapacitet${since}`}.</p>`;
+          })
+          .join('') +
+        '<p class="m">Så er der mindre plads til at sælge strøm, når det blæser, og til at købe, når det er stille. Prognosen tager ikke højde for det.</p>'
       : '';
   }
   $('fac').innerHTML =
