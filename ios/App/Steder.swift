@@ -137,7 +137,7 @@ struct PlaceForm: View {
                     TextField("Fx Hjemme eller Sommerhus", text: $place.name).accessibilityIdentifier("navn")
                 }
                 GridFinder(forecast: forecast, grid: $place.grid)
-                Section("Elbil") { CarPicker(kw: $place.kw) }
+                Section { CarPicker(kw: $place.kw) }
                 Section {
                     HStack {
                         Text("Tillæg")
@@ -172,7 +172,7 @@ struct PlaceForm: View {
 struct CarPicker: View {
     @Binding var kw: Double
     var body: some View {
-        Picker("Ladeeffekt", selection: $kw) {
+        Picker("Elbilens ladeeffekt", selection: $kw) {
             Text("Ingen elbil").tag(0.0)
             ForEach([2.3, 3.7, 7.4, 11, 22], id: \.self) { Text("\($0.formatted(.number.locale(Locale(identifier: "da_DK")))) kW").tag($0) }
         }

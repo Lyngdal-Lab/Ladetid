@@ -8,11 +8,20 @@ final class Tryk: XCTestCase {
         a.name = name; a.lifetime = .keepAlways
         add(a)
     }
+    /// Skriver i et felt. Tastaturet er langsomt i skyen, så tryk igen, hvis det ikke kommer
+    func type(_ f: XCUIElement, _ text: String) {
+        for _ in 0..<4 {
+            f.tap()
+            if app.keyboards.firstMatch.waitForExistence(timeout: 15) { break }
+        }
+        sleep(2); f.typeText(text); sleep(1)
+    }
+
     /// Skriver en adresse, og venter på svaret
     func find(_ address: String) {
         let f = app.textFields["adresse"].firstMatch
         XCTAssert(f.waitForExistence(timeout: 60), "Intet adressefelt")
-        f.tap(); sleep(1); f.typeText(address); sleep(1)
+        type(f, address)
         app.buttons["Find"].firstMatch.tap()
         let answer = app.staticTexts["svar"].firstMatch
         _ = answer.waitForExistence(timeout: 40)
@@ -30,7 +39,8 @@ final class Tryk: XCTestCase {
         app.buttons["Kom i gang"].tap()
         XCTAssert(app.scrollViews["timer"].firstMatch.waitForExistence(timeout: 60), "Ingen forside")
         app.buttons["Steder"].tap(); app.buttons["Tilføj sted"].firstMatch.tap(); sleep(2)
-        app.textFields["navn"].tap(); app.textFields["navn"].typeText("Sommerhus")
+        type(app.textFields["navn"].firstMatch, "Sommerhus")
+        app.typeText("\n"); sleep(2)  // luk tastaturet
         find("Algade 1, 4500"); shot("a3-nyt-sted")
         app.buttons["Gem"].tap(); sleep(3); shot("a4-steder")
         app.buttons["Færdig"].firstMatch.tap(); sleep(3); shot("a5-sommerhus")
