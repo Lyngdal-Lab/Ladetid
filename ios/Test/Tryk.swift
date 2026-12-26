@@ -83,7 +83,7 @@ final class Tryk: XCTestCase {
         app.launchArguments = ["-demo", "-om"]
         app.launch()
         XCTAssert(app.staticTexts["Ramte prognosen?"].firstMatch.waitForExistence(timeout: 120), "Siden åbnede ikke")
-        sleep(5); shot("c1-om")
+        sleep(25); shot("c1-om")  // giv den langsomme Mac ro, ellers opgiver den billedet
         app.swipeUp(); sleep(3); shot("c2-om")
         app.swipeUp(); sleep(3); app.swipeUp(); sleep(3); shot("c3-om")
         for (k, name) in ["Sådan bliver prisen forudsagt", "Det kan den ikke", "Kilder og licenser"].enumerated() {
