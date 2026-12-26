@@ -1,0 +1,17 @@
+name: Evaluering
+on: {push: {branches: [lab], paths: [evaluering.py]}}
+permissions: {contents: write, actions: read}
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - uses: actions/download-artifact@v4
+        with: {run-id: "51871392651", github-token: "${{ github.token }}", merge-multiple: true}
+      - run: pip install -q pandas==3.0.5 numpy==2.5.3
+      - run: |
+          python3 evaluering.py > resultat.txt 2>&1 || true
+          git config user.name elpris-bot; git config user.email elpris-bot@users.noreply.github.com
+          git add resultat.txt; git commit -qm "Resultat af ablation"; git pull -q --rebase; git push -q
