@@ -118,5 +118,29 @@ struct LadetidWidget: Widget {
     }
 }
 
+#if DEBUG
+/// Kontrol til fejlsøgning: den simplest mulige widget uden indstillinger, net og knapper. Kommer ikke med i den færdige app.
+struct PlainWidget: Widget {
+    struct E: TimelineEntry { let date: Date }
+    struct P: TimelineProvider {
+        func placeholder(in context: Context) -> E { E(date: .now) }
+        func getSnapshot(in context: Context, completion: @escaping (E) -> Void) { completion(E(date: .now)) }
+        func getTimeline(in context: Context, completion: @escaping (Timeline<E>) -> Void) { completion(Timeline(entries: [E(date: .now)], policy: .never)) }
+    }
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "Kontrol", provider: P()) { _ in Text("Kontrol").containerBackground(.blue, for: .widget) }
+            .configurationDisplayName("Kontrol")
+            .supportedFamilies([.systemSmall])
+    }
+}
+#endif
+
 @main
-struct LadetidWidgets: WidgetBundle { var body: some Widget { LadetidWidget() } }
+struct LadetidWidgets: WidgetBundle {
+    var body: some Widget {
+        LadetidWidget()
+        #if DEBUG
+        PlainWidget()
+        #endif
+    }
+}
