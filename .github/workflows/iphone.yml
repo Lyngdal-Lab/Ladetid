@@ -8,9 +8,9 @@ permissions: {contents: write}
 jobs:
   # GitHub mangler ofte de nyeste Mac'er (macos-26). Intel-udgaven har sin egen kø og er nemmere at få.
   byg:
-    strategy: {fail-fast: false, matrix: {mac: [macos-26, xcode-27, macos-26-intel]}}
+    strategy: {fail-fast: false, matrix: {mac: [macos-26, macos-15, macos-26-intel]}}
     runs-on: ${{ matrix.mac }}
-    timeout-minutes: 40
+    timeout-minutes: 75
     defaults: {run: {working-directory: ios}}
     steps:
       - uses: actions/checkout@v4
@@ -38,14 +38,19 @@ jobs:
       - name: Widget på hjemmeskærmen
         continue-on-error: true
         run: |
-          xcodebuild test-without-building -project Ladetid.xcodeproj -scheme Ladetid -destination "id=$ID" -derivedDataPath ud -resultBundlePath res.xcresult > test.txt 2>&1 || grep -E "error|Button|SearchField" test.txt | head -80
+          sysctl -n hw.model hw.ncpu machdep.cpu.brand_string; uptime
+          xcodebuild test-without-building -project Ladetid.xcodeproj -scheme Ladetid -destination "id=$ID" -derivedDataPath ud -resultBundlePath res.xcresult > test.txt 2>&1 || true
+          grep -E "RESULTAT|error:|Test Case.*(passed|failed)" test.txt || true; uptime
+          # Systemloggen fortæller, hvorfor hjemmeskærmen genstartede
+          xcrun simctl spawn $ID log show --last 40m --style compact --predicate '(process == "SpringBoard" AND messageType >= 16) OR eventMessage CONTAINS[c] "dk.lyngdallab" OR (eventMessage CONTAINS "SpringBoard" AND (eventMessage CONTAINS[c] "exit" OR eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "watchdog" OR eventMessage CONTAINS[c] "crash"))' > log.txt 2>&1 || true
+          wc log.txt; ls -t ~/Library/Logs/DiagnosticReports | head -30
       - run: xcrun xcresulttool export attachments --path res.xcresult --output-path billeder/hjem || true
       - name: Gem billederne på grenen "billeder"
         if: always()
         run: |
-          cp test.txt billeder/ 2>/dev/null || true
-          for f in $(ls -t ~/Library/Logs/DiagnosticReports/{SpringBoard,chronod,Ladetid}*.ips 2>/dev/null | head -6); do head -c 60000 "$f" > "billeder/ned-$(basename "$f").txt"; done || true
-          find billeder -name "*.png" -exec sips -Z 1300 {} \; > /dev/null
+          cp test.txt billeder/ 2>/dev/null || true; gzip -c log.txt > billeder/log.txt.gz || true
+          for f in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | grep -E "SpringBoard|chronod|Ladetid|backboardd|WidgetRenderer" | head -8); do head -c 200000 "$f" > "billeder/ned-$(basename "$f").txt"; done || true
+          find billeder -name "*.mp4" -delete; find billeder -name "*.png" -exec sips -Z 1300 {} \; > /dev/null
           rm -rf /tmp/b && cp -r billeder /tmp/b && cd /tmp/b && git init -q && git checkout -qb billeder-${{ matrix.mac }} && git add . 
           git -c user.name=elpris-bot -c user.email=elpris-bot@users.noreply.github.com commit -qm "Skærmbilleder"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" billeder-${{ matrix.mac }}

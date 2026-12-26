@@ -1,4 +1,5 @@
-// Lægger widgetten på hjemmeskærmen i simulatoren og tager billeder af den, både Timer og Dage.
+// Lægger widgets på hjemmeskærmen i simulatoren og tager billeder undervejs.
+// Fire prøver, så man kan se, om en fejl skyldes vores widget: Apples egen, den simplest mulige, vores lille og vores brede.
 import XCTest
 
 final class Hjemmeskaerm: XCTestCase {
@@ -9,37 +10,54 @@ final class Hjemmeskaerm: XCTestCase {
         a.name = name; a.lifetime = .keepAlways
         add(a)
     }
+    /// Hjemmeskærmens procesnummer. Skifter det, er hjemmeskærmen genstartet.
+    func pid() -> String { home.debugDescription.components(separatedBy: "pid: ").dropFirst().first?.components(separatedBy: ",").first ?? "?" }
+
     /// Trykker på den første knap, der findes, på dansk eller engelsk
-    func tap(_ names: [String], _ step: String) {
-        for _ in 0..<30 {
+    @discardableResult func tap(_ names: [String], _ step: String, tries: Int = 30) -> Bool {
+        for _ in 0..<tries {
             for n in names where home.buttons[n].firstMatch.exists && home.buttons[n].firstMatch.isHittable {
-                home.buttons[n].firstMatch.tap(); sleep(2); return
+                home.buttons[n].firstMatch.tap(); sleep(2); return true
             }
             sleep(1)
         }
-        shot("fejl-" + step); print(home.debugDescription); XCTFail("Fandt ikke " + step)
+        shot("fejl-" + step); return false
     }
 
-    func testWidget() {
+    /// Tilføjer en widget: søg efter appen, og bladr frem til den ønskede side i listen. Fejler, hvis hjemmeskærmen genstarter.
+    func addWidget(_ name: String, search text: String, page: Int) {
         continueAfterFailure = false
-        let app = XCUIApplication()
-        app.launch(); sleep(6); shot("app")
-        XCUIDevice.shared.press(.home); sleep(2)
+        XCUIDevice.shared.press(.home); sleep(3)
+        let before = pid()
         home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)).press(forDuration: 2.5); sleep(1)
-        tap(["Rediger", "Edit"], "rediger")
-        tap(["Tilføj widget", "Add Widget"], "tilføj")
+        XCTAssert(tap(["Rediger", "Edit"], name + "-rediger"), "Fandt ikke Rediger")
+        XCTAssert(tap(["Tilføj widget", "Add Widget"], name + "-liste"), "Fandt ikke Tilføj widget")
         // Den simulerede iPhone er langsom i skyen, så der skal ventes længe
         let search = home.searchFields.firstMatch
-        if !search.waitForExistence(timeout: 60) { shot("fejl-søg"); print(home.debugDescription); XCTFail("Intet søgefelt") }
-        search.tap(); search.typeText("Ladetid"); sleep(3); shot("søg")
-        let hit = home.collectionViews.cells.containing(NSPredicate(format: "label CONTAINS 'Ladetid'")).firstMatch
-        if hit.waitForExistence(timeout: 5) { hit.tap() } else { home.staticTexts["Ladetid"].firstMatch.tap() }
-        sleep(6); home.swipeLeft(); sleep(3); shot("galleri")  // næste størrelse er den brede
-        tap([" Tilføj widget", "Tilføj widget", " Add Widget", "Add Widget"], "tilføj2")
-        sleep(3); tap(["Færdig", "Done", "OK"], "færdig"); sleep(8); shot("timer")
-        let days = home.buttons["Dage"].firstMatch
-        if !days.waitForExistence(timeout: 60) { shot("fejl-dage"); print(home.debugDescription); XCTFail("Ingen Dage-knap") }
-        days.tap(); sleep(5); shot("dage")
-        home.buttons["Døgn"].firstMatch.tap(); sleep(5); shot("doegn")
+        XCTAssert(search.waitForExistence(timeout: 120), "Intet søgefelt")
+        search.tap(); search.typeText(text); sleep(3)
+        let hit = home.collectionViews.cells.containing(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+        if hit.waitForExistence(timeout: 10) { hit.tap() } else { home.staticTexts[text].firstMatch.tap() }
+        sleep(6)
+        for _ in 0..<page { home.swipeLeft(); sleep(3) }
+        shot(name + "-1-listen")
+        XCTAssert(tap([" Tilføj widget", "Tilføj widget", " Add Widget", "Add Widget"], name + "-tilføj"), "Fandt ikke Tilføj")
+        sleep(10); shot(name + "-2-tilføjet")
+        tap(["Færdig", "Done", "OK"], name + "-færdig", tries: 5); sleep(8); shot(name + "-3-hjemme")
+        let after = pid()
+        print("RESULTAT \(name): hjemmeskærm \(before) -> \(after) \(before == after ? "OK" : "GENSTARTET")")
+        XCTAssertEqual(before, after, "Hjemmeskærmen genstartede")
+    }
+
+    func test1Apple() { addWidget("apple", search: "Reminders", page: 0) }
+    func test2Kontrol() { XCUIApplication().launch(); sleep(6); addWidget("kontrol", search: "Ladetid", page: 2) }
+    func test3Lille() { addWidget("lille", search: "Ladetid", page: 0) }
+    func test4Bred() {
+        addWidget("bred", search: "Ladetid", page: 1)
+        for (label, name) in [("Dage", "dage"), ("Døgn", "doegn")] {
+            let b = home.buttons[label].firstMatch
+            XCTAssert(b.waitForExistence(timeout: 60), "Ingen knap: " + label)
+            b.tap(); sleep(6); shot("bred-4-" + name)
+        }
     }
 }
