@@ -7,7 +7,7 @@ struct LadetidApp: App {
     var body: some Scene { WindowGroup { Front() } }
 }
 
-/// Ladetid fra nettet. Her ligger alt det, forsiden ikke viser: historik, hvor god prognosen er, og hvilke data den bruger
+/// Ladetid fra nettet, med historik og alle detaljer
 struct Web: UIViewRepresentable {
     let url: URL
     func makeUIView(context: Context) -> WKWebView {

@@ -1,0 +1,227 @@
+// "Om prognosen": ramte den i går, hvor god er den normalt, hvad påvirker prisen, og hvor kommer tallene fra.
+// Teksterne er en kortere udgave af "Bag om prognosen" i docs/index.html.
+import Charts
+import SwiftUI
+
+/// Gennemsnitlig fejl 1-7 dage frem i kr/kWh fra en årstest for Vestdanmark. Ret dem her og i docs/index.html, hvis modellen testes igen
+let TYPICAL_ERROR = [0.18, 0.22, 0.24, 0.27, 0.29, 0.30, 0.31]
+
+struct About: View {
+    let forecast: Forecast, place: Place, now: Date
+    @Environment(\.dismiss) var dismiss
+
+    var body: some View {
+        let area = forecast.areas[place.area]
+        NavigationStack {
+            List {
+                Section { ReviewView(forecast: forecast, place: place, now: now, reviews: area?.review ?? []) } header: { Text("Ramte prognosen?") }
+                Section {
+                    Text("Så meget rammer den typisk ved siden af:")
+                    VStack(spacing: 8) {
+                        ForEach(Array(TYPICAL_ERROR.enumerated()), id: \.offset) { i, v in
+                            HStack(spacing: 10) {
+                                Text("\(i + 1). dag").foregroundStyle(.secondary).frame(width: 52, alignment: .leading)
+                                GeometryReader { g in Capsule().fill(.green.gradient).frame(width: g.size.width * v / TYPICAL_ERROR.max()!) }.frame(height: 7)
+                                Text("\(Int((v * 100).rounded())) øre").frame(width: 56, alignment: .trailing)
+                            }
+                            .accessibilityElement(children: .combine)
+                        }
+                    }
+                    .font(.subheadline).padding(.vertical, 4)
+                } header: { Text("Hvor god er den?") } footer: {
+                    Text("Gennemsnit fra en test på et helt år i Vestdanmark, pr. kWh med moms. Målet er, at den rigtige pris ligger inden for usikkerheden 8 ud af 10 gange.")
+                }
+                Section("Hvad påvirker prisen lige nu?") { Drivers(status: forecast.status, active: area?.active ?? [], now: now) }
+                Section {
+                    NavigationLink("Sådan bliver prisen forudsagt") { Reading(title: "Sådan virker det", parts: HOW) }
+                    NavigationLink("Det kan den ikke") { Reading(title: "Det kan den ikke", parts: LIMITS) }
+                    NavigationLink("Kilder og licenser") { Sources() }
+                    NavigationLink("Historik og flere detaljer") { Web(url: WEB).ignoresSafeArea(edges: .bottom).navigationBarTitleDisplayMode(.inline) }
+                }
+                Section {
+                    EmptyView()
+                } footer: {
+                    Text("Ladetid er et privat hobbyprojekt. Prognosen er et bud og kan ramme helt forkert, og også de kendte priser og tariffer kan indeholde fejl. Din regning fra elselskabet er den, der gælder. Du bruger appen på eget ansvar.")
+                }
+            }
+            .navigationTitle("Om prognosen").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Færdig") { dismiss() } } }
+            .monospacedDigit()
+        }
+        .preferredColorScheme(.dark)
+    }
+}
+
+/// "27. december"
+func longDate(_ d: Date) -> String {
+    d.formatted(Date.FormatStyle(locale: Locale(identifier: "da_DK"), timeZone: dk.timeZone).day().month(.wide))
+}
+
+/// Det nyeste døgn, hvor de rigtige priser er kommet, og de seneste døgn før det
+struct ReviewView: View {
+    let forecast: Forecast, place: Place, now: Date
+    let reviews: [Forecast.Review]
+    struct Row: Identifiable { let id: Date, guess: Double, lo: Double, hi: Double, real: Double }
+
+    var body: some View {
+        if let r = reviews.last, let day = date(r.d), let raw = r.rows {
+            let share = Double(r.hit) / Double(max(1, r.n))
+            let rows = raw.filter { $0.count >= 5 }.map { x -> Row in
+                let t = Date(timeIntervalSince1970: x[0])
+                // Er dagens tarif ikke med længere, bruges tariffen lige nu
+                let add = forecast.addition(place, at: t) ?? forecast.addition(place, at: now) ?? 0
+                return Row(id: t, guess: x[1] * 1.25 + add, lo: x[2] * 1.25 + add, hi: x[3] * 1.25 + add, real: x[4] * 1.25 + add)
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Label(share >= 0.8 ? "God prognose" : share >= 0.5 ? "Nogenlunde prognose" : "Den ramte ved siden af",
+                      systemImage: share >= 0.8 ? "checkmark.circle.fill" : share >= 0.5 ? "circle.lefthalf.filled" : "xmark.circle.fill")
+                    .font(.title3.weight(.semibold)).foregroundStyle(share >= 0.8 ? .green : share >= 0.5 ? .yellow : .orange)
+                Text("\(dayNameLong(day, from: now).capFirst) \(longDate(day))" + (date(r.issue).map { ", forudsagt \(longDate($0))" } ?? "")).font(.subheadline).foregroundStyle(.secondary)
+            }
+            Chart(rows) { h in
+                AreaMark(x: .value("Tid", h.id), yStart: .value("Lav", h.lo), yEnd: .value("Høj", h.hi)).foregroundStyle(.green.opacity(0.22))
+                LineMark(x: .value("Tid", h.id), y: .value("Pris", h.guess), series: .value("Serie", "Prognose"))
+                    .foregroundStyle(.green).lineStyle(StrokeStyle(lineWidth: 2, dash: [5, 3]))
+                LineMark(x: .value("Tid", h.id), y: .value("Pris", h.real), series: .value("Serie", "Rigtig pris"))
+                    .foregroundStyle(.white).lineStyle(StrokeStyle(lineWidth: 2))
+            }
+            .chartXAxis {
+                AxisMarks(values: rows.map(\.id).filter { dk.component(.hour, from: $0) % 6 == 0 }) { v in
+                    AxisGridLine()
+                    AxisValueLabel(anchor: .topLeading) { if let d = v.as(Date.self) { Text(two(dk.component(.hour, from: d))) } }
+                }
+            }
+            .chartYAxis {
+                AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { v in
+                    AxisGridLine()
+                    AxisValueLabel { if let p = v.as(Double.self) { Text(kr(p)) } }
+                }
+            }
+            .frame(height: 170).padding(.top, 6)
+            .accessibilityLabel("Prognosen og den rigtige pris time for time")
+            HStack(spacing: 16) {
+                key(.white, "Rigtig pris"); key(.green, "Prognose"); key(.green.opacity(0.3), "Usikkerhed")
+            }
+            .font(.caption).foregroundStyle(.secondary)
+            Text("Den ramte i snit \(Int((r.mae * 100).rounded())) øre/kWh ved siden af" + (abs(r.bias) >= 0.05 ? " og var mest for \(r.bias > 0 ? "høj" : "lav")" : "") + ". \(r.hit) af \(r.n) timer lå inden for usikkerheden.")
+            ForEach(reviews.dropLast().suffix(5).reversed(), id: \.d) { z in
+                HStack {
+                    Text(date(z.d).map(longDate) ?? z.d)
+                    Spacer()
+                    Text("\(z.hit) af \(z.n) timer").foregroundStyle(.secondary)
+                    Text("\(Int((z.mae * 100).rounded())) øre").frame(width: 64, alignment: .trailing)
+                }
+                .font(.subheadline)
+            }
+        } else {
+            Text("Den første måling kommer, når de rigtige priser for et døgn med prognose bliver offentliggjort.")
+        }
+    }
+    func key(_ c: Color, _ t: String) -> some View {
+        HStack(spacing: 5) { RoundedRectangle(cornerRadius: 2).fill(c).frame(width: 14, height: 5); Text(t) }
+    }
+}
+
+/// Vind, kabler, gas og fransk atomkraft med tallets alder, og om prognosen bruger det. Mangler en kilde, vises den ikke
+struct Drivers: View {
+    let status: Forecast.Status, active: [String], now: Date
+
+    var body: some View {
+        if let w = status.wind {
+            let days = w.days.filter { $0.day >= dayKey(now) }
+            if let first = days.first, let most = days.max(by: { $0.share < $1.share }), let least = days.min(by: { $0.share < $1.share }) {
+                row("wind", "Vind i Danmark", "Dækker ca. \(n(first.share)) % af forbruget \(name(first))." + (days.count > 3 ? " Mest vind \(name(most)) (\(n(most.share)) %), mindst \(name(least)) (\(n(least.share)) %)." : ""),
+                    "Normalt ca. \(n(w.normal)) %. Meget vind giver som regel lave priser. Bruges i prognosen.")
+            }
+        }
+        if let c = status.cables {
+            row("cable.connector", "Kabler til udlandet", c.isEmpty ? "Ingen tydelige begrænsninger." : c.map(cable).joined(separator: " "),
+                (c.isEmpty ? "" : "Så er der mindre plads til at sælge strøm, når det blæser, og til at købe, når det er stille. ") + "Gør ikke prognosen bedre, så det bruges ikke.")
+        }
+        if let g = status.gas {
+            row("flame", "Gas og CO₂", "\(kr1(g)) €/MWh" + (status.co2.map { " og \(kr1($0)) €/ton." } ?? "."),
+                [status.gas_day.flatMap(date).map { "Gas fra \(longDate($0))" }, status.co2_day.flatMap(date).map { "CO₂ fra \(longDate($0))" }].compactMap { $0 }.joined(separator: ", ") + ". " + used("Gas- og CO2-priser"))
+        }
+        if let a = status.nuclear_out_gw {
+            row("atom", "Fransk atomkraft ude af drift", "\(kr1(a)) GW.", (status.nuclear_day.flatMap(date).map { "Fra \(longDate($0)). " } ?? "") + used("Fransk atomkraft ude af drift"))
+        }
+    }
+    func row(_ symbol: String, _ title: String, _ text: String, _ small: String) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: symbol).foregroundStyle(.green).frame(width: 26)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.headline)
+                Text(text)
+                Text(small).font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+    func used(_ group: String) -> String { active.contains(group) ? "Bruges i prognosen." : "Gør ikke prognosen bedre lige nu, så det er slået fra." }
+    func name(_ d: Forecast.WindDay) -> String { date(d.day).map { dayNameLong($0, from: now) } ?? d.day }
+    func n(_ v: Double) -> String { String(Int(v.rounded())) }
+    func kr1(_ v: Double) -> String { v.formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "da_DK"))) }
+    func cable(_ c: Forecast.Status.Cable) -> String {
+        let pct = Int((c.mw / c.normal * 100).rounded())
+        return "\(c.name) har \(pct < 2 ? "været ude af drift" : "højst kørt med \(pct) % af normal kapacitet")" + (c.since.flatMap(date).map { " siden \(longDate($0))" } ?? "") + "."
+    }
+}
+
+/// En side med korte afsnit
+struct Reading: View {
+    let title: String, parts: [(String, String)]
+    var body: some View {
+        List(parts, id: \.0) { p in
+            VStack(alignment: .leading, spacing: 5) { Text(p.0).font(.headline); Text(p.1).foregroundStyle(.secondary) }.padding(.vertical, 4)
+        }
+        .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+let HOW = [
+    ("Kendte priser først", "Priserne for i dag og i morgen er rigtige priser fra elbørsen, når de er offentliggjort omkring kl. 13. Resten af ugen er et bud."),
+    ("Vejret bliver til strøm", "Vejrudsigten regnes om til strøm fra vind og sol i Danmark og nabolandene og til forventet forbrug. Resten skal dyrere kraftværker levere, og det styrer prisen."),
+    ("Tre modeller arbejder sammen", "To modeller har lært af timepriserne siden januar 2024. Den ene er god til sammenhænge, der ikke er lige linjer, og den anden er en kendt målestok i forskning i elpriser. Når det blæser meget, tæller en tredje model med, som kun ser på vejr og forbrug."),
+    ("Den lærer af sine fejl", "Hver dag måler den, hvor meget den ramte ved siden af, og lægger en del af fejlen til de næste dage. En gang om ugen afprøver den, hvilke data der hjælper, og slår resten fra."),
+    ("Usikkerheden", "Den er målt på, hvor meget prognosen har ramt ved siden af de seneste uger. Derfor bliver den større, når markedet er uroligt, og større jo længere frem du ser."),
+    ("Ikke en chatbot", "Det er små, specialiserede modeller og ikke en sprogmodel. Appen er bygget med hjælp fra Claude."),
+]
+let LIMITS = [
+    ("Forudse chok", "Pludselige pristoppe bliver næsten altid vist for lavt. Den 3. december 2026 kostede strømmen knap 10 kr, og modellen ville have gættet på ca. 4 kr."),
+    ("Ramme de negative priser", "Den finder kun omkring hver fjerde af de timer, hvor elbørsens pris er under nul."),
+    ("Se alt", "Den regner ikke med kabler, der er ude af drift, eller stop på danske, tyske og svenske kraftværker. Den læser heller ikke nyheder."),
+    ("Kende din regning", "Elselskabets tillæg er kun med, hvis du selv skriver det ind, og abonnementer er ikke med."),
+    ("Det bedste råd", "Brug prognosen til at finde de billige timer, og tjek de rigtige priser om eftermiddagen, før du lader."),
+]
+
+/// Hvor tallene kommer fra. Licenserne kræver, at kilden nævnes, og at det står, når data er lavet om
+struct Sources: View {
+    let list: [(String, String, String)] = [
+        ("Energinet", "Elpriser, gaspris, nettariffer, afgifter og strøm på kablerne (Energi Data Service)", "https://www.energidataservice.dk"),
+        ("Elprisen lige nu.dk", "Morgendagens priser indtil næste opdatering", "https://www.elprisenligenu.dk"),
+        ("Open-Meteo", "Vejrudsigter. CC BY 4.0", "https://open-meteo.com"),
+        ("Energy-Charts.info", "Strøm fra vind og sol samt forbrug. CC BY 4.0", "https://www.energy-charts.info"),
+        ("EDF", "Fransk atomkraft ude af drift. Licence Ouverte", "https://www.edf.fr"),
+        ("Instrat", "CO₂-pris. CC BY 4.0", "https://energy.instrat.pl"),
+        ("Green Power Denmark", "Netselskab ud fra adresse (elnet.dk)", "https://elnet.dk"),
+    ]
+    var body: some View {
+        List {
+            Section {
+                ForEach(list, id: \.0) { s in
+                    Link(destination: URL(string: s.2)!) {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 3) { Text(s.0).font(.headline); Text(s.1).font(.subheadline).foregroundStyle(.secondary) }
+                            Spacer()
+                            Image(systemName: "arrow.up.right").font(.footnote).foregroundStyle(.tertiary)
+                        }
+                    }
+                    .tint(.primary)
+                }
+            } footer: {
+                Text("Prognosen er beregnet ud fra disse data. Kilderne har ikke godkendt appen og er ikke ansvarlige for den.")
+            }
+        }
+        .navigationTitle("Kilder og licenser").navigationBarTitleDisplayMode(.inline)
+    }
+}

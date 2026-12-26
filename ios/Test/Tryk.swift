@@ -76,4 +76,22 @@ final class Tryk: XCTestCase {
         XCTAssertFalse(app.staticTexts["Træk hen over grafen"].exists, "Grafen valgte ingen time")
         print("RESULTAT forside: færdig")
     }
+
+    /// "Om prognosen": rul ned gennem siden, og åbn undersiderne
+    func test3Om() {
+        continueAfterFailure = true
+        app.launchArguments = ["-demo", "-om"]
+        app.launch()
+        XCTAssert(app.staticTexts["Ramte prognosen?"].firstMatch.waitForExistence(timeout: 120), "Siden åbnede ikke")
+        sleep(5); shot("c1-om")
+        app.swipeUp(); sleep(3); shot("c2-om")
+        app.swipeUp(); sleep(3); app.swipeUp(); sleep(3); shot("c3-om")
+        for (k, name) in ["Sådan bliver prisen forudsagt", "Det kan den ikke", "Kilder og licenser"].enumerated() {
+            let b = app.buttons[name].firstMatch
+            XCTAssert(b.waitForExistence(timeout: 20), "Mangler " + name)
+            b.tap(); sleep(4); shot("c\(k + 4)-side")
+            app.navigationBars.buttons.firstMatch.tap(); sleep(3)
+        }
+        print("RESULTAT om: færdig")
+    }
 }

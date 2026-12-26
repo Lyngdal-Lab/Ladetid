@@ -15,15 +15,72 @@ let dk: Calendar = {
     return c
 }()
 
-/// docs/data.json, kun de dele widgetten bruger
-struct Forecast: Codable {
-    struct Area: Codable { let rows: [[Double]] }  // [tid, spot, lav, høj, kendt, lidt vind] uden moms
-    struct Grid: Codable { let name: String; let days: [String: [Double]] }  // dag: [lav, høj, spids]
+/// docs/data.json, kun de dele appen bruger
+struct Forecast: Decodable {
+    struct Grid: Decodable { let name: String; let days: [String: [Double]] }  // dag: [lav, høj, spids]
+    struct Area: Decodable {
+        let rows: [[Double]]  // [tid, spot, lav, høj, kendt, lidt vind] uden moms
+        var review: [Review] = []
+        var active: [String] = []  // de kilder, modellen bruger lige nu
+    }
+    /// Et døgn, hvor de rigtige priser er kommet. rows findes kun for det nyeste: [tid, prognose, lav, høj, rigtig pris]
+    struct Review: Decodable { let d: String, issue: String, mae: Double, bias: Double, n: Int, hit: Int, rows: [[Double]]? }
+    /// Tal bag "Hvad påvirker prisen lige nu?"
+    struct Status: Decodable {
+        struct Cable: Decodable { let name: String, mw: Double, normal: Double, since: String? }
+        struct Wind: Decodable { let normal: Double, days: [WindDay] }
+        var gas: Double?, co2: Double?, gas_day: String?, co2_day: String?, nuclear_out_gw: Double?, nuclear_day: String?
+        var cables: [Cable]?, wind: Wind?
+    }
+    /// ["2026-12-27", 113]: vindens del af forbruget i procent
+    struct WindDay: Decodable {
+        let day: String, share: Double
+        init(from d: Decoder) throws {
+            var c = try d.unkeyedContainer()
+            day = try c.decode(String.self); share = try c.decode(Double.self)
+        }
+    }
     let updated: String
     let areas: [String: Area]
     let fees: [String: Double]
     let grids: [String: Grid]
+    var status = Status()
 }
+
+// Priserne skal altid kunne læses. Bliver noget af det øvrige lavet om i data.json, mangler kun den del i appen
+extension Forecast {
+    enum Key: String, CodingKey { case updated, areas, fees, grids, status }
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: Key.self)
+        self.init(updated: try c.decode(String.self, forKey: .updated), areas: try c.decode([String: Area].self, forKey: .areas),
+                  fees: try c.decode([String: Double].self, forKey: .fees), grids: try c.decode([String: Grid].self, forKey: .grids),
+                  status: (try? c.decode(Status.self, forKey: .status)) ?? Status())
+    }
+    /// Det, der skal lægges til spotprisen med moms i en bestemt time: afgifter, nettarif og tillæg. nil = ukendt dag
+    func addition(_ place: Place, at t: Date) -> Double? {
+        let d = dayKey(t), h = dk.component(.hour, from: t)
+        guard let fee = fees[d], let tariff = grids[place.grid]?.days[d] else { return nil }
+        return (fee + tariff[h < 6 ? 0 : (17..<21).contains(h) ? 2 : 1]) * 1.25 + place.supplement / 100
+    }
+}
+extension Forecast.Area {
+    enum Key: String, CodingKey { case rows, review, learning }
+    struct Learning: Decodable { let active: [String] }
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: Key.self)
+        self.init(rows: try c.decode([[Double]].self, forKey: .rows), review: (try? c.decode([Forecast.Review].self, forKey: .review)) ?? [],
+                  active: (try? c.decode(Learning.self, forKey: .learning).active) ?? [])
+    }
+}
+
+private let keyFormat: DateFormatter = {
+    let f = DateFormatter()
+    f.locale = Locale(identifier: "en_US_POSIX"); f.calendar = dk; f.timeZone = dk.timeZone; f.dateFormat = "yyyy-MM-dd"
+    return f
+}()
+/// Datoen som i data.json: "2026-12-27", og tilbage igen
+func dayKey(_ d: Date) -> String { keyFormat.string(from: d) }
+func date(_ key: String) -> Date? { keyFormat.date(from: key) }
 
 /// Et sted med de valg, prisen afhænger af. Appen gemmer sine steder i Places, og widgetten har sine egne i PlaceIntent
 struct Place: Codable, Identifiable, Equatable {
@@ -82,16 +139,13 @@ struct Snapshot {
 
     /// deadline: bilen skal være færdig senest her. nil = når som helst i ugen
     init?(_ f: Forecast, place: Place, at date: Date, deadline: Date? = nil) {
-        guard let rows = f.areas[place.area]?.rows, let grid = f.grids[place.grid] else { return nil }
-        let key = DateFormatter()
-        key.calendar = dk; key.timeZone = dk.timeZone; key.dateFormat = "yyyy-MM-dd"
+        guard let rows = f.areas[place.area]?.rows else { return nil }
         let all: [Hour] = rows.compactMap { r in
-            let t = Date(timeIntervalSince1970: r[0]), d = key.string(from: t), h = dk.component(.hour, from: t)
-            guard let fee = f.fees[d], let tariff = grid.days[d] else { return nil }
-            let net = tariff[h < 6 ? 0 : (17..<21).contains(h) ? 2 : 1]
+            let t = Date(timeIntervalSince1970: r[0])
+            guard let add = f.addition(place, at: t) else { return nil }
             let known = r[4] == 1
             func total(_ spot: Double) -> Double {
-                let v = (spot + fee + net) * 1.25 + place.supplement / 100
+                let v = spot * 1.25 + add
                 return known ? v : max(0, v)  // en prognose viser aldrig under 0 kr
             }
             return Hour(start: t, price: total(r[1]), lo: total(r[2]), hi: total(r[3]), known: known)
@@ -138,13 +192,12 @@ enum Store {
     /// Den seneste prognose på telefonen, ellers opdigtede priser. Kun til eksemplet i listen over widgets.
     static var example: Forecast {
         if let f = saved { return f }
-        let start = dk.startOfDay(for: .now), key = DateFormatter()
-        key.calendar = dk; key.timeZone = dk.timeZone; key.dateFormat = "yyyy-MM-dd"
+        let start = dk.startOfDay(for: .now)
         let rows = (0..<168).map { i -> [Double] in
             let p = 0.75 + 0.45 * sin(Double(i - 11) * .pi / 6) * (i % 24 < 6 ? 1.2 : 0.7) - (i / 24 == 3 ? 0.4 : 0)
             return [start.addingTimeInterval(Double(i) * 3600).timeIntervalSince1970, p, p, p, i < 48 ? 1 : 0, 0]
         }
-        let days = (0..<9).map { key.string(from: start.addingTimeInterval(Double($0) * 86400)) }
+        let days = (0..<9).map { dayKey(start.addingTimeInterval(Double($0) * 86400)) }
         return Forecast(updated: "", areas: ["DK1": .init(rows: rows), "DK2": .init(rows: rows)],
                         fees: Dictionary(uniqueKeysWithValues: days.map { ($0, 0.12) }),
                         grids: [Place().grid: .init(name: "Dinel", days: Dictionary(uniqueKeysWithValues: days.map { ($0, [0.08, 0.13, 0.36]) }))])

@@ -9,8 +9,8 @@ struct Front: View {
     @State var forecast: Forecast?
     @State var failed = false
     @State var now = Date.now
-    @State var sheet: Sheet? = Demo.has("-widget") ? .widget : Demo.has("-steder") ? .places : nil
-    enum Sheet: String, Identifiable { case web, widget, places; var id: String { rawValue } }
+    @State var sheet: Sheet? = Demo.has("-widget") ? .widget : Demo.has("-steder") ? .places : Demo.has("-om") ? .about : nil
+    enum Sheet: String, Identifiable { case about, widget, places; var id: String { rawValue } }
 
     var body: some View {
         let price = forecast.flatMap { Snapshot($0, place: places.shown, at: now)?.now } ?? 0
@@ -38,7 +38,7 @@ struct Front: View {
         .onChange(of: phase) { _, p in if p == .active { Task { await load() } } }
         .sheet(item: $sheet) { which in
             switch which {
-            case .web: Web(url: WEB).ignoresSafeArea(edges: .bottom)
+            case .about: if let f = forecast { About(forecast: f, place: places.shown, now: now) } else { ProgressView() }
             case .widget: Gallery()
             case .places: PlacesList(places: places, forecast: forecast, now: now)
             }
@@ -134,7 +134,7 @@ struct PlacePage: View {
     func links(_ s: Snapshot) -> some View {
         VStack(spacing: 12) {
             HStack(spacing: 10) {
-                Button { sheet = .web } label: { Label("Om prognosen", systemImage: "chart.xyaxis.line").frame(maxWidth: .infinity) }
+                Button { sheet = .about } label: { Label("Om prognosen", systemImage: "chart.xyaxis.line").frame(maxWidth: .infinity) }
                 Button { sheet = .widget } label: { Label("Widget", systemImage: "square.grid.2x2").frame(maxWidth: .infinity) }
             }
             .font(.subheadline.weight(.semibold)).buttonStyle(.bordered).controlSize(.large)

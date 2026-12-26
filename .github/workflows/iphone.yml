@@ -43,8 +43,11 @@ jobs:
           foto forside -demo; foto forside -demo; xcrun simctl terminate $id dk.lyngdallab.ladetid
       - name: Brug appen med en finger
         continue-on-error: true
+        env: {BESKED: "${{ github.event.head_commit.message }}"}
         run: |
-          xcodebuild test-without-building -project Ladetid.xcodeproj -scheme Ladetid -destination "id=$ID" -derivedDataPath ud -resultBundlePath tryk.xcresult -only-testing:LadetidTest/Tryk > tryk.txt 2>&1 || true
+          # Skriv fx [kun test3Om] i beskeden til ændringen for at køre en enkelt prøve
+          KUN=$(echo "$BESKED" | sed -nE 's/.*\[kun (test[A-Za-z0-9]+)\].*/\/\1/p' | head -1)
+          xcodebuild test-without-building -project Ladetid.xcodeproj -scheme Ladetid -destination "id=$ID" -derivedDataPath ud -resultBundlePath tryk.xcresult -only-testing:LadetidTest/Tryk$KUN > tryk.txt 2>&1 || true
           grep -E "RESULTAT|error:|Test Case.*(passed|failed)" tryk.txt || true; cp tryk.txt billeder/
           xcrun xcresulttool export attachments --path tryk.xcresult --output-path billeder/tryk || true
       # Prøven på hjemmeskærmen tager lang tid og kører kun, når der står [hjem] i beskeden til ændringen
