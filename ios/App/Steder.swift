@@ -50,7 +50,7 @@ struct Welcome: View {
                 Section {
                     VStack(spacing: 10) {
                         Image(systemName: "bolt.circle.fill").font(.system(size: 60)).foregroundStyle(.green)
-                        Text("Elprisen, som en vejrudsigt").font(.title.bold())
+                        Text("Elprisen, som en vejrudsigt").font(.title.bold()).fixedSize(horizontal: false, vertical: true)
                         Text("Se strømprisen time for time og en uge frem, og find det billigste tidspunkt at lade bilen eller sætte vasken over.")
                             .foregroundStyle(.secondary)
                     }
@@ -186,16 +186,17 @@ struct GridFinder: View {
     @State var address = ""
     @State var message = ""
     @State var busy = false
+    @FocusState var typing: Bool
 
     var body: some View {
         Section {
             HStack {
                 TextField("Adresse, fx Algade 1, 4500", text: $address)
                     .textContentType(.fullStreetAddress).autocorrectionDisabled().submitLabel(.search)
-                    .onSubmit(find).accessibilityIdentifier("adresse")
+                    .focused($typing).onSubmit(find).accessibilityIdentifier("adresse")
                 if busy { ProgressView() } else { Button("Find", action: find).buttonStyle(.borderless).disabled(address.isEmpty) }
             }
-            if !message.isEmpty { Text(message).font(.subheadline).foregroundStyle(.secondary) }
+            if !message.isEmpty { Text(message).accessibilityIdentifier("svar").font(.subheadline).foregroundStyle(.secondary) }
             Picker("Netselskab", selection: $grid) {
                 if forecast?.grids[grid] == nil { Text("Vælg").tag(grid) }
                 ForEach((forecast?.grids ?? [:]).sorted { $0.value.name < $1.value.name }, id: \.key) { Text($0.value.name).tag($0.key) }
@@ -208,6 +209,7 @@ struct GridFinder: View {
 
     func find() {
         guard let a = splitAddress(address) else { message = "Skriv vej, husnummer og postnummer, fx Algade 1, 4500."; return }
+        typing = false  // tastaturet skal ikke dække for svaret
         busy = true; message = ""
         Task {
             message = await lookup(a); busy = false

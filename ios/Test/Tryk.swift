@@ -12,9 +12,12 @@ final class Tryk: XCTestCase {
     func find(_ address: String) {
         let f = app.textFields["adresse"].firstMatch
         XCTAssert(f.waitForExistence(timeout: 60), "Intet adressefelt")
-        f.tap(); f.typeText(address)
+        f.tap(); sleep(1); f.typeText(address); sleep(1)
         app.buttons["Find"].firstMatch.tap()
-        XCTAssert(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Fundet'")).firstMatch.waitForExistence(timeout: 40), "Fandt ikke " + address)
+        let answer = app.staticTexts["svar"].firstMatch
+        _ = answer.waitForExistence(timeout: 40)
+        print("RESULTAT adresse \(address): \(answer.exists ? answer.label : "intet svar")")
+        if !answer.exists || !answer.label.hasPrefix("Fundet") { shot("fejl-adresse"); XCTFail("Fandt ikke " + address) }
     }
 
     /// Velkomst, et sted mere, skift mellem dem og en frist
