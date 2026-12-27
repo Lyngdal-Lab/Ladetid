@@ -8,7 +8,7 @@ concurrency: testflight
 jobs:
   send:
     if: contains(github.event.head_commit.message, '[testflight]') || contains(github.event.head_commit.message, '[signering]')
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 75
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}

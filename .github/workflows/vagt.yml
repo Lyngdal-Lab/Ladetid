@@ -1,0 +1,30 @@
+# GitHub mangler tit ledige Mac'er og opgiver efter et kvarter. Vagten starter TestFlight og Butik igen, til de får en Mac.
+# Fejler de af en anden grund, lader den dem være.
+name: Vagt
+on: {push: {branches: [iphone]}}
+permissions: {actions: write}
+jobs:
+  vagt:
+    if: contains(github.event.head_commit.message, '[testflight]') || contains(github.event.head_commit.message, '[butik]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    env: {GH_TOKEN: "${{ github.token }}", R: "repos/${{ github.repository }}/actions/runs"}
+    steps:
+      - run: |
+          sleep 60
+          for k in $(seq 160); do
+            aabne=0
+            for id in $(gh api "$R?head_sha=$GITHUB_SHA" --jq '.workflow_runs[]|select(.name=="TestFlight" or .name=="Butik")|.id'); do
+              s=$(gh api "$R/$id" --jq '.status+" "+(.conclusion//"")')
+              case "$s" in
+                "completed failure"|"completed cancelled")
+                  # Ingen trin udført = jobbet fik aldrig en Mac
+                  n=$(gh api "$R/$id/jobs" --jq '[.jobs[].steps[]?]|length')
+                  if [ "$n" = 0 ]; then echo "$(date +%T) $id fik ingen Mac, prøver igen"; gh api -X POST "$R/$id/rerun" || true; aabne=1; else echo "$id fejlede af en anden grund"; fi ;;
+                completed*) ;;
+                *) aabne=1 ;;
+              esac
+            done
+            [ $aabne = 0 ] && break
+            sleep 120
+          done
