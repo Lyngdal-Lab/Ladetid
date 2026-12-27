@@ -17,7 +17,7 @@ final class Tryk: XCTestCase {
         sleep(2)
         f.typeText(text)
         // Bogstaverne kan komme op til et halvt minut for sent på den langsomme Mac
-        for _ in 0..<60 where f.value as? String != text { sleep(1) }
+        for _ in 0..<8 where f.value as? String != text { sleep(5) }
         if f.value as? String != text { print("RESULTAT tastatur: skrev \(f.value ?? "") i stedet for \(text)") }
     }
 

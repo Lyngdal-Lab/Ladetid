@@ -49,4 +49,4 @@ targets:
 schemes:
   Ladetid:
     build: {targets: {Ladetid: all}}
-    test: {targets: [LadetidTest]}
+    test: {targets: [LadetidTest], preferredScreenCaptureFormat: screenshots}  # film af skærmen gør Mac'en alt for langsom
