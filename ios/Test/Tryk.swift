@@ -29,6 +29,9 @@ final class Tryk: XCTestCase {
         if !answer.exists || !answer.label.hasPrefix("Fundet") { shot("fejl-adresse"); XCTFail("Fandt ikke " + address) }
     }
 
+    /// Stedets navn øverst på forsiden
+    func title(_ name: String) -> XCUIElement { app.buttons[name + ", skift sted"].firstMatch }
+
     /// Velkomst, et sted mere, skift mellem dem og en frist
     func test1Steder() {
         continueAfterFailure = false
@@ -48,7 +51,11 @@ final class Tryk: XCTestCase {
         let top = app.windows.firstMatch
         top.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.22)).press(forDuration: 0.05, thenDragTo: top.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.22)))
         sleep(3); shot("a6-hjemme")
-        XCTAssert(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Hjemme'")).firstMatch.isHittable || app.otherElements.containing(NSPredicate(format: "label BEGINSWITH 'Hjemme'")).firstMatch.exists, "Skiftede ikke sted")
+        XCTAssert(title("Hjemme").isHittable, "Strygning skiftede ikke sted")
+        // Tryk på navnet, og vælg det andet sted i menuen
+        title("Hjemme").tap(); sleep(3); shot("a7-menu")
+        app.buttons["Sommerhus"].firstMatch.tap(); sleep(4); shot("a8-valgt")
+        XCTAssert(title("Sommerhus").isHittable, "Menuen skiftede ikke sted")
         print("RESULTAT steder: færdig")
     }
 

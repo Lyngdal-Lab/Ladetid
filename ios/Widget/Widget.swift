@@ -22,14 +22,38 @@ struct PlaceQuery: EntityQuery {
 
 struct PlaceIntent: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Vælg sted"
-    static var description = IntentDescription("Vælg et af de steder, du har oprettet i appen. Vælger du ikke noget, vises det første.")
+    static var description = IntentDescription("Vælg et af de steder, du har oprettet i appen. Vælger du ikke noget, vises det første. Du kan også skifte ved at trykke på navnet i widgetten.")
     @Parameter(title: "Sted") var chosen: PlaceEntity?
 
     /// Det valgte sted med de nyeste indstillinger fra appen. Er intet valgt, eller er stedet slettet, bruges det første.
     /// nil = appen er ikke sat op endnu, og så må der ikke vises en pris, der måske er forkert
     var place: Place? {
         guard let s = SavedPlaces.load(), s.welcomed else { return nil }
-        return s.list.first { $0.id.uuidString == chosen?.id } ?? s.list.first
+        // Har man trykket på navnet i widgetten, gælder det sted
+        let tapped = UserDefaults.standard.string(forKey: SetPlace.key(slot))
+        return s.list.first { $0.id.uuidString == tapped } ?? s.list.first { $0.id.uuidString == chosen?.id } ?? s.list.first
+    }
+    /// Widgets med hver sit valgte sted skifter hver for sig. Widgets med samme valg følges ad
+    var slot: String { chosen?.id ?? "" }
+    /// Trykket på navnet: gå til det næste sted på listen. nil = der er kun ét sted
+    var next: SetPlace? {
+        guard let list = SavedPlaces.load()?.list, list.count > 1, let i = list.firstIndex(where: { $0.id == place?.id }) else { return nil }
+        return SetPlace(slot: slot, to: list[(i + 1) % list.count].id.uuidString)
+    }
+}
+
+/// Trykket på stedets navn. Valget huskes, og iOS tegner widgetten igen.
+struct SetPlace: AppIntent {
+    static var title: LocalizedStringResource = "Skift sted"
+    static var isDiscoverable = false
+    static func key(_ slot: String) -> String { "sted-" + slot }
+    @Parameter(title: "Widget") var slot: String
+    @Parameter(title: "Sted") var to: String
+    init() {}
+    init(slot: String, to: String) { self.slot = slot; self.to = to }
+    func perform() async throws -> some IntentResult {
+        UserDefaults.standard.set(to, forKey: Self.key(slot))
+        return .result()
     }
 }
 
@@ -52,6 +76,7 @@ struct Entry: TimelineEntry {
     let date: Date
     let snapshot: Snapshot?
     let mode: Mode
+    var next: SetPlace? = nil  // skifter til det næste sted
     var setUp = true  // false = åbn appen, og vælg et sted
 }
 
@@ -63,7 +88,7 @@ struct Provider: AppIntentTimelineProvider {
     func snapshot(for c: PlaceIntent, in context: Context) async -> Entry {
         if context.isPreview { return placeholder(in: context) }
         guard let place = c.place else { return Entry(date: .now, snapshot: nil, mode: .hours, setUp: false) }
-        return Entry(date: .now, snapshot: (await Store.load()).flatMap { Snapshot($0, place: place, at: .now) }, mode: mode)
+        return Entry(date: .now, snapshot: (await Store.load()).flatMap { Snapshot($0, place: place, at: .now) }, mode: mode, next: c.next)
     }
 
     /// Ét billede pr. time de næste 12 timer, så "Nu" altid passer. Nye data hentes ca. hver anden time.
@@ -75,7 +100,8 @@ struct Provider: AppIntentTimelineProvider {
         }
         let next = dk.dateInterval(of: .hour, for: .now)!.end
         let times = [Date.now] + (0..<12).map { next.addingTimeInterval(Double($0) * 3600) }
-        return Timeline(entries: times.map { Entry(date: $0, snapshot: Snapshot(f, place: place, at: $0), mode: mode) },
+        let switchTo = c.next
+        return Timeline(entries: times.map { Entry(date: $0, snapshot: Snapshot(f, place: place, at: $0), mode: mode, next: switchTo) },
                         policy: .after(.now.addingTimeInterval(7200)))
     }
 }
@@ -85,15 +111,16 @@ struct Provider: AppIntentTimelineProvider {
 struct WidgetView: View {
     @Environment(\.widgetFamily) var family
     let e: Entry
+    var placeButton: PlaceButton? { e.next.map { next in { label in AnyView(Button(intent: next) { label }.buttonStyle(.plain)) } } }
 
     var body: some View {
         Group {
             if let s = e.snapshot {
                 switch family {
                 case .systemMedium:
-                    MediumCard(s: s, mode: e.mode) { m, label in AnyView(Button(intent: SetMode(m)) { label }.buttonStyle(.plain)) }
+                    MediumCard(s: s, mode: e.mode, place: placeButton) { m, label in AnyView(Button(intent: SetMode(m)) { label }.buttonStyle(.plain)) }
                 case .systemSmall:
-                    SmallCard(s: s)
+                    SmallCard(s: s, place: placeButton)
                 case .accessoryInline:
                     Label("\(kr(s.now)) kr · lad \(s.best.map { "\(dayName($0.start, from: s.date)) \($0.span)" } ?? "–")", systemImage: "powerplug.fill")
                 default:  // låseskærmen

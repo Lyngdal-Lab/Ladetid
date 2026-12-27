@@ -53,7 +53,7 @@ struct Front: View {
         if let f = forecast, Snapshot(f, place: places.shown, at: now).map({ $0.hours.count > 12 }) == true {
             TabView(selection: $places.current) {
                 ForEach($places.list) { $p in
-                    PlacePage(forecast: f, place: $p, now: now, sheet: $sheet, load: load).tag(p.id)
+                    PlacePage(forecast: f, places: places, place: $p, now: now, sheet: $sheet, load: load).tag(p.id)
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
@@ -103,6 +103,7 @@ struct Front: View {
 /// Siden for ét sted
 struct PlacePage: View {
     let forecast: Forecast
+    @ObservedObject var places: Places
     @Binding var place: Place
     let now: Date
     @Binding var sheet: Front.Sheet?
@@ -116,7 +117,10 @@ struct PlacePage: View {
             ScrollViewReader { scroll in
                 ScrollView {
                     VStack(spacing: 14) {
-                        NowView(s: s)
+                        VStack(spacing: 0) {
+                            title
+                            NowView(s: s)
+                        }
                         HoursCard(s: s, best: s.best, front: $front).id("timer")
                         WeekCard(s: s) { day in
                             withAnimation {
@@ -132,6 +136,25 @@ struct PlacePage: View {
                 }
                 .refreshable { await load() }
             }
+        }
+    }
+
+    /// Stedets navn. Er der flere steder, åbner et tryk en menu, så man ikke behøver at kende strygebevægelsen
+    @ViewBuilder var title: some View {
+        let name = Text(place.name).font(.title2.weight(.medium))
+        if places.list.count > 1 {
+            Menu {
+                Picker("Sted", selection: $places.current) {
+                    ForEach(places.list) { Text($0.name).tag($0.id) }
+                }
+                Button { sheet = .places } label: { Label("Rediger steder", systemImage: "list.bullet") }
+            } label: {
+                HStack(spacing: 6) { name; Image(systemName: "chevron.down").font(.footnote.weight(.bold)).opacity(0.75) }
+                    .padding(.horizontal, 20).padding(.top, 12).contentShape(Rectangle())
+            }
+            .accessibilityLabel("\(place.name), skift sted")
+        } else {
+            name.padding(.top, 12)
         }
     }
 
@@ -152,17 +175,16 @@ struct PlacePage: View {
     var updated: Date? { ISO8601DateFormatter().date(from: forecast.updated.prefix(19) + "Z") }
 }
 
-/// Øverst, som i en vejrapp: sted, prisen nu og dagens højeste og laveste
+/// Øverst, som i en vejrapp: prisen nu og dagens højeste og laveste
 struct NowView: View {
     let s: Snapshot
     var body: some View {
         VStack(spacing: 0) {
-            Text(s.place.name).font(.title2.weight(.medium))
             Text(kr(s.now)).font(.system(size: 76, weight: .thin))
             Label("kr/kWh lige nu", systemImage: Level(s.now).symbol).labelStyle(Tight()).font(.headline.weight(.medium))
             Text("H: \(kr(s.high))  L: \(kr(s.low))").font(.headline.weight(.medium)).opacity(0.85).padding(.top, 2)
         }
-        .padding(.top, 12).padding(.bottom, 10)
+        .padding(.bottom, 10)
         .accessibilityElement(children: .combine)
     }
 }

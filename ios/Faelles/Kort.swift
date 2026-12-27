@@ -32,17 +32,42 @@ struct Sky: View {
 /// Knappen til at skifte visning. Widgetten bruger en AppIntent og appen en almindelig handling.
 typealias ModeButton = (Mode, AnyView) -> AnyView
 
+/// Knappen til at skifte sted. nil = der er kun ét sted, og så vises navnet uden pil
+typealias PlaceButton = (AnyView) -> AnyView
+
+/// Stedets navn i widgetten. Er der flere steder, kan man trykke på det og skifte til det næste
+struct PlaceName: View {
+    let name: String, size: CGFloat
+    let button: PlaceButton?
+    var body: some View {
+        let title = Text(name).font(.system(size: size, weight: .semibold)).lineLimit(1)
+        if let button {
+            button(AnyView(
+                HStack(spacing: 4) {
+                    title
+                    Image(systemName: "chevron.up.chevron.down").font(.system(size: size * 0.65, weight: .semibold)).opacity(0.75)
+                }
+                .padding(10).contentShape(Rectangle())  // større felt at ramme med fingeren
+                .accessibilityElement(children: .ignore).accessibilityLabel("\(name), skift sted")))
+            .padding(-10)  // men navnet skal blive stående samme sted
+        } else {
+            title
+        }
+    }
+}
+
 /// Den brede widget
 struct MediumCard: View {
     let s: Snapshot
     let mode: Mode
+    var place: PlaceButton? = nil
     let button: ModeButton
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: -3) {
-                    Text(s.place.name).font(.system(size: 16, weight: .semibold))
+                    PlaceName(name: s.place.name, size: 16, button: place).zIndex(1)
                     HStack(alignment: .firstTextBaseline, spacing: 4) {
                         Text(kr(s.now)).font(.system(size: 34, weight: .light))
                         Text("kr/kWh").font(.system(size: 12, weight: .medium)).opacity(0.75)
@@ -120,10 +145,11 @@ struct MediumCard: View {
 /// Den lille widget: kun prisen nu og hvornår man skal lade
 struct SmallCard: View {
     let s: Snapshot
+    var place: PlaceButton? = nil
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(s.place.name).font(.system(size: 15, weight: .semibold)).lineLimit(1)
+                PlaceName(name: s.place.name, size: 15, button: place)
                 Spacer()
                 Image(systemName: Level(s.now).symbol).foregroundStyle(Level(s.now).color)
             }

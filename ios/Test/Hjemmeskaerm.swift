@@ -59,6 +59,12 @@ final class Hjemmeskaerm: XCTestCase {
             if !b.waitForExistence(timeout: 90) { print(home.debugDescription); shot("fejl-" + name); XCTFail("Ingen knap: " + label) }
             b.tap(); sleep(15); shot("direkte-" + name)
         }
+        // Tryk på stedets navn. Stederne er oprettet i test1Steder
+        func name(_ n: String) -> XCUIElement { home.buttons[n + ", skift sted"].firstMatch }
+        let from = name("Hjemme").exists ? "Hjemme" : "Sommerhus", to = from == "Hjemme" ? "Sommerhus" : "Hjemme"
+        if !name(from).exists { print(home.debugDescription); XCTFail("Ingen knap med stedets navn") }
+        name(from).tap()
+        XCTAssert(name(to).waitForExistence(timeout: 60), "Widgetten skiftede ikke sted"); sleep(3); shot("direkte-5-sted")
         let after = pid()
         print("RESULTAT direkte: hjemmeskærm \(before) -> \(after) \(before == after ? "OK" : "GENSTARTET")")
         XCTAssertEqual(before, after, "Hjemmeskærmen genstartede")
