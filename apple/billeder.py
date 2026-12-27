@@ -38,3 +38,4 @@ for kind in SIZES.values():
     print(kind, [(s["attributes"]["fileName"], s["attributes"]["assetDeliveryState"]["state"], s["attributes"]["assetDeliveryState"].get("errors")) for s in ask("GET", f"appScreenshotSets/{sets[kind]}/appScreenshots")["data"]])
 t = ask("GET", f"appStoreVersionLocalizations/{text}")["data"]["attributes"]
 print("Tekst hos Apple:", t["description"][:60], "| eftermiddag:", "i løbet af eftermiddagen" in t["description"], "|", len(t["keywords"].encode()))
+print("TestFlight-udgave:", build["attributes"]["version"], build["attributes"]["processingState"])
