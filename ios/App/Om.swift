@@ -39,8 +39,8 @@ struct About: View {
                 }
                 Section {
                     // Apple kræver, at privatlivspolitikken kan findes inde i appen
-                    Link("Privatlivspolitik", destination: WEB.appending(path: "privatliv.html"))
-                    Link("Hjælp og kontakt", destination: WEB.appending(path: "hjaelp.html"))
+                    NavigationLink("Privatlivspolitik") { Reading(title: "Privatlivspolitik", parts: PRIVACY) }
+                    NavigationLink("Hjælp og kontakt") { Reading(title: "Hjælp og kontakt", parts: HELP) }
                 }
                 Section {
                     EmptyView()
@@ -179,7 +179,7 @@ struct Reading: View {
     let title: String, parts: [(String, String)]
     var body: some View {
         List(parts, id: \.0) { p in
-            VStack(alignment: .leading, spacing: 5) { Text(p.0).font(.headline); Text(p.1).foregroundStyle(.secondary) }.padding(.vertical, 4)
+            VStack(alignment: .leading, spacing: 5) { Text(p.0).font(.headline); Text((try? AttributedString(markdown: p.1)) ?? AttributedString(p.1)).foregroundStyle(.secondary) }.padding(.vertical, 4)
         }
         .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
     }

@@ -1,0 +1,24 @@
+// Hjælp og privatlivspolitik, som ligger i appen og kan læses uden net.
+// De samme tekster står på docs/hjaelp.html og docs/privatliv.html, som App Store linker til. Ret begge steder.
+let MAIL = "[eludsigten@outlook.dk](mailto:eludsigten@outlook.dk)"
+
+let HELP = [
+    ("Prisen passer ikke med min regning", "Tjek, at netselskabet er rigtigt, og skriv elselskabets tillæg ind under Steder. Abonnementer er ikke med i prisen pr. kWh. Din regning er den, der gælder."),
+    ("Prognosen ramte forkert", "Det sker. Priserne for i dag og i morgen er rigtige priser, når elbørsen har offentliggjort dem omkring kl. 13. Resten af ugen er et bud. Under Om prognosen kan du se, hvor godt den har ramt."),
+    ("Hvad betyder baggrundens farve?", "Den følger prisen lige nu: grøn under 1 kr, gråblå fra 1 til 2 kr, brun fra 2 til 3,40 kr og rød derover."),
+    ("Widgetten viser det forkerte sted", "Tryk på stedets navn øverst i widgetten for at skifte til det næste. Vil du have en widget til hvert sted, så hold fingeren på den, tryk på Rediger widget, og vælg sted."),
+    ("Appen viser gamle priser", "Træk ned på forsiden. Prognosen bliver lavet om morgenen og om eftermiddagen."),
+    ("Kontakt", "Skriv til \(MAIL). Fortæl gerne, hvilken iPhone du har, og hvad du trykkede på."),
+]
+
+let PRIVACY = [
+    ("Kort fortalt", "Appen samler ikke oplysninger om dig. Der er ingen konto, ingen reklamer og ingen statistik over, hvordan du bruger appen."),
+    ("Det, der bliver på din telefon", "Dine valg gemmes kun på din egen telefon: navnet på dine steder, netselskab, bilens ladeeffekt, antal timer og elselskabets tillæg. Widgetten læser dem samme sted. Jeg kan ikke se dem. Du sletter dem ved at slette appen. Tager du sikkerhedskopi af din iPhone, kan valgene være med i kopien."),
+    ("Det, andre kan se", "Når appen henter data, ser den server, den henter fra, din IP-adresse. Jeg har ikke adgang til IP-adresserne."),
+    ("GitHub", "Leverer priserne og prognosen. GitHub gemmer besøgendes IP-adresser af sikkerhedshensyn. Læs [GitHubs privatlivspolitik](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)."),
+    ("Green Power Denmark", "Finder dit netselskab, hvis du selv bruger adressesøgningen. Så sendes vej, husnummer og postnummer dertil. Adressen gemmes ikke i appen."),
+    ("Test og fejl", "Bruger du en testudgave gennem Apples TestFlight, kan jeg se de oplysninger, Apple deler med udvikleren, for eksempel telefonmodel, antal åbninger, nedbrud og det, du selv skriver til mig. Har du slået deling af analysedata til på din iPhone, kan Apple vise mig nedbrud og brug, uden at jeg kan se, hvem du er."),
+    ("Dine rettigheder", "Du har ret til indsigt i, rettelse af og sletning af personoplysninger om dig. Du kan klage til [Datatilsynet](https://www.datatilsynet.dk)."),
+    ("Kontakt", "Dataansvarlig er Rasmus Lyngdal-Christensen. Skriv til \(MAIL). Din mail bruges kun til at svare dig, og du kan altid bede om at få den slettet."),
+    ("Opdateret", "27. december 2026"),
+]

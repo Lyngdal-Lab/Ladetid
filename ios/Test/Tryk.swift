@@ -107,7 +107,7 @@ final class Tryk: XCTestCase {
         app.swipeUp(); sleep(3); shot("c2-om")
         app.swipeUp(); sleep(3); app.swipeUp(); sleep(3); shot("c3-om")
         XCTAssert(app.descendants(matching: .any)["Privatlivspolitik"].firstMatch.exists, "Mangler link til privatlivspolitikken")
-        for (k, name) in ["Sådan bliver prisen forudsagt", "Det kan den ikke", "Kilder og licenser"].enumerated() {
+        for (k, name) in ["Sådan bliver prisen forudsagt", "Det kan den ikke", "Kilder og licenser", "Privatlivspolitik", "Hjælp og kontakt"].enumerated() {
             let b = app.buttons[name].firstMatch
             XCTAssert(b.waitForExistence(timeout: 20), "Mangler " + name)
             b.tap(); sleep(4); shot("c\(k + 4)-side")
