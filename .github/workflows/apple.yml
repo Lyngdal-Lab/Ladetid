@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: pip install -q "pyjwt[crypto]<3" requests && python -u apple/$FIL
         env:
-          FIL: ${{ contains(github.event.head_commit.message, '[kladde]') && 'kladde.py' || contains(github.event.head_commit.message, '[billeder]') && 'billeder.py' || 'konto.py' }}   # [kladde] lægger teksterne ind i App Store Connect, [billeder] skærmbillederne
+          FIL: ${{ contains(github.event.head_commit.message, '[kladde]') && 'kladde.py' || contains(github.event.head_commit.message, '[billeder]') && 'billeder.py' || contains(github.event.head_commit.message, '[status]') && 'status.py' || 'konto.py' }}   # [kladde] lægger teksterne ind i App Store Connect, [billeder] skærmbillederne, [status] læser kun
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
