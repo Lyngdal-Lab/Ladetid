@@ -34,6 +34,10 @@ struct Front: View {
         }
         .preferredColorScheme(.dark)
         .task { await load() }
+        // Skift til den nye time, selv om appen bare står åben
+        .onReceive(Timer.publish(every: 20, on: .main, in: .common).autoconnect()) { t in
+            if !dk.isDate(t, equalTo: now, toGranularity: .hour) { now = t }
+        }
         // Hent nyt, når man vender tilbage til appen
         .onChange(of: phase) { _, p in if p == .active { Task { await load() } } }
         .sheet(item: $sheet) { which in
