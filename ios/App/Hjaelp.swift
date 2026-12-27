@@ -1,6 +1,6 @@
 // Hjælp og privatlivspolitik, som ligger i appen og kan læses uden net.
 // De samme tekster står på docs/hjaelp.html og docs/privatliv.html, som App Store linker til. Ret begge steder.
-let MAIL = "[eludsigten@outlook.dk](mailto:eludsigten@outlook.dk)"
+let MAIL = "[ladetid@outlook.dk](mailto:ladetid@outlook.dk)"
 
 let HELP = [
     ("Prisen passer ikke med min regning", "Tjek, at netselskabet er rigtigt, og skriv elselskabets tillæg ind under Steder. Abonnementer er ikke med i prisen pr. kWh. Din regning er den, der gælder."),
