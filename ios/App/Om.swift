@@ -16,7 +16,7 @@ struct About: View {
             List {
                 Section { ReviewView(forecast: forecast, place: place, now: now, reviews: area?.review ?? []) } header: { Text("Ramte prognosen?") }
                 Section {
-                    Text("Så meget rammer den typisk ved siden af:")
+                    Text("Så meget rammer den typisk ved siden af:").listRowSeparator(.hidden)
                     VStack(spacing: 8) {
                         ForEach(Array(TYPICAL_ERROR.enumerated()), id: \.offset) { i, v in
                             HStack(spacing: 10) {
@@ -75,9 +75,10 @@ struct ReviewView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Label(share >= 0.8 ? "God prognose" : share >= 0.5 ? "Nogenlunde prognose" : "Den ramte ved siden af",
                       systemImage: share >= 0.8 ? "checkmark.circle.fill" : share >= 0.5 ? "circle.lefthalf.filled" : "xmark.circle.fill")
-                    .font(.title3.weight(.semibold)).foregroundStyle(share >= 0.8 ? .green : share >= 0.5 ? .yellow : .orange)
+                    .labelStyle(Tight()).font(.title3.weight(.semibold)).foregroundStyle(share >= 0.8 ? .green : share >= 0.5 ? .yellow : .orange)
                 Text("\(dayNameLong(day, from: now).capFirst) \(longDate(day))" + (date(r.issue).map { ", forudsagt \(longDate($0))" } ?? "")).font(.subheadline).foregroundStyle(.secondary)
             }
+            .listRowSeparator(.hidden)
             Chart(rows) { h in
                 AreaMark(x: .value("Tid", h.id), yStart: .value("Lav", h.lo), yEnd: .value("Høj", h.hi)).foregroundStyle(.green.opacity(0.22))
                 LineMark(x: .value("Tid", h.id), y: .value("Pris", h.guess), series: .value("Serie", "Prognose"))
@@ -97,7 +98,9 @@ struct ReviewView: View {
                     AxisValueLabel { if let p = v.as(Double.self) { Text(kr(p)) } }
                 }
             }
+            .chartYScale(domain: min(0, rows.map { min($0.lo, $0.real) }.min() ?? 0)...max(0.5, (rows.map { max($0.hi, $0.real) }.max() ?? 1) * 1.05))
             .frame(height: 170).padding(.top, 6)
+            .listRowSeparator(.hidden)
             .accessibilityLabel("Prognosen og den rigtige pris time for time")
             HStack(spacing: 16) {
                 key(.white, "Rigtig pris"); key(.green, "Prognose"); key(.green.opacity(0.3), "Usikkerhed")
