@@ -36,7 +36,6 @@ struct About: View {
                     NavigationLink("Sådan bliver prisen forudsagt") { Reading(title: "Sådan virker det", parts: HOW) }
                     NavigationLink("Det kan den ikke") { Reading(title: "Det kan den ikke", parts: LIMITS) }
                     NavigationLink("Kilder og licenser") { Sources() }
-                    NavigationLink("Historik og flere detaljer") { Web(url: WEB).ignoresSafeArea(edges: .bottom).navigationBarTitleDisplayMode(.inline) }
                 }
                 Section {
                     // Apple kræver, at privatlivspolitikken kan findes inde i appen

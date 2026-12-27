@@ -1,21 +1,9 @@
-// Appens start, websiden med alle detaljer og eksemplerne på widgetten. Selve forsiden ligger i Forside.swift.
+// Appens start og eksemplerne på widgetten. Selve forsiden ligger i Forside.swift.
 import SwiftUI
-import WebKit
 
 @main
 struct LadetidApp: App {
     var body: some Scene { WindowGroup { Front() } }
-}
-
-/// Ladetid fra nettet, med historik og alle detaljer
-struct Web: UIViewRepresentable {
-    let url: URL
-    func makeUIView(context: Context) -> WKWebView {
-        let w = WKWebView()
-        w.load(URLRequest(url: url))
-        return w
-    }
-    func updateUIView(_ w: WKWebView, context: Context) {}
 }
 
 /// Eksempler på widgetten med dagens rigtige priser
