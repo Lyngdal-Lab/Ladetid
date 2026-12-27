@@ -27,6 +27,12 @@ def ask(method, path, **kw):
     return r.json()
 
 
+if __name__ == "__main__" and sys.argv[1:] == ["hold"]:   # holdets id til underskriften, skjult i loggen
+    hold = ask("GET", "bundleIds?limit=200")["data"][0]["attributes"]["seedId"]
+    print("::add-mask::" + hold)
+    open(os.environ["GITHUB_ENV"], "a").write("HOLD=" + hold + "\n")
+    sys.exit()
+
 print("Apps:", [a["attributes"]["bundleId"] for a in ask("GET", "apps")["data"]])
 print("Certifikater:", [c["attributes"]["certificateType"] for c in ask("GET", "certificates")["data"]])
 have = {b["attributes"]["identifier"] for b in ask("GET", "bundleIds?limit=200")["data"]}

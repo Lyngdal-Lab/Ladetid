@@ -38,7 +38,7 @@ struct Gallery: View {
                 } else {
                     ProgressView()
                 }
-                Text("Hold fingeren på et tomt sted på hjemmeskærmen, tryk på Rediger, Tilføj widget, og søg efter Ladetid.").foregroundStyle(.secondary)
+                Text("Hold fingeren på et tomt sted på hjemmeskærmen, tryk på Rediger, Tilføj widget, og søg efter Eludsigten.").foregroundStyle(.secondary)
             }
             .padding(19)
         }

@@ -41,9 +41,6 @@ jobs:
           xcrun simctl install $id ud/Build/Products/Debug-iphonesimulator/Ladetid.app
           foto() { xcrun simctl terminate $id dk.lyngdallab.ladetid || true; xcrun simctl launch $id dk.lyngdallab.ladetid "${@:2}"; sleep 22; xcrun simctl io $id screenshot billeder/$1.png; }
           foto forside -demo; foto om -demo -om; sleep 20
-          # Er appen gået i stå på en side, viser disse to filer hvad den laver
-          pid=$(pgrep -x Ladetid | tail -1); ps -o pid,%cpu,time,rss -p $pid > billeder/cpu.txt; uptime >> billeder/cpu.txt; top -l 2 -n 8 -o cpu -stats pid,command,cpu | tail -9 >> billeder/cpu.txt
-          sample $pid 4 -file /tmp/s.txt > /dev/null 2>&1 || true; head -c 60000 /tmp/s.txt > billeder/sample.txt || true
           xcrun simctl io $id screenshot billeder/om2.png || true; xcrun simctl terminate $id dk.lyngdallab.ladetid
       - name: Brug appen med en finger
         continue-on-error: true

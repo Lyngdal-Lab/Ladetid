@@ -1,0 +1,43 @@
+# Bygger den rigtige app, underskriver den hos Apple og sender den til TestFlight.
+# Kører kun, når der står [testflight] i beskeden til en ændring på grenen iphone.
+name: TestFlight
+on:
+  push: {branches: [iphone]}
+permissions: {contents: read}
+concurrency: testflight
+jobs:
+  send:
+    if: contains(github.event.head_commit.message, '[testflight]')
+    runs-on: macos-26-intel
+    timeout-minutes: 75
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gør klar
+        env: {ASC_KEY_P8: "${{ secrets.ASC_KEY_P8 }}"}
+        run: |
+          curl -sSL -o /tmp/x.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip
+          unzip -q /tmp/x.zip -d /tmp && cd ios && /tmp/xcodegen/bin/xcodegen && cd ..
+          python3 -m venv /tmp/py && /tmp/py/bin/pip install -q "pyjwt[crypto]<3" requests && /tmp/py/bin/python apple/konto.py hold
+          (umask 077; printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/noegle.p8")
+          xcodebuild -version
+      - name: Byg
+        run: |
+          set -o pipefail
+          # Uden Apples underskrift her; den kommer på i næste trin. Så behøver ingen telefon at være registreret
+          xcodebuild archive -project ios/Ladetid.xcodeproj -scheme Ladetid -configuration Release -destination generic/platform=iOS -archivePath app.xcarchive \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES -quiet 2>&1 | grep -E "error|BUILD|ARCHIVE" || test ${PIPESTATUS[0]} = 0
+          ls app.xcarchive/Products/Applications
+      - name: Underskriv og send
+        run: |
+          cat > valg.plist <<P
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>upload</string><key>signingStyle</key><string>automatic</string><key>teamID</key><string>$HOLD</string><key>manageAppVersionAndBuildNumber</key><false/></dict></plist>
+          P
+          xcodebuild -exportArchive -archivePath app.xcarchive -exportOptionsPlist valg.plist -exportPath ud -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/noegle.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | grep -vi "token" | tail -40
+          test ${PIPESTATUS[0]} = 0
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/noegle.p8"
