@@ -6,18 +6,23 @@ enum Mode: String { case hours, blocks, days }
 /// Symbol og farve for en pris: blad = billig, lyn = middel, flamme = dyr, trekant = meget dyr
 struct Level {
     let symbol: String, color: Color, sky: [Color]
+    let word: String  // forklarer farven med ord på forsiden
     init(_ p: Double) {
         switch p {
         case ..<PRICE_LOW:
+            word = "Billig"
             (symbol, color) = ("leaf.fill", Color(red: 0.55, green: 0.93, blue: 0.62))
             sky = [Color(red: 0.13, green: 0.47, blue: 0.33), Color(red: 0.06, green: 0.32, blue: 0.23)]
         case ..<PRICE_HIGH:
+            word = "Middel"
             (symbol, color) = ("bolt.fill", Color(red: 1, green: 0.84, blue: 0.30))
             sky = [Color(red: 0.36, green: 0.43, blue: 0.51), Color(red: 0.24, green: 0.30, blue: 0.38)]
         case ..<PRICE_EXTREME:
+            word = "Dyr"
             (symbol, color) = ("flame.fill", Color(red: 1, green: 0.66, blue: 0.35))
             sky = [Color(red: 0.58, green: 0.33, blue: 0.22), Color(red: 0.40, green: 0.19, blue: 0.16)]
         default:
+            word = "Meget dyr"
             (symbol, color) = ("exclamationmark.triangle.fill", Color(red: 1, green: 0.80, blue: 0.35))
             sky = [Color(red: 0.56, green: 0.16, blue: 0.17), Color(red: 0.34, green: 0.07, blue: 0.11)]
         }

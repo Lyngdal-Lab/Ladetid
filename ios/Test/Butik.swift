@@ -21,7 +21,12 @@ final class Butik: XCTestCase {
                 .press(forDuration: 0.1, thenDragTo: w.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.5 - by / 2)), withVelocity: .slow, thenHoldForDuration: 0.6)
             sleep(3)
         }
-        scroll(0.4); shot("2-uge"); scroll(0.4); shot("3-ladetid"); scroll(0.4); shot("4-graf")
+        scroll(0.4); shot("2-uge"); scroll(0.4); shot("3-ladetid"); scroll(0.4)
+        // Rul lidt i grafen, så både kendte priser og prognose er med
+        let g = app.descendants(matching: .any)["graf"].firstMatch
+        g.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: g.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.5)), withVelocity: .slow, thenHoldForDuration: 0.6)
+        sleep(3); shot("4-graf")
         open(["-steder"]); shot("5-steder")
         open(["-om"]); shot("6-om")
         open(["-widget"]); shot("7-widget")

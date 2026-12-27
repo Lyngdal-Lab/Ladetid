@@ -180,7 +180,8 @@ struct NowView: View {
     var body: some View {
         VStack(spacing: 0) {
             Text(kr(s.now)).font(.system(size: 76, weight: .thin))
-            Label("kr/kWh lige nu", systemImage: Level(s.now).symbol).labelStyle(Tight()).font(.headline.weight(.medium))
+                .overlay(alignment: .bottomTrailing) { Text("kr/kWh").font(.subheadline.weight(.medium)).opacity(0.8).fixedSize().offset(x: 56, y: -16) }  // ved siden af, så tallet stadig står midt på
+            Label("\(Level(s.now).word) lige nu", systemImage: Level(s.now).symbol).labelStyle(Tight()).font(.headline.weight(.medium))
             Text("H: \(kr(s.high))  L: \(kr(s.low))").font(.headline.weight(.medium)).opacity(0.85).padding(.top, 2)
         }
         .padding(.bottom, 10)
