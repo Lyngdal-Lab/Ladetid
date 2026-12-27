@@ -86,6 +86,7 @@ final class Tryk: XCTestCase {
         sleep(25); shot("c1-om")  // giv den langsomme Mac ro, ellers opgiver den billedet
         app.swipeUp(); sleep(3); shot("c2-om")
         app.swipeUp(); sleep(3); app.swipeUp(); sleep(3); shot("c3-om")
+        XCTAssert(app.descendants(matching: .any)["Privatlivspolitik"].firstMatch.exists, "Mangler link til privatlivspolitikken")
         for (k, name) in ["Sådan bliver prisen forudsagt", "Det kan den ikke", "Kilder og licenser"].enumerated() {
             let b = app.buttons[name].firstMatch
             XCTAssert(b.waitForExistence(timeout: 20), "Mangler " + name)

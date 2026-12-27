@@ -1,30 +1,33 @@
 // Brugerens steder: gemte valg, velkomst, listen over steder, indstillinger for et sted og opslag af netselskab.
 import SwiftUI
+import WidgetKit
 
 /// Stederne og deres indstillinger. Gemmes kun på telefonen
 final class Places: ObservableObject {
-    @Published var list: [Place] { didSet { save() } }
+    @Published var list: [Place] {
+        didSet {
+            save()
+            if list != oldValue { WidgetCenter.shared.reloadAllTimelines() }  // widgetten skal vise de nye valg med det samme
+        }
+    }
     @Published var current: UUID { didSet { save() } }
     @Published var welcomed: Bool { didSet { save() } }
     /// Det sted, der vises nu
     var shown: Place { list.first { $0.id == current } ?? list[0] }
 
-    private struct Saved: Codable { var list: [Place], current: UUID, welcomed: Bool }
-    private static let key = "steder"
-
     init() {
-        var s = Saved(list: [Place()], current: UUID(), welcomed: false)
+        var s = SavedPlaces(list: [Place()], current: UUID(), welcomed: false)
         if Demo.has("-demo") {  // to steder til skærmbilleder
-            s = Saved(list: [Place(), Place(name: "Sommerhus", grid: "5790000705184")], current: UUID(), welcomed: true)
-        } else if let d = UserDefaults.standard.data(forKey: Self.key), let x = try? JSONDecoder().decode(Saved.self, from: d), !x.list.isEmpty {
+            s = SavedPlaces(list: [Place(), Place(name: "Sommerhus", grid: "5790000705184")], current: UUID(), welcomed: true)
+        } else if let x = SavedPlaces.load() {
             s = x
         }
         list = s.list; welcomed = s.welcomed
         current = s.list.contains { $0.id == s.current } ? s.current : s.list[0].id
+        // Flyt stederne fra den første testudgave over i det fælles rum, så widgetten også kan se dem
+        if welcomed, !Demo.has("-demo") { save(); WidgetCenter.shared.reloadAllTimelines() }
     }
-    private func save() {
-        if let d = try? JSONEncoder().encode(Saved(list: list, current: current, welcomed: welcomed)) { UserDefaults.standard.set(d, forKey: Self.key) }
-    }
+    private func save() { SavedPlaces(list: list, current: current, welcomed: welcomed).save() }
     /// Gemmer et nyt eller ændret sted
     func keep(_ p: Place) {
         if let i = list.firstIndex(where: { $0.id == p.id }) { list[i] = p } else { list.append(p) }

@@ -39,7 +39,7 @@ struct Front: View {
         .sheet(item: $sheet) { which in
             switch which {
             case .about: if let f = forecast { About(forecast: f, place: places.shown, now: now) } else { ProgressView() }
-            case .widget: Gallery()
+            case .widget: Gallery(places: places.list)
             case .places: PlacesList(places: places, forecast: forecast, now: now)
             }
         }

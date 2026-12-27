@@ -82,7 +82,7 @@ private let keyFormat: DateFormatter = {
 func dayKey(_ d: Date) -> String { keyFormat.string(from: d) }
 func date(_ key: String) -> Date? { keyFormat.date(from: key) }
 
-/// Et sted med de valg, prisen afhænger af. Appen gemmer sine steder i Places, og widgetten har sine egne i PlaceIntent
+/// Et sted med de valg, prisen afhænger af. Gemmes i SavedPlaces, som både appen og widgetten læser
 struct Place: Codable, Identifiable, Equatable {
     var id = UUID()
     var name = "Hjemme"

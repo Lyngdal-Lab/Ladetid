@@ -39,6 +39,11 @@ struct About: View {
                     NavigationLink("Historik og flere detaljer") { Web(url: WEB).ignoresSafeArea(edges: .bottom).navigationBarTitleDisplayMode(.inline) }
                 }
                 Section {
+                    // Apple kræver, at privatlivspolitikken kan findes inde i appen
+                    Link("Privatlivspolitik", destination: WEB.appending(path: "privatliv.html"))
+                    Link("Hjælp og kontakt", destination: WEB.appending(path: "hjaelp.html"))
+                }
+                Section {
                     EmptyView()
                 } footer: {
                     Text("Eludsigten er et privat hobbyprojekt. Prognosen er et bud og kan ramme helt forkert, og også de kendte priser og tariffer kan indeholde fejl. Din regning fra elselskabet er den, der gælder. Du bruger appen på eget ansvar.")
@@ -201,7 +206,6 @@ let LIMITS = [
 struct Sources: View {
     let list: [(String, String, String)] = [
         ("Energinet", "Elpriser, gaspris, nettariffer, afgifter og strøm på kablerne (Energi Data Service)", "https://www.energidataservice.dk"),
-        ("Elprisen lige nu.dk", "Morgendagens priser indtil næste opdatering", "https://www.elprisenligenu.dk"),
         ("Open-Meteo", "Vejrudsigter. CC BY 4.0", "https://open-meteo.com"),
         ("Energy-Charts.info", "Strøm fra vind og sol samt forbrug. CC BY 4.0", "https://www.energy-charts.info"),
         ("EDF", "Fransk atomkraft ude af drift. Licence Ouverte", "https://www.edf.fr"),

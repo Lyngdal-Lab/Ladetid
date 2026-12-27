@@ -1,5 +1,5 @@
 # Bygger den rigtige app, underskriver den hos Apple og sender den til TestFlight.
-# Kører kun, når der står [testflight] i beskeden til en ændring på grenen iphone.
+# Kører kun, når der står [testflight] i beskeden til en ændring på grenen iphone. [signering] prøver det samme uden at sende.
 name: TestFlight
 on:
   push: {branches: [iphone]}
@@ -7,7 +7,7 @@ permissions: {contents: read}
 concurrency: testflight
 jobs:
   send:
-    if: contains(github.event.head_commit.message, '[testflight]')
+    if: contains(github.event.head_commit.message, '[testflight]') || contains(github.event.head_commit.message, '[signering]')
     runs-on: macos-26-intel
     timeout-minutes: 75
     env:
@@ -34,10 +34,12 @@ jobs:
         run: |
           cat > valg.plist <<P
           <?xml version="1.0" encoding="UTF-8"?>
-          <plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>upload</string><key>signingStyle</key><string>automatic</string><key>teamID</key><string>$HOLD</string><key>manageAppVersionAndBuildNumber</key><false/></dict></plist>
+          <plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>${{ contains(github.event.head_commit.message, '[testflight]') && 'upload' || 'export' }}</string><key>signingStyle</key><string>automatic</string><key>teamID</key><string>$HOLD</string><key>manageAppVersionAndBuildNumber</key><false/></dict></plist>
           P
           xcodebuild -exportArchive -archivePath app.xcarchive -exportOptionsPlist valg.plist -exportPath ud -allowProvisioningUpdates \
             -authenticationKeyPath "$RUNNER_TEMP/noegle.p8" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" 2>&1 | grep -vi "token" | tail -40
           test ${PIPESTATUS[0]} = 0
+          # Kom det fælles rum med i underskriften?
+          if ls ud/*.ipa; then unzip -q ud/*.ipa -d ipa; for f in ipa/Payload/*.app ipa/Payload/*.app/PlugIns/*.appex; do codesign -d --entitlements :- $f 2>/dev/null | grep -A3 application-groups; done; fi
       - if: always()
         run: rm -f "$RUNNER_TEMP/noegle.p8"

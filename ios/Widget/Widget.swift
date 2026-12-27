@@ -5,34 +5,32 @@ import WidgetKit
 
 // ---------- Indstillinger (hold fingeren på widgetten, og vælg "Rediger widget") ----------
 
-/// Et netselskab i listen. Navnene kommer fra data.json.
-struct GridEntity: AppEntity {
-    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Netselskab"
-    static var defaultQuery = GridQuery()
+/// Et af de steder, brugeren har oprettet i appen
+struct PlaceEntity: AppEntity {
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Sted"
+    static var defaultQuery = PlaceQuery()
     let id: String
     let name: String
     var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
 }
 
-struct GridQuery: EntityStringQuery {
-    func all() async -> [GridEntity] {
-        (await Store.load())?.grids.map { GridEntity(id: $0.key, name: $0.value.name) }.sorted { $0.name < $1.name } ?? []
-    }
-    func entities(for ids: [String]) async throws -> [GridEntity] { await all().filter { ids.contains($0.id) } }
-    func entities(matching s: String) async throws -> [GridEntity] { await all().filter { $0.name.localizedCaseInsensitiveContains(s) } }
-    func suggestedEntities() async throws -> [GridEntity] { await all() }
-    func defaultResult() async -> GridEntity? { GridEntity(id: Place().grid, name: "Dinel") }
+struct PlaceQuery: EntityQuery {
+    var all: [PlaceEntity] { (SavedPlaces.load()?.list ?? []).map { PlaceEntity(id: $0.id.uuidString, name: $0.name) } }
+    func entities(for ids: [String]) async throws -> [PlaceEntity] { all.filter { ids.contains($0.id) } }
+    func suggestedEntities() async throws -> [PlaceEntity] { all }
 }
 
 struct PlaceIntent: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Vælg sted"
-    static var description = IntentDescription("Prisen afhænger af, hvor du bor.")
-    @Parameter(title: "Navn", default: "Hjemme") var name: String
-    @Parameter(title: "Netselskab") var grid: GridEntity?
-    @Parameter(title: "Timer at lade", default: 4, inclusiveRange: (1, 12)) var hours: Int
-    @Parameter(title: "Tillæg i øre/kWh", default: 0) var supplement: Double
+    static var description = IntentDescription("Vælg et af de steder, du har oprettet i appen. Vælger du ikke noget, vises det første.")
+    @Parameter(title: "Sted") var chosen: PlaceEntity?
 
-    var place: Place { Place(name: name, grid: grid?.id ?? Place().grid, hours: hours, supplement: supplement) }
+    /// Det valgte sted med de nyeste indstillinger fra appen. Er intet valgt, eller er stedet slettet, bruges det første.
+    /// nil = appen er ikke sat op endnu, og så må der ikke vises en pris, der måske er forkert
+    var place: Place? {
+        guard let s = SavedPlaces.load(), s.welcomed else { return nil }
+        return s.list.first { $0.id.uuidString == chosen?.id } ?? s.list.first
+    }
 }
 
 /// Trykket på "Timer" eller "Dage". Valget huskes, og iOS tegner widgetten igen.
@@ -54,6 +52,7 @@ struct Entry: TimelineEntry {
     let date: Date
     let snapshot: Snapshot?
     let mode: Mode
+    var setUp = true  // false = åbn appen, og vælg et sted
 }
 
 struct Provider: AppIntentTimelineProvider {
@@ -63,17 +62,20 @@ struct Provider: AppIntentTimelineProvider {
 
     func snapshot(for c: PlaceIntent, in context: Context) async -> Entry {
         if context.isPreview { return placeholder(in: context) }
-        return Entry(date: .now, snapshot: (await Store.load()).flatMap { Snapshot($0, place: c.place, at: .now) }, mode: mode)
+        guard let place = c.place else { return Entry(date: .now, snapshot: nil, mode: .hours, setUp: false) }
+        return Entry(date: .now, snapshot: (await Store.load()).flatMap { Snapshot($0, place: place, at: .now) }, mode: mode)
     }
 
     /// Ét billede pr. time de næste 12 timer, så "Nu" altid passer. Nye data hentes ca. hver anden time.
     func timeline(for c: PlaceIntent, in context: Context) async -> Timeline<Entry> {
+        // Appen beder selv om en ny tegning, når der bliver oprettet et sted
+        guard let place = c.place else { return Timeline(entries: [Entry(date: .now, snapshot: nil, mode: .hours, setUp: false)], policy: .never) }
         guard let f = await Store.load() else {
             return Timeline(entries: [Entry(date: .now, snapshot: nil, mode: .hours)], policy: .after(.now.addingTimeInterval(900)))
         }
         let next = dk.dateInterval(of: .hour, for: .now)!.end
         let times = [Date.now] + (0..<12).map { next.addingTimeInterval(Double($0) * 3600) }
-        return Timeline(entries: times.map { Entry(date: $0, snapshot: Snapshot(f, place: c.place, at: $0), mode: mode) },
+        return Timeline(entries: times.map { Entry(date: $0, snapshot: Snapshot(f, place: place, at: $0), mode: mode) },
                         policy: .after(.now.addingTimeInterval(7200)))
     }
 }
@@ -102,7 +104,7 @@ struct WidgetView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
             } else {
-                Text("Henter priser …").foregroundStyle(.white)
+                Text(e.setUp ? "Henter priser …" : "Åbn Eludsigten, og vælg dit sted").multilineTextAlignment(.center).foregroundStyle(.white)
             }
         }
         .containerBackground(for: .widget) { Sky(price: e.snapshot?.now ?? 1.5) }

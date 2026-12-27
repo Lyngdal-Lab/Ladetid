@@ -20,25 +20,26 @@ struct Web: UIViewRepresentable {
 
 /// Eksempler på widgetten med dagens rigtige priser
 struct Gallery: View {
+    let places: [Place]
     @State var forecast: Forecast?
     @State var mode: Mode = ProcessInfo.processInfo.arguments.contains("-dage") ? .days : ProcessInfo.processInfo.arguments.contains("-doegn") ? .blocks : .hours
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 Text("Widget").font(.largeTitle.bold())
-                if let f = forecast, let s = Snapshot(f, place: Place(), at: .now) {
+                if let f = forecast, let s = Snapshot(f, place: places[0], at: .now) {
                     MediumCard(s: s, mode: mode) { m, label in AnyView(Button { mode = m } label: { label }.buttonStyle(.plain)) }
                         .padding(16).frame(width: 364, height: 170).background(Sky(price: s.now)).clipShape(RoundedRectangle(cornerRadius: 26))
                     HStack(spacing: 24) {
                         SmallCard(s: s).padding(16).frame(width: 170, height: 170).background(Sky(price: s.now)).clipShape(RoundedRectangle(cornerRadius: 26))
-                        if let e = Snapshot(f, place: Place(name: "Sommerhus", grid: "5790000705184"), at: .now) {
+                        if places.count > 1, let e = Snapshot(f, place: places[1], at: .now) {
                             SmallCard(s: e).padding(16).frame(width: 170, height: 170).background(Sky(price: e.now)).clipShape(RoundedRectangle(cornerRadius: 26))
                         }
                     }
                 } else {
                     ProgressView()
                 }
-                Text("Hold fingeren på et tomt sted på hjemmeskærmen, tryk på Rediger, Tilføj widget, og søg efter Eludsigten.").foregroundStyle(.secondary)
+                Text("Hold fingeren på et tomt sted på hjemmeskærmen, tryk på Rediger, Tilføj widget, og søg efter Eludsigten. Har du flere steder, så hold fingeren på widgetten, tryk på Rediger widget, og vælg sted.").foregroundStyle(.secondary)
             }
             .padding(19)
         }
