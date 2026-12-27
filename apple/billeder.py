@@ -30,6 +30,11 @@ for prefix, kind in SIZES.items():
                              data=data[o["offset"]:o["offset"] + o["length"]], timeout=120).raise_for_status()
         ask("PATCH", f"appScreenshots/{s['id']}", json={"data": {"type": "appScreenshots", "id": s["id"], "attributes": {"uploaded": True, "sourceFileChecksum": md5}}})
 
+# Rækkefølgen i App Store følger tallet i filnavnet
+for kind in SIZES.values():
+    pics = sorted(ask("GET", f"appScreenshotSets/{sets[kind]}/appScreenshots")["data"], key=lambda x: x["attributes"]["fileName"])
+    ask("PATCH", f"appScreenshotSets/{sets[kind]}/relationships/appScreenshots", json={"data": [{"type": "appScreenshots", "id": x["id"]} for x in pics]})
+
 build = next(b for b in ask("GET", f"builds?filter[app]={app}&sort=-uploadedDate&limit=1")["data"])
 ask("PATCH", f"appStoreVersions/{version['id']}", json={"data": {"type": "appStoreVersions", "id": version["id"], "relationships": {"build": {"data": {"type": "builds", "id": build["id"]}}}}})
 print("Udgave valgt:", build["attributes"]["version"])
