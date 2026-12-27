@@ -40,3 +40,20 @@ for ident, name in IDS.items():
     if ident not in have:
         ask("POST", "bundleIds", json={"data": {"type": "bundleIds", "attributes": {"identifier": ident, "name": name, "platform": "IOS"}}})
     print("Registreret:", ident, "(fandtes)" if ident in have else "(ny)")
+
+# TestFlight: en gruppe til kontoens egne brugere. De får hver ny udgave, så snart Apple er færdig med den
+app = ask("GET", "apps?filter[bundleId]=dk.lyngdallab.ladetid")["data"][0]["id"]
+groups = [g for g in ask("GET", f"apps/{app}/betaGroups")["data"] if g["attributes"]["isInternalGroup"]]
+group = (groups or [ask("POST", "betaGroups", json={"data": {"type": "betaGroups", "attributes": {"name": "Egne telefoner", "isInternalGroup": True, "hasAccessToAllBuilds": True},
+         "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})["data"]])[0]["id"]
+if not ask("GET", f"betaGroups/{group}/betaTesters")["data"]:
+    me = next(u["attributes"] for u in ask("GET", "users")["data"] if "ACCOUNT_HOLDER" in u["attributes"]["roles"])   # kontoens ejer; adressen skrives ikke ud
+    ask("POST", "betaTesters", json={"data": {"type": "betaTesters", "attributes": {"email": me["username"], "firstName": me["firstName"], "lastName": me["lastName"]},
+        "relationships": {"betaGroups": {"data": [{"type": "betaGroups", "id": group}]}}}})
+print("Testere i gruppen:", [t["attributes"].get("state") for t in ask("GET", f"betaGroups/{group}/betaTesters")["data"]])
+for _ in range(24):   # Apple bruger lidt tid på en ny udgave
+    builds = ask("GET", f"builds?filter[app]={app}&sort=-uploadedDate&limit=3&include=buildBetaDetail")
+    print("Udgaver:", [(b["attributes"]["version"], b["attributes"]["processingState"]) for b in builds["data"]], [d["attributes"].get("internalBuildState") for d in builds.get("included", [])], flush=True)
+    if builds["data"] and builds["data"][0]["attributes"]["processingState"] != "PROCESSING":
+        break
+    time.sleep(20)
