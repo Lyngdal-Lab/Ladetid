@@ -10,8 +10,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q "pyjwt[crypto]<3" requests && python -u apple/konto.py
+      - run: pip install -q "pyjwt[crypto]<3" requests && python -u apple/$FIL
         env:
+          FIL: ${{ contains(github.event.head_commit.message, '[kladde]') && 'kladde.py' || 'konto.py' }}   # [kladde] lægger teksterne ind i App Store Connect
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
