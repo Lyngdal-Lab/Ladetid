@@ -1,0 +1,12 @@
+# Hvilke af GitHubs Mac'er er ledige, og hvilken Xcode har de? Kører kun med [mac] i beskeden.
+name: Mac
+on: {push: {branches: [iphone]}}
+permissions: {contents: read}
+jobs:
+  ledig:
+    if: contains(github.event.head_commit.message, '[mac]')
+    strategy: {fail-fast: false, matrix: {mac: [macos-15, macos-15-intel, macos-26, macos-26-intel, macos-latest]}}
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 5
+    steps:
+      - run: "sw_vers -productVersion; uname -m; ls -d /Applications/Xcode*; xcodebuild -version; xcrun simctl list runtimes"
