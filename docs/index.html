@@ -797,7 +797,6 @@ th + th {
 <tr><td>Gaspris</td><td>Energinet</td></tr>
 <tr><td>CO₂-pris</td><td>Instrat</td></tr>
 <tr><td>Fransk atomkraft ude af drift</td><td>EDF</td></tr>
-<tr><td>Vand i norske magasiner</td><td>NVE</td></tr>
 <tr><td>Strøm på kablerne til udlandet (kun til oplysning)</td><td>Energinet</td></tr>
 <tr><td>Nettariffer og afgifter</td><td>Energinet</td></tr></table>
 <p>Alt hentes morgen og eftermiddag. Modellen får også ugedag, helligdage og tidspunkt. Natten til søndag tester den, hvilke kilder der hjælper, og slår resten fra i beslutningstræerne.</p></details>
@@ -815,7 +814,7 @@ th + th {
 <p><b>Se alt.</b> Den kender ikke kabler, der er ude af drift, eller stop på danske, tyske og svenske kraftværker. Den læser heller ikke nyheder.</p>
 <p><b>Kende din regning.</b> Elselskabets tillæg er kun med, hvis du selv skriver det ind, og abonnementer er ikke med.</p>
 <p>Brug prognosen til at finde de billige timer, og tjek de rigtige priser om eftermiddagen, før du lader.</p></details>
-<p class="m" style="padding:14px 4px 0;font-size:13px"><span id="inc"></span> Data: Energinet (Energi Data Service), Open-Meteo, EDF, NVE og Energy-Charts.info (CC BY 4.0). CO₂-pris fra Instrat. De nyeste elpriser kan komme fra Elprisen lige nu.dk. Netselskab ud fra adresse: Green Power Denmark (elnet.dk).</p>
+<p class="m" style="padding:14px 4px 0;font-size:13px"><span id="inc"></span> Data: Energinet (Energi Data Service), Open-Meteo, EDF og Energy-Charts.info (CC BY 4.0). CO₂-pris fra Instrat. De nyeste elpriser kan komme fra Elprisen lige nu.dk. Netselskab ud fra adresse: Green Power Denmark (elnet.dk).</p>
 <p class="m" style="padding:10px 4px 0;font-size:13px"><b>Forbehold:</b> Ladetid er et privat hobbyprojekt. Prognosen er et bud og kan ramme helt forkert, og også de kendte priser og tariffer kan indeholde fejl. Din regning fra elselskabet er den, der gælder. Du bruger appen på eget ansvar.</p>
 </main><script>
 // Appen henter data.json (lavet af forecast.py), lægger tarif og moms på og tegner det hele.
@@ -1929,7 +1928,7 @@ function drawInfo() {
     oneDecimal = v => v.toFixed(1).replace('.', ','),
     status = data.status || {},
     usedText = g =>
-      learning.active.includes(g) ? 'Bruges i prognosen.' : 'Gør ikke prognosen bedre lige nu, så det er slået fra.';
+      learning.active.includes(g) ? 'Bruges i prognosen.' : 'Hjælper kun lidt lige nu, så det tæller mindre med.';
   // Faste tal fra årstesten: gennemsnitlig fejl 1-7 dage frem. Ret dem, hvis modellen testes igen
   $('err').innerHTML = [0.18, 0.22, 0.24, 0.27, 0.29, 0.3, 0.31]
     .map(
@@ -1979,13 +1978,6 @@ function drawInfo() {
           (status.cables.length
             ? 'Så er der mindre plads til at sælge strøm, når det blæser, og til at købe, når det er stille. '
             : '') + 'Gør ikke prognosen bedre, så det bruges ikke.',
-        )
-      : '') +
-    (status.hydro_no2 != null
-      ? fact(
-          'Vand i Sydvestnorge',
-          `${oneDecimal(status.hydro_no2 * 100)} % fyldt, ${oneDecimal(Math.abs(status.hydro_no2_dev) * 100)} procentpoint ${status.hydro_no2_dev < 0 ? 'under' : 'over'} normalen.`,
-          `${from(status.hydro_day)}Nyt tal hver onsdag. ${usedText('Vand i norske magasiner')}`,
         )
       : '') +
     (status.nuclear_out_gw != null
