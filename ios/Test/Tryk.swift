@@ -56,11 +56,19 @@ final class Tryk: XCTestCase {
         top.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.22)).press(forDuration: 0.05, thenDragTo: top.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.22)))
         sleep(3); shot("a6-hjemme")
         XCTAssert(title("Hjemme").isHittable, "Strygning skiftede ikke sted")
-        // Tryk på navnet, og vælg det andet sted i menuen
-        title("Hjemme").tap(); sleep(3); shot("a7-menu")
-        app.buttons["Sommerhus"].firstMatch.tap(); sleep(4); shot("a8-valgt")
-        XCTAssert(title("Sommerhus").isHittable, "Menuen skiftede ikke sted")
         print("RESULTAT steder: færdig")
+    }
+
+    /// Tryk på stedets navn, og vælg det andet sted i menuen. De to steder bliver gemt, så widgetten også kan bruge dem
+    func test4Skift() {
+        continueAfterFailure = false
+        app.launchArguments = ["-to-steder"]
+        app.launch()
+        XCTAssert(title("Hjemme").waitForExistence(timeout: 120), "Navnet kan ikke trykkes på"); sleep(3); shot("d1-hjemme")
+        title("Hjemme").tap(); sleep(4); shot("d2-menu")
+        app.buttons["Sommerhus"].firstMatch.tap(); sleep(5); shot("d3-valgt")
+        XCTAssert(title("Sommerhus").waitForExistence(timeout: 20) && title("Sommerhus").isHittable, "Menuen skiftede ikke sted")
+        print("RESULTAT skift: færdig")
     }
 
     /// Timer, dage, frist og graf. Stederne fra test1Steder skal være husket

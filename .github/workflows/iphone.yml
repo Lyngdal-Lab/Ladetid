@@ -46,9 +46,14 @@ jobs:
         continue-on-error: true
         env: {BESKED: "${{ github.event.head_commit.message }}"}
         run: |
-          # Skriv fx [kun test3Om] i beskeden til ændringen for at køre en enkelt prøve
-          KUN=$(echo "$BESKED" | sed -nE 's/.*\[kun (test[A-Za-z0-9]+)\].*/\/\1/p' | head -1)
-          xcodebuild test-without-building -project Ladetid.xcodeproj -scheme Ladetid -destination "id=$ID" -derivedDataPath ud -resultBundlePath tryk.xcresult -only-testing:LadetidTest/Tryk$KUN > tryk.txt 2>&1 || true
+          # Skriv fx [kun test3Om] eller [kun test1Steder test4Skift] i beskeden til ændringen for at køre udvalgte prøver
+          KUN=$(echo "$BESKED" | sed -nE 's/.*\[kun ([A-Za-z0-9 ]+)\].*/\1/p' | head -1); VALG=()
+          for t in $KUN; do VALG+=("-only-testing:LadetidTest/Tryk/$t"); done
+          [ -z "$KUN" ] && VALG=("-only-testing:LadetidTest/Tryk")
+          # Hvem bruger regnekraften undervejs? Er det appen, gemmes også, hvad den laver
+          (n=0; while sleep 20; do date +%T; ps -Aro pcpu,comm | head -6; p=$(ps -Ao pid,pcpu,comm | awk '/Ladetid.app\/Ladetid$/ && $2 > 50 {print $1}' | head -1); [ -n "$p" ] && [ $n -lt 6 ] && n=$((n+1)) && sample $p 3 -file billeder/sample$n.txt > /dev/null 2>&1; done > billeder/cpu.txt) & MAAL=$!
+          xcodebuild test-without-building -project Ladetid.xcodeproj -scheme Ladetid -destination "id=$ID" -derivedDataPath ud -resultBundlePath tryk.xcresult "${VALG[@]}" > tryk.txt 2>&1 || true
+          kill $MAAL || true
           grep -E "RESULTAT|error:|Test Case.*(passed|failed)" tryk.txt || true; cp tryk.txt billeder/
           xcrun xcresulttool export attachments --path tryk.xcresult --output-path billeder/tryk || true
       # Prøven på hjemmeskærmen tager lang tid og kører kun, når der står [hjem] i beskeden til ændringen

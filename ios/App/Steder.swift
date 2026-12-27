@@ -19,6 +19,8 @@ final class Places: ObservableObject {
         var s = SavedPlaces(list: [Place()], current: UUID(), welcomed: false)
         if Demo.has("-demo") {  // to steder til skærmbilleder
             s = SavedPlaces(list: [Place(), Place(name: "Sommerhus", grid: "5790000705184")], current: UUID(), welcomed: true)
+        } else if Demo.has("-to-steder") {  // to steder, som bliver gemt. Bruges af prøverne
+            s = SavedPlaces(list: [Place(), Place(name: "Sommerhus", grid: "5790000705184")], current: UUID(), welcomed: true)
         } else if let x = SavedPlaces.load() {
             s = x
         }
