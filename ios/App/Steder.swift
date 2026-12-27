@@ -221,7 +221,7 @@ struct GridFinder: View {
 
     /// Slår adressen op og vælger netselskabet. Svaret er teksten til brugeren
     func lookup(_ a: String) async -> String {
-        var u = URLRequest(url: URL(string: "https://api.elnet.greenpowerdenmark.dk/api/supplierlookup/")!.appending(path: a), timeoutInterval: 10)
+        var u = URLRequest(url: URL(string: "https://api.elnet.greenpowerdenmark.dk/api/supplierlookup/")!.appending(path: a), timeoutInterval: 20)
         u.setValue("Ladetid iPhone", forHTTPHeaderField: "User-Agent")
         guard let (d, r) = try? await URLSession.shared.data(for: u), let code = (r as? HTTPURLResponse)?.statusCode, code == 200 || code == 404
         else { return "Opslaget svarer ikke lige nu. Prøv igen, eller vælg netselskabet i listen." }

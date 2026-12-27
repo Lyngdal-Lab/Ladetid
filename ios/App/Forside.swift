@@ -1,5 +1,4 @@
 // Forsiden er bygget som en vejrapp: prisen nu, de næste timer, de næste dage og derefter ladetid og graf. Tallene kommer fra Snapshot i Faelles/Priser.swift.
-import Charts
 import SwiftUI
 
 /// Hele appen: ét sted pr. side, som man stryger imellem, og en bjælke forneden
@@ -337,106 +336,113 @@ struct BestCard: View {
     func whole(_ v: Double) -> String { v.formatted(.number.precision(.fractionLength(0)).locale(Locale(identifier: "da_DK"))) }
 }
 
-/// Grafen. Træk fingeren hen over den for at se en time
+/// Pris time for time som søjler, man kan rulle i. Samme tegning som på hjemmesiden: farven viser prisen, og den tynde streg viser usikkerheden
 struct GraphCard: View {
     let s: Snapshot
-    @State var week = !Demo.has("-doegn")
-    @State var touched: Date?  // hvor fingeren er lige nu
-    /// Den valgte time. Bliver stående, når fingeren slippes
+    /// Den valgte time. Bliver stående, til man trykker på en anden
     @State var picked: Date? = Demo.value("-time").flatMap(Double.init).map { Date.now.addingTimeInterval($0 * 3600) }
 
+    // Mål i punkter. Søjlerne står mellem top og bottom, og derunder er der klokkeslæt og dage
+    let bar: CGFloat = 11, top: CGFloat = 24, bottom: CGFloat = 178, height: CGFloat = 234
+
     var body: some View {
-        let shown = week ? s.hours : Array(s.hours.prefix(48))
-        let hour = picked.flatMap { t in shown.last { $0.start <= t } }
-        let from = shown.first!.start, to = shown.last!.start.addingTimeInterval(3600)
-        let top = max(1, shown.map(\.hi).max()! * 1.12), bottom = min(0, shown.map(\.lo).min()!)
-        Card(title: "Pris time for time", symbol: "chart.xyaxis.line") {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 1) {
-                    if let h = hour {
-                        Text("\(kr(h.price)) kr").font(.title3.weight(.semibold))
-                        Text("\(dayName(h.start, from: s.date).capFirst) kl. \(two(h.hour))" + (h.known ? ", kendt pris" : " (\(kr(h.lo))–\(kr(h.hi)))")).font(.footnote).opacity(0.75)
-                    } else {
-                        Text("Træk hen over grafen").font(.title3.weight(.semibold))
-                        Text("for at se prisen og usikkerheden").font(.footnote).opacity(0.75)
-                    }
-                }
-                .lineLimit(1).minimumScaleFactor(0.8)  // altid to linjer, så grafen ikke hopper, når man vælger en time
-                Spacer()
-                Picker("Periode", selection: $week) { Text("48 t").tag(false); Text("Uge").tag(true) }
-                    .pickerStyle(.segmented).frame(width: 116)
-            }
-            Chart {
-                // Det bedste tidspunkt at lade
-                if let b = s.best, b.start < to {
-                    RectangleMark(xStart: .value("Fra", b.start), xEnd: .value("Til", min(b.end, to))).foregroundStyle(.white.opacity(0.22))
-                }
-                // Usikkerheden
-                ForEach(shown) { h in
-                    AreaMark(x: .value("Tid", h.start), yStart: .value("Lav", h.lo), yEnd: .value("Høj", h.hi)).foregroundStyle(.white.opacity(0.16))
-                }
-                ForEach(shown) { h in
-                    LineMark(x: .value("Tid", h.start), y: .value("Pris", h.price)).foregroundStyle(.white)
-                        .lineStyle(StrokeStyle(lineWidth: 2, lineJoin: .round))
-                }
-                // Her holder de kendte priser op
-                if let f = shown.first(where: { !$0.known }), f.start > from {
-                    RuleMark(x: .value("Prognose", f.start)).foregroundStyle(.white.opacity(0.5)).lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                        .annotation(position: .trailing, alignment: .top, spacing: 4) { Text("Prognose").font(.caption2).opacity(0.7) }
-                }
+        let hour = picked.flatMap { t in s.hours.last { $0.start <= t } }
+        let high = max(1, s.hours.map(\.hi).max()! * 1.04), low = min(0, s.hours.map(\.lo).min()!)
+        let step = [0.25, 0.5, 1, 2, 5].first { (high - low) / $0 <= 5 } ?? 10
+        let lines = Array(stride(from: (low / step).rounded(.up) * step, through: high, by: step))
+        let y = { (price: Double) in bottom - CGFloat((price - low) / (high - low)) * (bottom - top) }
+        Card(title: "Pris time for time", symbol: "chart.bar.fill") {
+            VStack(alignment: .leading, spacing: 1) {
                 if let h = hour {
-                    RuleMark(x: .value("Valgt", h.start)).foregroundStyle(.white.opacity(0.7)).lineStyle(StrokeStyle(lineWidth: 1))
-                    PointMark(x: .value("Valgt", h.start), y: .value("Pris", h.price)).foregroundStyle(.white).symbolSize(70)
+                    Text("\(kr(h.price)) kr/kWh").font(.title3.weight(.semibold))
+                    Text("\(dayName(h.start, from: s.date).capFirst) kl. \(two(h.hour)), " + (h.known ? "kendt pris" : "prognose, sandsynligvis \(kr(h.lo))–\(kr(h.hi))")).font(.footnote).opacity(0.75)
+                } else {
+                    Text("Tryk på en time").font(.title3.weight(.semibold))
+                    Text("for at se prisen og usikkerheden").font(.footnote).opacity(0.75)
                 }
             }
-            .chartXScale(domain: from...to)
-            .chartYScale(domain: bottom...top)
-            .chartXSelection(value: $touched)
-            .onChange(of: touched) { _, t in if let t { picked = t } }
-            .chartXAxis {
-                AxisMarks(values: ticks(from, to)) { v in
-                    AxisGridLine().foregroundStyle(.white.opacity(0.12))
-                    AxisValueLabel(anchor: .topLeading) {
-                        if let d = v.as(Date.self) {
-                            Text(week ? dayName(d, from: s.date, short: true).capFirst.replacingOccurrences(of: ".", with: "") : two(dk.component(.hour, from: d))).foregroundStyle(.white.opacity(0.7))
-                        }
-                    }
+            .lineLimit(1).minimumScaleFactor(0.8)  // altid to linjer, så grafen ikke hopper, når man vælger en time
+            HStack(alignment: .top, spacing: 6) {
+                // Prisaksen bliver stående, når man ruller
+                ZStack(alignment: .topTrailing) {
+                    ForEach(lines, id: \.self) { v in Text(kr(v)).font(.caption2).opacity(0.7).frame(height: 14).offset(y: y(v) - 7) }
                 }
-            }
-            .chartYAxis {
-                AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { v in
-                    AxisGridLine().foregroundStyle(.white.opacity(0.12))
-                    AxisValueLabel { if let p = v.as(Double.self) { Text(kr(p)).foregroundStyle(.white.opacity(0.7)) } }
+                .frame(height: height, alignment: .top)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    Canvas { c, size in draw(c, size, lines, y, hour) }
+                        .frame(width: CGFloat(s.hours.count) * bar, height: height)
+                        .contentShape(Rectangle())
+                        .onTapGesture { p in picked = s.hours[min(max(0, Int(p.x / bar)), s.hours.count - 1)].start }
                 }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Graf over elprisen time for time").accessibilityIdentifier("graf")
             }
-            .frame(height: 200)
-            .accessibilityLabel("Graf over elprisen time for time").accessibilityIdentifier("graf")
-            HStack(spacing: 14) {
-                key(0.35, s.place.hasCar ? "Bedste ladetid" : "Billigste tidspunkt")
-                key(0.16, "Usikkerhed")
+            HStack(spacing: 12) {
+                key("Billig til dyr") { Capsule().fill(LinearGradient(colors: [0.5, 1.4, 2.6, 3.6].map(barColor), startPoint: .leading, endPoint: .trailing)).frame(width: 28, height: 8) }
+                key("Usikkerhed") { Rectangle().fill(.white).frame(width: 1.5, height: 12) }
+                key(s.place.hasCar ? "Bedste ladetid" : "Billigst") { RoundedRectangle(cornerRadius: 3).fill(.white.opacity(0.3)).frame(width: 14, height: 12) }
             }
-            .font(.caption).accessibilityHidden(true)
+            .font(.caption).lineLimit(1).minimumScaleFactor(0.8).accessibilityHidden(true)
         }
         .sensoryFeedback(.selection, trigger: hour?.id)
     }
 
-    /// Streger på x-aksen: midnat i ugevisningen, ellers hver sjette time
-    func ticks(_ from: Date, _ to: Date) -> [Date] {
-        var t = dk.startOfDay(for: from), out: [Date] = []
-        while t < to {
-            // Udelad en streg helt ude i kanten, hvor der ikke er plads til teksten
-            if t >= from, to.timeIntervalSince(t) > (week ? 12 : 3) * 3600 { out.append(t) }
-            t = dk.date(byAdding: week ? .day : .hour, value: week ? 1 : 6, to: t)!
+    /// Tegner det hele. x = timens nummer gange søjlens bredde
+    func draw(_ c: GraphicsContext, _ size: CGSize, _ lines: [Double], _ y: (Double) -> CGFloat, _ hour: Hour?) {
+        let x = { (i: Int) in CGFloat(i) * bar }
+        func line(_ x1: CGFloat, _ y1: CGFloat, _ x2: CGFloat, _ y2: CGFloat, _ opacity: Double, _ width: CGFloat = 1, dash: [CGFloat] = []) {
+            c.stroke(Path { $0.move(to: CGPoint(x: x1, y: y1)); $0.addLine(to: CGPoint(x: x2, y: y2)) }, with: .color(.white.opacity(opacity)), style: StrokeStyle(lineWidth: width, dash: dash))
         }
-        return out
+        func text(_ t: String, _ x: CGFloat, _ y: CGFloat, bold: Bool = false, opacity: Double = 0.75, anchor: UnitPoint = .leading) {
+            c.draw(Text(t).font(.system(size: 11, weight: bold ? .semibold : .regular)).foregroundStyle(.white.opacity(opacity)), at: CGPoint(x: x, y: y), anchor: anchor)
+        }
+        // Bagest: vandrette streger og feltet med det bedste tidspunkt
+        for v in lines { line(0, y(v), size.width, y(v), v == 0 ? 0.3 : 0.12) }
+        if let b = s.best, let i = s.hours.firstIndex(where: { $0.start >= b.start }) {
+            let n = s.hours.filter { $0.start >= b.start && $0.start < b.end }.count
+            c.fill(Path(roundedRect: CGRect(x: x(i), y: top, width: CGFloat(n) * bar, height: bottom - top), cornerRadius: 5), with: .color(.white.opacity(0.22)))
+        }
+        for (i, h) in s.hours.enumerated() {
+            let a = y(max(h.price, 0)), z = y(min(h.price, 0))
+            if h.id == hour?.id { c.fill(Path(CGRect(x: x(i), y: top, width: bar, height: bottom - top)), with: .color(.white.opacity(0.35))) }
+            // Kendte priser er fyldt helt ud. Prognosen er svagere og har en streg, der viser usikkerheden
+            c.fill(Path(roundedRect: CGRect(x: x(i) + 1, y: a, width: bar - 2, height: max(z - a, 1)), cornerRadius: 2), with: .color(barColor(h.price).opacity(h.known ? 1 : 0.6)))
+            if !h.known { line(x(i) + bar / 2, y(h.hi), x(i) + bar / 2, y(h.lo), 0.75, 1.5) }
+            // Klokkeslæt hver sjette time, og dagen under midnat
+            if h.hour % 6 == 0 {
+                line(x(i), bottom, x(i), bottom + 5, 0.5)
+                text(two(h.hour), h.hour == 0 ? x(i) + 3 : x(i), bottom + 14, anchor: h.hour == 0 || i == 0 ? .leading : .center)
+            }
+            if h.hour == 0 { line(x(i), top, x(i), height, 0.2) }
+            if h.hour == 0 || (i == 0 && h.hour < 16) {
+                text(dayName(h.start, from: s.date).capFirst, x(i) + 3, bottom + 31, bold: true, opacity: 1)
+                text(h.known ? "Kendt pris" : "Prognose", x(i) + 3, bottom + 46)
+            }
+        }
+        // Her holder de kendte priser op, og prognosen begynder
+        if let i = s.hours.firstIndex(where: { !$0.known }), i > 0 {
+            line(x(i), 2, x(i), bottom, 0.8, 1.5, dash: [4, 3])
+            text("Kendte priser", x(i) - 6, 9, bold: true, opacity: 0.9, anchor: .trailing)
+            text("Prognose", x(i) + 6, 9, bold: true, opacity: 0.9)
+        }
     }
-    func key(_ opacity: Double, _ text: String) -> some View {
-        HStack(spacing: 5) {
-            RoundedRectangle(cornerRadius: 3).fill(.white.opacity(opacity)).frame(width: 14, height: 10)
-            Text(text).opacity(0.75)
-        }
+
+    func key(_ text: String, @ViewBuilder _ mark: () -> some View) -> some View {
+        HStack(spacing: 5) { mark(); Text(text).opacity(0.8) }
     }
 }
+
+/// Glidende farve fra billig til dyr: grøn, gul, orange, rød. Samme toner som symbolerne i Level
+func barColor(_ price: Double) -> Color {
+    let stops: [(Double, [Double])] = [(0.5, [0.45, 0.88, 0.55]), (1.4, [1, 0.86, 0.32]), (2.6, [1, 0.62, 0.30]), (3.6, [1, 0.38, 0.32])]
+    guard price > stops[0].0 else { return rgb(stops[0].1) }
+    for (a, b) in zip(stops, stops.dropFirst()) where price <= b.0 {
+        let t = (price - a.0) / (b.0 - a.0)
+        return rgb(zip(a.1, b.1).map { $0 + ($1 - $0) * t })
+    }
+    return rgb(stops.last!.1)
+}
+private func rgb(_ c: [Double]) -> Color { Color(red: c[0], green: c[1], blue: c[2]) }
 
 /// Ugens dage med dagens billigste og dyreste time, som i en vejrapp. Et tryk på en dag viser dens timer i striben ovenover
 struct WeekCard: View {

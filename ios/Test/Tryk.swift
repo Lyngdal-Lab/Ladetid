@@ -76,11 +76,12 @@ final class Tryk: XCTestCase {
         app.swipeUp(); sleep(3)
         let graph = app.descendants(matching: .any)["graf"].firstMatch
         XCTAssert(graph.exists, "Ingen graf")
-        // Træk med fingeren. Den valgte time bliver stående bagefter
-        let a = graph.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)), b = graph.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.5))
-        a.press(forDuration: 0.6, thenDragTo: b, withVelocity: .slow, thenHoldForDuration: 1)
+        // Tryk på en time, og rul derefter hen til prognosen
+        graph.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
         sleep(3); shot("b5-graf")
-        XCTAssertFalse(app.staticTexts["Træk hen over grafen"].exists, "Grafen valgte ingen time")
+        XCTAssertFalse(app.staticTexts["Tryk på en time"].exists, "Grafen valgte ingen time")
+        graph.swipeLeft(velocity: .slow); sleep(3); shot("b6-graf-rullet")
+        graph.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5)).tap(); sleep(3); shot("b7-prognose")
         print("RESULTAT forside: færdig")
     }
 
