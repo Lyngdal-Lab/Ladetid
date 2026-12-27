@@ -30,7 +30,7 @@ for prefix, kind in SIZES.items():
                              data=data[o["offset"]:o["offset"] + o["length"]], timeout=120).raise_for_status()
         ask("PATCH", f"appScreenshots/{s['id']}", json={"data": {"type": "appScreenshots", "id": s["id"], "attributes": {"uploaded": True, "sourceFileChecksum": md5}}})
 
-# Rækkefølgen i App Store følger tallet i filnavnet
+# Rækkefølgen i App Store følger tallet i filnavnet (1-5)
 for kind in SIZES.values():
     pics = sorted(ask("GET", f"appScreenshotSets/{sets[kind]}/appScreenshots")["data"], key=lambda x: x["attributes"]["fileName"])
     ask("PATCH", f"appScreenshotSets/{sets[kind]}/relationships/appScreenshots", json={"data": [{"type": "appScreenshots", "id": x["id"]} for x in pics]})

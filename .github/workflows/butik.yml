@@ -6,7 +6,7 @@ permissions: {contents: write}
 jobs:
   billeder:
     if: contains(github.event.head_commit.message, '[butik]')
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 60
     defaults: {run: {working-directory: ios}}
     steps:
