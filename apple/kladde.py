@@ -32,7 +32,9 @@ v = ask("GET", f"apps/{app}/appStoreVersions?limit=1")["data"][0]
 version = v["id"]
 put("appStoreVersions", version, copyright=fixed["Copyright"], releaseType="MANUAL")
 put("appStoreVersionLocalizations", danish("appStoreVersionLocalizations", version, "appStoreVersions"),
-    description=parts["Beskrivelse"], keywords=parts["Søgeord"], promotionalText=parts["Kampagnetekst"], supportUrl=fixed["Support"])
+    description=parts["Beskrivelse"], keywords=parts["Søgeord"], promotionalText=parts["Kampagnetekst"], supportUrl=fixed["Support"],
+    # "Nyt i denne version" findes ikke for den allerførste version
+    **({} if v["attributes"]["versionString"] == "1.0" else {"whatsNew": parts["Nyt i denne version"]}))
 print("Kladde:", parts["Navn"], "|", v["attributes"]["versionString"], v["attributes"]["appStoreState"])
 
 # Beskeden til Apples kontrol. Navn, telefon og mail skriver Rasmus selv ind; de hører ikke hjemme i et offentligt projekt

@@ -20,7 +20,7 @@ elpriser,strøm,elbil,opladning,spotpris,timepris,billig,lade,vaskemaskine,elreg
 
 ## Beskrivelse (4000)
 
-Ladetid viser elprisen nu, de næste timer og resten af ugen. Så kan du se, hvornår det er billigst at lade elbilen, vaske tøj eller starte opvaskemaskinen.
+Skal du lade i nat eller vente til torsdag? Ladetid viser elprisen time for time og en prognose for resten af ugen, så du kan vælge det billigste tidspunkt. Også når du skal vaske tøj eller starte opvaskemaskinen.
 
 SE HELE UGEN
 Dagens priser er de rigtige priser fra elbørsen. Morgendagens priser kommer i løbet af eftermiddagen. Resten af ugen er en prognose, som blandt andet bygger på vejrudsigten og det forventede elforbrug.
@@ -32,7 +32,7 @@ DIN PRIS, IKKE KUN SPOTPRISEN
 Prisen er med moms, afgifter og dit netselskabs tarif. Skriv din adresse, så finder appen netselskabet. Du kan selv lægge elselskabets tillæg til. Abonnementer er ikke med.
 
 FLERE STEDER
-Opret fx både hjemmet og sommerhuset, og stryg for at skifte mellem dem.
+Opret fx både hjemmet og sommerhuset. Tryk på navnet for at skifte, både i appen og i widgetten.
 
 WIDGET
 Se prisen og den bedste ladetid på hjemmeskærmen og låseskærmen.
@@ -47,7 +47,7 @@ Ladetid er et privat hobbyprojekt og dækker Danmark. Prognosen er et bud og kan
 
 ## Nyt i denne version (4000)
 
-Feltet findes ikke for den første version. Det skal udfyldes fra version 1.1.
+Prisen på forsiden er lettere at læse, når du bruger stor tekst på din iPhone, og appen har fået en ny kontaktadresse.
 
 ## Besked til Apples kontrol (App Review Notes)
 
