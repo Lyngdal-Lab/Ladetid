@@ -23,7 +23,7 @@ elpriser,strøm,elbil,opladning,spotpris,timepris,billig,lade,vaskemaskine,elreg
 Eludsigten viser elprisen som en vejrudsigt: prisen nu, de næste timer og resten af ugen. Så kan du se, hvornår det er billigst at lade elbilen, vaske tøj eller starte opvaskemaskinen.
 
 SE HELE UGEN
-Dagens priser er de rigtige priser fra elbørsen. Morgendagens priser kommer omkring kl. 13. Resten af ugen er en prognose, som blandt andet bygger på vejrudsigten og det forventede elforbrug.
+Dagens priser er de rigtige priser fra elbørsen. Morgendagens priser kommer i løbet af eftermiddagen. Resten af ugen er en prognose, som blandt andet bygger på vejrudsigten og det forventede elforbrug.
 
 FIND DEN BILLIGSTE LADETID
 Vælg, hvor mange timer bilen skal lade, og hvilken morgen den senest skal være klar. Så finder appen det billigste tidsrum. Har du ikke elbil, finder den det billigste tidspunkt til vask, opvask og tørretumbling.
