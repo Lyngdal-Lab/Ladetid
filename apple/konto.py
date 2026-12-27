@@ -57,3 +57,10 @@ for _ in range(24):   # Apple bruger lidt tid på en ny udgave
     if builds["data"] and builds["data"][0]["attributes"]["processingState"] != "PROCESSING":
         break
     time.sleep(20)
+
+# Send invitationen, hvis Apple ikke selv har gjort det
+for t in ask("GET", f"betaGroups/{group}/betaTesters")["data"]:
+    if t["attributes"].get("state") == "NOT_INVITED" and builds["data"]:
+        ask("POST", "betaTesterInvitations", json={"data": {"type": "betaTesterInvitations", "relationships": {
+            "app": {"data": {"type": "apps", "id": app}}, "betaTester": {"data": {"type": "betaTesters", "id": t["id"]}}}}})
+print("Testere nu:", [t["attributes"].get("state") for t in ask("GET", f"betaGroups/{group}/betaTesters")["data"]])
