@@ -165,7 +165,7 @@ struct Drivers: View {
         }
         .accessibilityElement(children: .combine)
     }
-    func used(_ group: String) -> String { active.contains(group) ? "Bruges i prognosen." : "Gør ikke prognosen bedre lige nu, så det er slået fra." }
+    func used(_ group: String) -> String { active.contains(group) ? "Bruges i prognosen." : "Hjælper kun lidt lige nu, så det tæller mindre med." }
     func name(_ d: Forecast.WindDay) -> String { date(d.day).map { dayNameLong($0, from: now) } ?? d.day }
     func n(_ v: Double) -> String { String(Int(v.rounded())) }
     func kr1(_ v: Double) -> String { v.formatted(.number.precision(.fractionLength(1)).locale(Locale(identifier: "da_DK"))) }
