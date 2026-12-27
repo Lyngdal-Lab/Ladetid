@@ -44,3 +44,10 @@ else:
     ask("POST", "appStoreReviewDetails", json={"data": {"type": "appStoreReviewDetails", "attributes": notes,
         "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": version}}}}})
 print("Besked til Apples kontrol lagt ind")
+
+# TestFlight: beskrivelsen, testerne ser
+for x in ask("GET", f"apps/{app}/betaAppLocalizations")["data"]:
+    old = x["attributes"].get("description") or ""
+    if "Eludsigten" in old:   # appens første navn
+        put("betaAppLocalizations", x["id"], description=old.replace("Eludsigten", "Ladetid"))
+print("Navn hos Apple:", ask("GET", f"apps/{app}")["data"]["attributes"]["name"])

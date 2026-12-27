@@ -46,7 +46,7 @@ struct About: View {
                 Section {
                     EmptyView()
                 } footer: {
-                    Text("Eludsigten er et privat hobbyprojekt. Prognosen er et bud og kan ramme helt forkert, og også de kendte priser og tariffer kan indeholde fejl. Din regning fra elselskabet er den, der gælder. Du bruger appen på eget ansvar.")
+                    Text("Ladetid er et privat hobbyprojekt. Prognosen er et bud og kan ramme helt forkert, og også de kendte priser og tariffer kan indeholde fejl. Din regning fra elselskabet er den, der gælder. Du bruger appen på eget ansvar.")
                 }
             }
             .navigationTitle("Om prognosen").navigationBarTitleDisplayMode(.inline)

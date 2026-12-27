@@ -53,7 +53,7 @@ struct Welcome: View {
                 Section {
                     VStack(spacing: 10) {
                         Image(systemName: "bolt.circle.fill").font(.system(size: 60)).foregroundStyle(.green)
-                        Text("Elprisen, som en vejrudsigt").font(.title.bold()).fixedSize(horizontal: false, vertical: true)
+                        Text("Lad, når strømmen er billig").font(.title.bold()).fixedSize(horizontal: false, vertical: true)
                         Text("Se strømprisen time for time og en uge frem, og find det billigste tidspunkt at lade bilen eller sætte vasken over.")
                             .foregroundStyle(.secondary)
                     }

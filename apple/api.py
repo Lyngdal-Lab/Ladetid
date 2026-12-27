@@ -23,4 +23,4 @@ def ask(method, path, **kw):
     r = requests.request(method, API + path, headers={"Authorization": "Bearer " + token}, timeout=60, **kw)
     if not r.ok:
         sys.exit(f"Apple svarede {r.status_code} på {method} {path}: " + "; ".join(e.get("code", "") + " " + e.get("detail", "") for e in r.json().get("errors", [])))
-    return r.json()
+    return r.json() if r.content else {}   # en sletning svarer uden indhold

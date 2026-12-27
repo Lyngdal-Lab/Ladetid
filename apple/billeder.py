@@ -19,8 +19,10 @@ for prefix, kind in SIZES.items():
     for f in sorted(Path(__file__).with_name("billeder").glob(prefix + "-*.jpg")):
         data = f.read_bytes()
         md5 = hashlib.md5(data).hexdigest()
-        if f.name in have:   # allerede lagt ind. Skal et billede skiftes, så slet det gamle hos Apple først
-            print(f.name, "findes"); continue
+        if f.name in have:
+            if have[f.name]["attributes"].get("sourceFileChecksum") == md5:
+                print(f.name, "findes"); continue
+            ask("DELETE", f"appScreenshots/{have[f.name]['id']}")   # billedet er lavet om
         s = ask("POST", "appScreenshots", json={"data": {"type": "appScreenshots", "attributes": {"fileName": f.name, "fileSize": len(data)},
             "relationships": {"appScreenshotSet": {"data": {"type": "appScreenshotSets", "id": sets[kind]}}}}})["data"]
         for o in s["attributes"]["uploadOperations"]:

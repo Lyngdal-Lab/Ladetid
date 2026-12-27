@@ -39,7 +39,7 @@ struct Gallery: View {
                 } else {
                     ProgressView()
                 }
-                Text("Hold fingeren på et tomt sted på hjemmeskærmen, tryk på Rediger, Tilføj widget, og søg efter Eludsigten. Har du flere steder, så hold fingeren på widgetten, tryk på Rediger widget, og vælg sted.").foregroundStyle(.secondary)
+                Text("Hold fingeren på et tomt sted på hjemmeskærmen, tryk på Rediger, Tilføj widget, og søg efter Ladetid. Har du flere steder, så hold fingeren på widgetten, tryk på Rediger widget, og vælg sted.").foregroundStyle(.secondary)
             }
             .padding(19)
         }

@@ -104,7 +104,7 @@ struct WidgetView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
             } else {
-                Text(e.setUp ? "Henter priser …" : "Åbn Eludsigten, og vælg dit sted").multilineTextAlignment(.center).foregroundStyle(.white)
+                Text(e.setUp ? "Henter priser …" : "Åbn Ladetid, og vælg dit sted").multilineTextAlignment(.center).foregroundStyle(.white)
             }
         }
         .containerBackground(for: .widget) { Sky(price: e.snapshot?.now ?? 1.5) }

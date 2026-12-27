@@ -4,7 +4,7 @@ Tallet i parentes er Apples grænse for antal tegn. Søgeord måles i bytes, så
 
 ## Navn (30)
 
-Eludsigten: elpris og ladetid
+Ladetid: elpris og prognose
 
 ## Undertitel (30)
 
@@ -20,7 +20,7 @@ elpriser,strøm,elbil,opladning,spotpris,timepris,billig,lade,vaskemaskine,elreg
 
 ## Beskrivelse (4000)
 
-Eludsigten viser elprisen som en vejrudsigt: prisen nu, de næste timer og resten af ugen. Så kan du se, hvornår det er billigst at lade elbilen, vaske tøj eller starte opvaskemaskinen.
+Ladetid viser elprisen nu, de næste timer og resten af ugen. Så kan du se, hvornår det er billigst at lade elbilen, vaske tøj eller starte opvaskemaskinen.
 
 SE HELE UGEN
 Dagens priser er de rigtige priser fra elbørsen. Morgendagens priser kommer i løbet af eftermiddagen. Resten af ugen er en prognose, som blandt andet bygger på vejrudsigten og det forventede elforbrug.
@@ -43,7 +43,7 @@ Appen viser, hvor sikker prognosen er, og hvor godt den har ramt de seneste dage
 UDEN LOGIN OG REKLAMER
 Dine steder gemmes kun på din telefon. Adressen bruges kun til at finde netselskabet og gemmes ikke i appen.
 
-Eludsigten er et privat hobbyprojekt og dækker Danmark. Prognosen er et bud og kan tage fejl. Det er altid regningen fra dit elselskab, der gælder.
+Ladetid er et privat hobbyprojekt og dækker Danmark. Prognosen er et bud og kan tage fejl. Det er altid regningen fra dit elselskab, der gælder.
 
 ## Nyt i denne version (4000)
 
@@ -51,7 +51,7 @@ Feltet findes ikke for den første version. Det skal udfyldes fra version 1.1.
 
 ## Besked til Apples kontrol (App Review Notes)
 
-Eludsigten shows Danish electricity prices and a one-week price forecast. The app is in Danish and covers Denmark only. No login is needed.
+Ladetid shows Danish electricity prices and a one-week price forecast. The app is in Danish and covers Denmark only. No login is needed.
 On the first screen, type "Algade 1, 4500" and tap "Find", or choose any company in the "Netselskab" list, for example Cerius. Then tap "Kom i gang".
 Prices come from the Danish grid operator Energinet (public data). The forecast is calculated by the developer.
 
