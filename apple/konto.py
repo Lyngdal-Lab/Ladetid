@@ -41,6 +41,15 @@ for ident, name in IDS.items():
         ask("POST", "bundleIds", json={"data": {"type": "bundleIds", "attributes": {"identifier": ident, "name": name, "platform": "IOS"}}})
     print("Registreret:", ident, "(fandtes)" if ident in have else "(ny)")
 
+# App Groups: det fælles rum, hvor widgetten læser stederne. Selve rummet skal oprettes og vælges på developer.apple.com
+for b in ask("GET", "bundleIds?limit=200&include=bundleIdCapabilities")["data"]:
+    if b["attributes"]["identifier"] in IDS:
+        on = [c["attributes"]["capabilityType"] for c in ask("GET", f"bundleIds/{b['id']}/bundleIdCapabilities")["data"]]
+        if "APP_GROUPS" not in on:
+            ask("POST", "bundleIdCapabilities", json={"data": {"type": "bundleIdCapabilities", "attributes": {"capabilityType": "APP_GROUPS"},
+                "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": b["id"]}}}}})
+        print("Funktioner:", b["attributes"]["identifier"], on)
+
 # TestFlight: en gruppe til kontoens egne brugere. De får hver ny udgave, så snart Apple er færdig med den
 app = ask("GET", "apps?filter[bundleId]=dk.lyngdallab.ladetid")["data"][0]["id"]
 groups = [g for g in ask("GET", f"apps/{app}/betaGroups")["data"] if g["attributes"]["isInternalGroup"]]
