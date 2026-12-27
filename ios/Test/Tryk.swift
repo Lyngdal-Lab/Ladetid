@@ -15,14 +15,10 @@ final class Tryk: XCTestCase {
             if app.keyboards.firstMatch.waitForExistence(timeout: 15) { break }
         }
         sleep(2)
-        // Tastaturet taber af og til bogstaver. Slet i så fald, og skriv igen
-        for _ in 0..<3 {
-            f.typeText(text); sleep(2)
-            let got = f.value as? String ?? ""
-            if got == text { return }
-            print("RESULTAT tastatur: skrev \(got) i stedet for \(text)")
-            f.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: got.count)); sleep(1)
-        }
+        f.typeText(text)
+        // Bogstaverne kan komme op til et halvt minut for sent på den langsomme Mac
+        for _ in 0..<60 where f.value as? String != text { sleep(1) }
+        if f.value as? String != text { print("RESULTAT tastatur: skrev \(f.value ?? "") i stedet for \(text)") }
     }
 
     /// Skriver en adresse, og venter på svaret

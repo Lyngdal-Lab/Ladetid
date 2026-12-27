@@ -355,7 +355,7 @@ struct GraphCard: View {
             VStack(alignment: .leading, spacing: 1) {
                 if let h = hour {
                     Text("\(kr(h.price)) kr/kWh").font(.title3.weight(.semibold))
-                    Text("\(dayName(h.start, from: s.date).capFirst) kl. \(two(h.hour)), " + (h.known ? "kendt pris" : "prognose, sandsynligvis \(kr(h.lo))–\(kr(h.hi))")).font(.footnote).opacity(0.75)
+                    Text("\(dayNameLong(h.start, from: s.date).capFirst) kl. \(two(h.hour)), " + (h.known ? "kendt pris" : "prognose, sandsynligvis \(kr(h.lo))–\(kr(h.hi))")).font(.footnote).opacity(0.75)
                 } else {
                     Text("Tryk på en time").font(.title3.weight(.semibold))
                     Text("for at se prisen og usikkerheden").font(.footnote).opacity(0.75)
@@ -415,14 +415,13 @@ struct GraphCard: View {
             }
             if h.hour == 0 { line(x(i), top, x(i), height, 0.2) }
             if h.hour == 0 || (i == 0 && h.hour < 16) {
-                text(dayName(h.start, from: s.date).capFirst, x(i) + 3, bottom + 31, bold: true, opacity: 1)
+                text(dayNameLong(h.start, from: s.date).capFirst, x(i) + 3, bottom + 31, bold: true, opacity: 1)
                 text(h.known ? "Kendt pris" : "Prognose", x(i) + 3, bottom + 46)
             }
         }
         // Her holder de kendte priser op, og prognosen begynder
         if let i = s.hours.firstIndex(where: { !$0.known }), i > 0 {
             line(x(i), 2, x(i), bottom, 0.8, 1.5, dash: [4, 3])
-            text("Kendte priser", x(i) - 6, 9, bold: true, opacity: 0.9, anchor: .trailing)
             text("Prognose", x(i) + 6, 9, bold: true, opacity: 0.9)
         }
     }
