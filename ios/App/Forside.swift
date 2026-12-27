@@ -180,7 +180,11 @@ struct NowView: View {
     var body: some View {
         VStack(spacing: 0) {
             Text(kr(s.now)).font(.system(size: 76, weight: .thin))
-                .overlay(alignment: .bottomTrailing) { Text("kr/kWh").font(.subheadline.weight(.medium)).opacity(0.8).fixedSize().offset(x: 56, y: -16) }  // ved siden af, så tallet stadig står midt på
+                // Enheden starter lige efter tallet, uanset tekststørrelse, og tallet bliver stående midt på
+                .overlay(alignment: .bottomTrailing) {
+                    Text("kr/kWh").font(.subheadline.weight(.medium)).opacity(0.8).fixedSize().padding(.leading, 6).padding(.bottom, 16)
+                        .alignmentGuide(.trailing) { $0[.leading] }
+                }
             Label("\(Level(s.now).word) lige nu", systemImage: Level(s.now).symbol).labelStyle(Tight()).font(.headline.weight(.medium))
             Text("H: \(kr(s.high))  L: \(kr(s.low))").font(.headline.weight(.medium)).opacity(0.85).padding(.top, 2)
         }
@@ -383,7 +387,7 @@ struct GraphCard: View {
                 key("Usikkerhed") { Rectangle().fill(.white).frame(width: 1.5, height: 12) }
                 key(s.place.hasCar ? "Bedste ladetid" : "Billigst") { RoundedRectangle(cornerRadius: 3).fill(.white.opacity(0.3)).frame(width: 14, height: 12) }
             }
-            .font(.caption).lineLimit(1).minimumScaleFactor(0.8).accessibilityHidden(true)
+            .font(.caption).lineLimit(1).dynamicTypeSize(...DynamicTypeSize.large).accessibilityHidden(true)  // samme størrelse på alle tre, så de kan stå på én linje
         }
         .sensoryFeedback(.selection, trigger: hour?.id)
     }
