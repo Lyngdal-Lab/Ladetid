@@ -73,4 +73,3 @@ for t in ask("GET", f"betaGroups/{group}/betaTesters")["data"]:
         ask("POST", "betaTesterInvitations", json={"data": {"type": "betaTesterInvitations", "relationships": {
             "app": {"data": {"type": "apps", "id": app}}, "betaTester": {"data": {"type": "betaTesters", "id": t["id"]}}}}})
 print("Testere nu:", [t["attributes"].get("state") for t in ask("GET", f"betaGroups/{group}/betaTesters")["data"]])
-# Senest kørt efter udgave 2
