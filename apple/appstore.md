@@ -1,56 +1,63 @@
 # Tekster til App Store
 
-Tallet i parentes er Apples grænse for antal tegn. Supportadresse og privatlivspolitik ligger i `docs/`.
+Tallet i parentes er Apples grænse for antal tegn. Søgeord måles i bytes, så æ, ø og å tæller for to. Supportside og privatlivspolitik ligger i `docs/` på grenen main.
 
 ## Navn (30)
 
-Eludsigten
+Eludsigten: elpris og ladetid
 
 ## Undertitel (30)
 
-Find den billigste ladetid
+Prognose for ugens strømpris
 
 ## Kampagnetekst (170)
 
-Se elprisen time for time og en prognose for ugen, og find det billigste tidspunkt at lade bilen eller sætte vasken over. Gratis, uden reklamer og uden login.
+Se elprisen time for time og en prognose for resten af ugen. Find det billigste tidspunkt til at lade bilen eller vaske tøj. Gratis, uden reklamer og uden login.
 
-## Søgeord (100)
+## Søgeord (100 bytes)
 
-elpris,strømpris,elpriser,elbil,opladning,spotpris,strøm,prognose,widget,vaskemaskine,DK1,DK2
+elpriser,strøm,elbil,opladning,spotpris,timepris,billig,lade,vaskemaskine,elregning,widget,opvask
 
 ## Beskrivelse (4000)
 
-Eludsigten viser elprisen som en vejrudsigt: prisen nu, de næste timer og resten af ugen.
+Eludsigten viser elprisen som en vejrudsigt: prisen nu, de næste timer og resten af ugen. Så kan du se, hvornår det er billigst at lade elbilen, vaske tøj eller starte opvaskemaskinen.
 
 SE HELE UGEN
-Priserne for i dag og i morgen er rigtige priser fra elbørsen, når de er offentliggjort. Resten af ugen er en prognose ud fra blandt andet vejrudsigten, forbruget og gasprisen.
+Dagens priser er de rigtige priser fra elbørsen. Morgendagens priser kommer omkring kl. 13. Resten af ugen er en prognose, som blandt andet bygger på vejrudsigten og det forventede elforbrug.
 
 FIND DEN BILLIGSTE LADETID
-Vælg, hvor mange timer bilen skal lade, og hvornår den skal være færdig. Så finder appen det billigste tidsrum. Har du ikke elbil, kan du bruge den til vask, opvask og tørretumbler.
+Vælg, hvor mange timer bilen skal lade, og hvilken morgen den senest skal være klar. Så finder appen det billigste tidsrum. Har du ikke elbil, finder den det billigste tidspunkt til vask, opvask og tørretumbling.
 
 DIN PRIS, IKKE KUN SPOTPRISEN
-Prisen er med moms, afgifter og dit netselskabs tarif. Skriv din adresse, og appen finder netselskabet. Du kan selv lægge elselskabets tillæg til. Abonnementer er ikke med.
+Prisen er med moms, afgifter og dit netselskabs tarif. Skriv din adresse, så finder appen netselskabet. Du kan selv lægge elselskabets tillæg til. Abonnementer er ikke med.
 
 FLERE STEDER
-Opret både hjemmet og sommerhuset, og stryg mellem dem.
+Opret fx både hjemmet og sommerhuset, og stryg for at skifte mellem dem.
 
 WIDGET
 Se prisen og den bedste ladetid på hjemmeskærmen og låseskærmen.
 
 ÆRLIG OM USIKKERHEDEN
-Appen viser, hvor sikker prognosen er, og hvor godt den har ramt de seneste dage, også når den tog fejl.
+Appen viser, hvor sikker prognosen er, og hvor godt den har ramt de seneste dage, også når den har taget fejl.
 
 UDEN LOGIN OG REKLAMER
-Dine steder gemmes kun på din telefon.
+Dine steder gemmes kun på din telefon. Adressen bruges kun til at finde netselskabet og gemmes ikke i appen.
 
-Eludsigten er et privat hobbyprojekt og dækker Danmark. Prognosen er et bud og kan tage fejl. Din regning fra elselskabet er den, der gælder.
+Eludsigten er et privat hobbyprojekt og dækker Danmark. Prognosen er et bud og kan tage fejl. Det er altid regningen fra dit elselskab, der gælder.
 
-## Nyt i denne version
+## Nyt i denne version (4000)
 
-Første version.
+Feltet findes ikke for den første version. Det skal udfyldes fra version 1.1.
+
+## Besked til Apples kontrol (App Review Notes)
+
+Eludsigten shows Danish electricity prices and a one-week price forecast. The app is in Danish and covers Denmark only. No login is needed.
+On the first screen, type "Algade 1, 4500" and tap "Find", or choose any company in the "Netselskab" list, for example Cerius. Then tap "Kom i gang".
+Prices come from the Danish grid operator Energinet (public data). The forecast is calculated by the developer.
 
 ## Faste valg
 
+- Sprog: dansk som primært sprog
 - Kategori: Værktøjer (Utilities)
 - Pris: gratis, kun Danmark
 - Support: https://lyngdal-lab.github.io/Ladetid/hjaelp.html
