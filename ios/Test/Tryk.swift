@@ -14,7 +14,15 @@ final class Tryk: XCTestCase {
             f.tap()
             if app.keyboards.firstMatch.waitForExistence(timeout: 15) { break }
         }
-        sleep(2); f.typeText(text); sleep(1)
+        sleep(2)
+        // Tastaturet taber af og til bogstaver. Slet i så fald, og skriv igen
+        for _ in 0..<3 {
+            f.typeText(text); sleep(2)
+            let got = f.value as? String ?? ""
+            if got == text { return }
+            print("RESULTAT tastatur: skrev \(got) i stedet for \(text)")
+            f.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: got.count)); sleep(1)
+        }
     }
 
     /// Skriver en adresse, og venter på svaret
