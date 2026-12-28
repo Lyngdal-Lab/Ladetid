@@ -30,11 +30,19 @@ ask("PATCH", f"appInfos/{info}", json={"data": {"type": "appInfos", "id": info, 
 # Versionen: tekster, og at den først udgives, når Rasmus selv trykker på knappen
 v = ask("GET", f"apps/{app}/appStoreVersions?limit=1")["data"][0]
 version = v["id"]
+assert v["attributes"]["appStoreState"] in ("PREPARE_FOR_SUBMISSION", "REJECTED", "METADATA_REJECTED", "DEVELOPER_REJECTED"), "Versionen kan ikke rettes nu"
+# Versionsnummeret følger ios/project.yml, og den nyeste udgave med det nummer vælges
+number = re.search(r'MARKETING_VERSION: "(.+?)"', (Path(__file__).parents[1] / "ios/project.yml").read_text())[1]
+if v["attributes"]["versionString"] != number:
+    v = put("appStoreVersions", version, versionString=number)["data"]
+build = ask("GET", f"builds?filter[app]={app}&filter[preReleaseVersion.version]={number}&filter[processingState]=VALID&sort=-uploadedDate&limit=1")["data"][0]
+ask("PATCH", f"appStoreVersions/{version}", json={"data": {"type": "appStoreVersions", "id": version, "relationships": {"build": {"data": {"type": "builds", "id": build["id"]}}}}})
+print("Udgave valgt:", number, "build", build["attributes"]["version"])
 put("appStoreVersions", version, copyright=fixed["Copyright"], releaseType="MANUAL")
 put("appStoreVersionLocalizations", danish("appStoreVersionLocalizations", version, "appStoreVersions"),
     description=parts["Beskrivelse"], keywords=parts["Søgeord"], promotionalText=parts["Kampagnetekst"], supportUrl=fixed["Support"],
-    # "Nyt i denne version" findes ikke for den allerførste version
-    **({} if v["attributes"]["versionString"] == "1.0" else {"whatsNew": parts["Nyt i denne version"]}))
+    # "Nyt i denne version" findes ikke, før en version har ligget i App Store
+    **({} if not any(x["attributes"]["appStoreState"] in ("READY_FOR_SALE", "REPLACED_WITH_NEW_VERSION") for x in ask("GET", f"apps/{app}/appStoreVersions")["data"]) else {"whatsNew": parts["Nyt i denne version"]}))
 print("Kladde:", parts["Navn"], "|", v["attributes"]["versionString"], v["attributes"]["appStoreState"])
 
 # Beskeden til Apples kontrol. Navn, telefon og mail skriver Rasmus selv ind; de hører ikke hjemme i et offentligt projekt
@@ -53,3 +61,9 @@ for x in ask("GET", f"apps/{app}/betaAppLocalizations")["data"]:
     if "Eludsigten" in old:   # appens første navn
         put("betaAppLocalizations", x["id"], description=old.replace("Eludsigten", "Ladetid"))
 print("Navn hos Apple:", ask("GET", f"apps/{app}")["data"]["attributes"]["name"])
+
+# Kontrol: læs det tilbage, som Apple har gemt
+w = ask("GET", f"appStoreVersions/{version}?include=build")
+n = ask("GET", f"appStoreVersions/{version}/appStoreReviewDetail")["data"]["attributes"]["notes"]
+print("TJEK:", w["data"]["attributes"]["versionString"], w["data"]["attributes"]["appStoreState"], w["data"]["attributes"]["releaseType"],
+      "| build", [x["attributes"]["version"] for x in w.get("included", [])], "| noter ens:", n.strip() == parts["Besked til Apples kontrol"], len(n), "tegn")

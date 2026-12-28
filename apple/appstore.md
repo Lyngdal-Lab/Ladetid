@@ -51,9 +51,33 @@ Prisen på forsiden er lettere at læse, når du bruger stor tekst på din iPhon
 
 ## Besked til Apples kontrol (App Review Notes)
 
-Ladetid shows Danish electricity prices and a one-week price forecast. The app is in Danish and covers Denmark only. No login is needed.
-On the first screen, type "Algade 1, 4500" and tap "Find", or choose any company in the "Netselskab" list, for example Cerius. Then tap "Kom i gang".
-Prices come from the Danish grid operator Energinet (public data). The forecast is calculated by the developer.
+Ladetid shows Danish electricity prices and a one-week price forecast. The app is in Danish and covers Denmark only.
+
+PURPOSE AND AUDIENCE
+Ladetid helps private households in Denmark use electricity when it is cheapest. Danish prices change every hour, and official prices are only known until the end of today or tomorrow. The app shows the known hourly prices, a forecast for the rest of the week with its uncertainty, and the cheapest time to charge an electric car or run household appliances. Prices include VAT, taxes and the local grid tariff.
+
+SETUP AND MAIN FEATURES
+No login or sample files are needed.
+- On the first screen, type "Algade 1, 4500" and tap "Find", or choose any company in the "Netselskab" list, for example Cerius. Then tap "Kom i gang".
+- The front page shows the current price, a graph and the cheapest time. Tap an hour in the graph for details.
+- Choose the number of hours and the deadline ("Færdig senest").
+- Tap the place name to add or switch places.
+- "Om prognosen" shows forecast accuracy, data sources, help and the privacy policy.
+- Home Screen and Lock Screen widgets are included.
+
+EXTERNAL SERVICES
+- GitHub Pages: hosts the price and forecast file the app downloads.
+- Green Power Denmark: finds the grid company, only if the user searches for an address.
+The forecast is calculated on GitHub by the developer's own statistical model, using data from Energinet, Open-Meteo, Energy-Charts, EDF and Instrat. The app uses no authentication, payment, advertising, analytics or generative AI services.
+
+REGIONS
+Intended for Denmark only. The app works the same everywhere, but the prices cover Denmark (areas DK1 and DK2).
+
+REGULATED INDUSTRY AND THIRD-PARTY MATERIAL
+The app only provides information. It does not sell electricity, control chargers or give financial advice. It uses publicly available data, and sources and licences are listed in the app under "Om prognosen".
+
+IN-APP PURCHASE
+None. The app is free, with no ads or subscriptions.
 
 ## Faste valg
 
