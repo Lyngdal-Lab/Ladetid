@@ -1,0 +1,25 @@
+# Samler meldinger om afbrydelser på udlandsforbindelserne, se kabler.py. Bruges ikke i prognosen endnu.
+name: Kabler
+on:
+  schedule:            # UTC. Før og efter, at morgendagens priser kommer
+    - cron: "37 9 * * *"
+    - cron: "37 17 * * *"
+  workflow_dispatch:
+permissions: {contents: write}
+concurrency: kabler
+jobs:
+  kabler:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q "pandas<4" requests
+      - run: python -u kabler.py
+        env: {ENTSOE_TOKEN: "${{ secrets.ENTSOE_TOKEN }}"}
+      - if: always()
+        run: |
+          git config user.name elpris-bot; git config user.email elpris-bot@users.noreply.github.com
+          git add data/afbrydelser.csv 2>/dev/null || exit 0
+          git diff --cached --quiet || (git commit -qm "Meldinger om udlandsforbindelser [skip ci]" && git pull -q --rebase && git push -q)
