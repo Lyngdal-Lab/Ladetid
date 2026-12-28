@@ -26,3 +26,4 @@ print("TJEK lande:", [x["relationships"]["territory"]["data"]["id"] for x in (t 
 b = ask("GET", f"builds?filter[app]={a}&sort=-uploadedDate&limit=3&include=buildBetaDetail")
 print("TJEK TestFlight:", [x["attributes"]["version"] for x in b["data"]], [x["attributes"].get("externalBuildState") for x in b.get("included", [])])
 # Kør med [status] i beskeden
+# læst 28.12.1226
