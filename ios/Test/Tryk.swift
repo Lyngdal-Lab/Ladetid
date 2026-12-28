@@ -1,4 +1,4 @@
-// Bruger appen som et menneske, fra den åbnes første gang. Tager billeder undervejs.
+// Bruger appen som et menneske, fra den åbnes første gang. Tager billeder undervejs. Kør udvalgte med [kun ...] i beskeden.
 import XCTest
 
 final class Tryk: XCTestCase {
