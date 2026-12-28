@@ -51,7 +51,8 @@ def read(doc, start, end):
         t0, step = pd.Timestamp(p.findtext("timeInterval/start")), pd.Timedelta(p.findtext("resolution"))
         for q in p.iter("Point"):
             points[t0 + (int(q.findtext("position")) - 1) * step] = float(q.findtext("quantity"))
-    s = pd.Series(points, dtype=float).sort_index()
+    # Enkelte meldinger har ingen tal. Så skal rækken stadig have tidspunkter som indeks, ellers går sammenligningen nedenfor galt
+    s = pd.Series(list(points.values()), pd.DatetimeIndex(list(points), tz="UTC"), dtype=float).sort_index()
     s = s[s != s.shift()]
     before = s[s.index <= start].tail(1)   # kapaciteten, der gælder ved vinduets begyndelse
     s = pd.concat([before, s[(s.index > start) & (s.index < end)]])
