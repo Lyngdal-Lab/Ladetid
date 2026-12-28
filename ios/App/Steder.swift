@@ -1,5 +1,6 @@
 // Brugerens steder: gemte valg, velkomst, listen over steder, indstillinger for et sted og opslag af netselskab.
 import SwiftUI
+import MapKit
 import WidgetKit
 
 /// Stederne og deres indstillinger. Gemmes kun på telefonen
@@ -184,10 +185,48 @@ struct CarPicker: View {
     }
 }
 
+/// Forslag til adresser, mens man skriver. Apples korttjeneste tåler stavefejl og halve adresser
+@MainActor final class AddressSearch: NSObject, ObservableObject, @preconcurrency MKLocalSearchCompleterDelegate {
+    @Published var hits: [MKLocalSearchCompletion] = []
+    private let completer = MKLocalSearchCompleter()
+    /// Danmark med Bornholm. Steder uden for bliver sorteret fra, når de slås op
+    static let denmark = MKCoordinateRegion(center: .init(latitude: 56.1, longitude: 11.2), span: .init(latitudeDelta: 4.2, longitudeDelta: 8.5))
+
+    override init() {
+        super.init()
+        completer.delegate = self; completer.resultTypes = .address; completer.region = Self.denmark
+    }
+    func type(_ text: String) {
+        if text.trimmingCharacters(in: .whitespaces).count < 3 { completer.cancel(); hits = [] } else { completer.queryFragment = text }
+    }
+    func stop() { completer.cancel(); hits = [] }
+    func completerDidUpdateResults(_ c: MKLocalSearchCompleter) {
+        // Forslag, der tydeligt ligger i et naboland, skal ikke fylde
+        let abroad = ["Sverige", "Tyskland", "Norge", "Sweden", "Germany", "Norway"]
+        hits = Array(c.results.filter { r in !abroad.contains { r.subtitle.hasSuffix($0) } }.prefix(4))
+    }
+    func completer(_ c: MKLocalSearchCompleter, didFailWithError error: Error) { hits = [] }
+
+    /// Vej, husnummer og postnummer for et forslag eller en fri tekst. nil = ikke fundet i Danmark
+    static func resolve(_ hit: MKLocalSearchCompletion? = nil, text: String = "") async -> (street: String, zip: String, city: String)? {
+        let q = hit.map { MKLocalSearch.Request(completion: $0) } ?? MKLocalSearch.Request()
+        if hit == nil { q.naturalLanguageQuery = text }
+        q.region = denmark; q.resultTypes = .address
+        guard let found = try? await MKLocalSearch(request: q).start(),
+              var p: CLPlacemark = found.mapItems.map(\.placemark).first(where: { $0.isoCountryCode == "DK" }) else { return nil }
+        // Kun en vej eller en by: brug det nærmeste hus, for opslaget kræver et husnummer
+        if p.subThoroughfare == nil || p.postalCode == nil, let l = p.location, let near = try? await CLGeocoder().reverseGeocodeLocation(l).first { p = near }
+        guard let road = p.thoroughfare, let number = p.subThoroughfare, let zip = p.postalCode else { return nil }
+        // "1-3" er ét hus med flere numre. Det første er nok
+        return ("\(road) \(number.split(whereSeparator: { "-–, ".contains($0) }).first ?? "1")", zip, p.locality ?? "")
+    }
+}
+
 /// Find netselskabet med en adresse, eller vælg det i listen
 struct GridFinder: View {
     let forecast: Forecast?
     @Binding var grid: String
+    @StateObject var search = AddressSearch()
     @State var address = ""
     @State var message = ""
     @State var busy = false
@@ -196,10 +235,21 @@ struct GridFinder: View {
     var body: some View {
         Section {
             HStack {
-                TextField("Adresse, fx Algade 1, 4500", text: $address)
+                TextField("Skriv din adresse", text: $address)
                     .textContentType(.fullStreetAddress).autocorrectionDisabled().submitLabel(.search)
-                    .focused($typing).onSubmit(find).accessibilityIdentifier("adresse")
-                if busy { ProgressView() } else { Button("Find", action: find).buttonStyle(.borderless).disabled(address.isEmpty) }
+                    .focused($typing).onSubmit { find() }.accessibilityIdentifier("adresse")
+                    .onChange(of: address) { _, t in if typing { message = ""; search.type(t) } }
+                if busy { ProgressView() } else { Button("Find") { find() }.buttonStyle(.borderless).disabled(address.isEmpty) }
+            }
+            ForEach(Array(search.hits.enumerated()), id: \.offset) { i, h in
+                Button { find(h) } label: {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(h.title).foregroundStyle(.primary)
+                        if !h.subtitle.isEmpty { Text(h.subtitle).font(.footnote).foregroundStyle(.secondary) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).accessibilityIdentifier("forslag-\(i)")
             }
             if !message.isEmpty { Text(message).accessibilityIdentifier("svar").font(.subheadline).foregroundStyle(.secondary) }
             Picker("Netselskab", selection: $grid) {
@@ -208,34 +258,50 @@ struct GridFinder: View {
             }
             .pickerStyle(.navigationLink)
         } header: { Text("Netselskab") } footer: {
-            Text("Transporten af strøm koster forskelligt fra sted til sted. Adressen bruges kun til opslaget hos Green Power Denmark og bliver ikke gemt i appen.")
+            Text("Transporten af strøm koster forskelligt fra sted til sted. Apple finder adressen, og Green Power Denmark finder netselskabet. Adressen bliver ikke gemt i appen.")
         }
     }
 
-    func find() {
-        guard let a = splitAddress(address) else { message = "Skriv vej, husnummer og postnummer, fx Algade 1, 4500."; return }
+    /// hit = et forslag, man har trykket på. Uden det bruges teksten i feltet
+    func find(_ hit: MKLocalSearchCompletion? = nil) {
+        let text = address
         typing = false  // tastaturet skal ikke dække for svaret
-        busy = true; message = ""
+        search.stop(); busy = true; message = ""
+        if let hit { address = hit.title }
         Task {
-            message = await lookup(a); busy = false
+            message = await answer(hit, text); busy = false
         }
     }
 
-    /// Slår adressen op og vælger netselskabet. Svaret er teksten til brugeren
-    func lookup(_ a: String) async -> String {
+    func answer(_ hit: MKLocalSearchCompletion?, _ text: String) async -> String {
+        // En fuld adresse kan slås op med det samme, også hvis Apple ikke svarer
+        if hit == nil, let a = splitAddress(text) {
+            let r = await lookup(a)
+            if r.found { return r.text }
+        }
+        guard let a = await AddressSearch.resolve(hit, text: text) else {
+            return "Adressen blev ikke fundet. Prøv med vej og by, eller vælg netselskabet i listen."
+        }
+        let clean = a.street.replacingOccurrences(of: #"[.,/\\]"#, with: " ", options: .regularExpression)
+        let r = await lookup(clean + " " + a.zip)
+        return r.found ? r.text + " Fundet ud fra \(a.street), \(a.zip) \(a.city)." : r.text
+    }
+
+    /// Slår adressen op og vælger netselskabet. text er svaret til brugeren
+    func lookup(_ a: String) async -> (found: Bool, text: String) {
         var u = URLRequest(url: URL(string: "https://api.elnet.greenpowerdenmark.dk/api/supplierlookup/")!.appending(path: a), timeoutInterval: 20)
         u.setValue("Ladetid iPhone", forHTTPHeaderField: "User-Agent")
         guard let (d, r) = try? await URLSession.shared.data(for: u), let code = (r as? HTTPURLResponse)?.statusCode, code == 200 || code == 404
-        else { return "Opslaget svarer ikke lige nu. Prøv igen, eller vælg netselskabet i listen." }
+        else { return (false, "Opslaget svarer ikke lige nu. Prøv igen, eller vælg netselskabet i listen.") }
         guard let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any], let name = j["name"] as? String, !name.isEmpty
-        else { return "Adressen blev ikke fundet. Tjek stavningen, eller vælg netselskabet i listen." }
+        else { return (false, "Vi kunne ikke finde netselskabet for \(a). Vælg det i listen. Det står på din elregning.") }
         let number = (j["def"] as? String) ?? (j["def"] as? Int).map { String(format: "%03d", $0) } ?? ""
         // Kendes nummeret ikke, prøves navnet, fx "Tarm Elværk Net" -> "Tarm Elværk"
         let grids = forecast?.grids ?? [:]
         guard let id = GRID_AREAS[number] ?? grids.first(where: { name.lowercased().hasPrefix($0.value.name.lowercased()) })?.key, let g = grids[id]
-        else { return "Dit netselskab er \(name), men det er ikke i appens liste endnu." }
+        else { return (false, "Dit netselskab er \(name), men det er ikke i appens liste endnu.") }
         grid = id
-        return "Fundet: \(g.name), \(Place(grid: id).area == "DK1" ? "vest" : "øst") for Storebælt."
+        return (true, "Fundet: \(g.name), \(Place(grid: id).area == "DK1" ? "vest" : "øst") for Storebælt.")
     }
 }
 

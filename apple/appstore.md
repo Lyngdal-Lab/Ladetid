@@ -49,6 +49,8 @@ Ladetid er et privat hobbyprojekt og dækker Danmark. Prognosen er et bud og kan
 
 En gul trekant viser nu, når der er risiko for meget høje priser. Du ser den ved dagen og i grafen, og et tryk på timen viser prisen og usikkerheden.
 
+Adressesøgningen giver nu forslag, mens du skriver, og finder adressen, selv om du staver forkert eller kun skriver en del af den.
+
 ## Besked til Apples kontrol (App Review Notes)
 
 Ladetid shows Danish electricity prices and a one-week price forecast. The app is in Danish and covers Denmark only.
@@ -68,6 +70,7 @@ No login or sample files are needed.
 EXTERNAL SERVICES
 - GitHub Pages: hosts the price and forecast file the app downloads.
 - Green Power Denmark: finds the grid company, only if the user searches for an address.
+- Apple MapKit: suggests addresses while the user types in the address field.
 The forecast is calculated on GitHub by the developer's own statistical model, using data from Energinet, Open-Meteo, Energy-Charts, EDF and Instrat. The app uses no authentication, payment, advertising, analytics or generative AI services.
 
 REGIONS

@@ -97,6 +97,28 @@ final class Tryk: XCTestCase {
         print("RESULTAT forside: færdig")
     }
 
+    /// Stavefejl og halve adresser: tryk på det første forslag
+    func test6Adresse() {
+        continueAfterFailure = true
+        app.launchArguments = ["-to-steder"]
+        app.launch()
+        XCTAssert(app.buttons["Steder"].waitForExistence(timeout: 120), "Ingen forside")
+        for (i, text) in ["raadhuspladsn 2 aarhus", "algade nykøbing sj", "strandvejn 10 skagen"].enumerated() {
+            if i == 0 { app.buttons["Steder"].tap() }
+            app.buttons["Tilføj sted"].firstMatch.tap(); sleep(3)
+            type(app.textFields["adresse"].firstMatch, text)
+            let hit = app.buttons["forslag-0"].firstMatch
+            if !hit.waitForExistence(timeout: 40) { shot("f\(i)-intet"); XCTFail("Ingen forslag til " + text); app.buttons["Annuller"].tap(); sleep(3); continue }
+            print("RESULTAT forslag til \(text): \(hit.label)"); shot("f\(i)-forslag")
+            hit.tap()
+            let answer = app.staticTexts["svar"].firstMatch
+            _ = answer.waitForExistence(timeout: 40)
+            print("RESULTAT svar til \(text): \(answer.exists ? answer.label : "intet svar")"); shot("f\(i)-svar")
+            XCTAssert(answer.exists && answer.label.hasPrefix("Fundet"), "Fandt ikke " + text)
+            app.buttons["Annuller"].tap(); sleep(3)
+        }
+    }
+
     /// Advarslen om meget høje priser, vist med to opdigtede perioder
     func test5Fare() {
         app.launchArguments = ["-demo", "-fare", "-time", "47"]

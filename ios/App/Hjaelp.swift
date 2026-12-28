@@ -18,8 +18,9 @@ let PRIVACY = [
     ("Det, andre kan se", "Når appen henter data, ser den server, den henter fra, din IP-adresse. Jeg har ikke adgang til IP-adresserne."),
     ("GitHub", "Leverer priserne og prognosen. GitHub gemmer besøgendes IP-adresser af sikkerhedshensyn. Læs [GitHubs privatlivspolitik](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)."),
     ("Green Power Denmark", "Finder dit netselskab, hvis du selv bruger adressesøgningen. Så sendes vej, husnummer og postnummer dertil. Adressen gemmes ikke i appen."),
+    ("Apple", "Giver forslag til adresser, hvis du bruger adressesøgningen. Det, du skriver i feltet, sendes til Apples korttjeneste. Læs [Apples privatlivspolitik](https://www.apple.com/dk/legal/privacy/dk/)."),
     ("Test og fejl", "Bruger du en testudgave gennem Apples TestFlight, kan jeg se de oplysninger, Apple deler med udvikleren, for eksempel telefonmodel, antal åbninger, nedbrud og det, du selv skriver til mig. Har du slået deling af analysedata til på din iPhone, kan Apple vise mig nedbrud og brug, uden at jeg kan se, hvem du er."),
     ("Dine rettigheder", "Du har ret til indsigt i, rettelse af og sletning af personoplysninger om dig. Du kan klage til [Datatilsynet](https://www.datatilsynet.dk)."),
     ("Kontakt", "Dataansvarlig er Rasmus Lyngdal-Christensen. Skriv til \(MAIL). Din mail bruges kun til at svare dig, og du kan altid bede om at få den slettet."),
-    ("Opdateret", "27. december 2026"),
+    ("Opdateret", "28. december 2026"),
 ]
