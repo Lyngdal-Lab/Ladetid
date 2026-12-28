@@ -47,7 +47,7 @@ Ladetid er et privat hobbyprojekt og dækker Danmark. Prognosen er et bud og kan
 
 ## Nyt i denne version (4000)
 
-Prisen på forsiden er lettere at læse, når du bruger stor tekst på din iPhone, og appen har fået en ny kontaktadresse.
+En gul trekant viser nu, når der er risiko for meget høje priser. Du ser den ved dagen og i grafen, og et tryk på timen viser prisen og usikkerheden.
 
 ## Besked til Apples kontrol (App Review Notes)
 

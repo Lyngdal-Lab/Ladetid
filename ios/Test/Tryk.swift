@@ -97,6 +97,21 @@ final class Tryk: XCTestCase {
         print("RESULTAT forside: færdig")
     }
 
+    /// Advarslen om meget høje priser, vist med to opdigtede perioder
+    func test5Fare() {
+        app.launchArguments = ["-demo", "-fare", "-time", "47"]
+        app.launch()
+        XCTAssert(app.scrollViews["timer"].firstMatch.waitForExistence(timeout: 120), "Ingen forside")
+        let text = app.descendants(matching: .any)["fare"].firstMatch
+        XCTAssert(text.waitForExistence(timeout: 60), "Ingen advarsel")
+        print("RESULTAT fare: \(text.label)")
+        for _ in 0..<3 where !text.isHittable { app.swipeUp(); sleep(3) }
+        shot("e1-uge")
+        let graph = app.descendants(matching: .any)["graf"].firstMatch
+        for _ in 0..<3 where !graph.isHittable { app.swipeUp(); sleep(3) }
+        graph.swipeLeft(velocity: .slow); sleep(3); shot("e2-graf")
+    }
+
     /// "Om prognosen": rul ned gennem siden, og åbn undersiderne
     func test3Om() {
         continueAfterFailure = true

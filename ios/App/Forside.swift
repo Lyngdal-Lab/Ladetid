@@ -94,7 +94,7 @@ struct Front: View {
         if forecast == nil { forecast = Store.saved }
         let f = await Store.load()
         now = .now
-        if let f { forecast = f }
+        if let f { forecast = Demo.has("-fare") ? f.expensive : f }
         failed = f == nil
     }
 }
@@ -360,7 +360,7 @@ struct GraphCard: View {
             VStack(alignment: .leading, spacing: 1) {
                 if let h = hour {
                     Text("\(kr(h.price)) kr/kWh").font(.title3.weight(.semibold))
-                    Text("\(dayNameLong(h.start, from: s.date).capFirst) kl. \(two(h.hour)), " + (h.known ? "kendt pris" : "prognose, sandsynligvis \(kr(h.lo))–\(kr(h.hi))")).font(.footnote).opacity(0.75)
+                    Text("\(dayNameLong(h.start, from: s.date).capFirst) kl. \(two(h.hour)), " + (h.known ? "kendt pris" : "prognose, sandsynligvis \(kr(h.lo))–\(kr(h.hi))") + (h.risk ? ". Risiko for over 4 kr" : "")).font(.footnote).opacity(0.75)
                 } else {
                     Text("Tryk på en time").font(.title3.weight(.semibold))
                     Text("for at se prisen og usikkerheden").font(.footnote).opacity(0.75)
@@ -429,6 +429,12 @@ struct GraphCard: View {
             line(x(i), 2, x(i), bottom, 0.8, 1.5, dash: [4, 3])
             text("Prognose", x(i) + 6, 9, bold: true, opacity: 0.9)
         }
+        // En gul trekant over hver periode med risiko for meget høje priser
+        for b in s.riskBlocks {
+            let mark = c.resolve(Text(Image(systemName: "exclamationmark.triangle.fill")).font(.system(size: 17)).foregroundStyle(.yellow))
+            let highest = s.hours[b].map(\.hi).max()!
+            c.draw(mark, at: CGPoint(x: (x(b.lowerBound) + x(b.upperBound + 1)) / 2, y: max(top + 9, y(highest) - 11)))
+        }
     }
 
     func key(_ text: String, @ViewBuilder _ mark: () -> some View) -> some View {
@@ -461,7 +467,8 @@ struct WeekCard: View {
                     if d.id != s.days[0].id { Divider().overlay(.white.opacity(0.15)) }
                     Button { open(d) } label: { HStack(spacing: 10) {
                         Text(dayName(d.start, from: s.date, short: true).capFirst).font(.body.weight(.semibold)).frame(width: 52, alignment: .leading)
-                        Image(systemName: best ? s.place.bestSymbol : Level(d.price).symbol).foregroundStyle(best ? .white : Level(d.price).color).frame(width: 24)
+                        Image(systemName: best ? s.place.bestSymbol : d.risk ? "exclamationmark.triangle.fill" : Level(d.price).symbol)
+                            .foregroundStyle(best ? .white : d.risk ? .yellow : Level(d.price).color).frame(width: 24)
                         Text(kr(d.low)).opacity(0.75).frame(width: 46, alignment: .trailing)
                         GeometryReader { g in
                             let a = (d.low - low) / (high - low) * g.size.width, b = (d.high - low) / (high - low) * g.size.width
@@ -476,10 +483,22 @@ struct WeekCard: View {
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("dag-\(s.days.firstIndex { $0.id == d.id } ?? 0)")
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(dayNameLong(d.start, from: s.date)): fra \(kr(d.low)) til \(kr(d.high)) kroner" + (best ? ", bedste dag" : ""))
+                    .accessibilityLabel("\(dayNameLong(d.start, from: s.date)): fra \(kr(d.low)) til \(kr(d.high)) kroner" + (best ? ", bedste dag" : "") + (d.risk ? ", risiko for over 4 kroner" : ""))
                 }
             }
+            if let warning {
+                Label(warning, systemImage: "exclamationmark.triangle.fill").labelStyle(Tight()).font(.footnote).foregroundStyle(.yellow)
+                    .accessibilityIdentifier("fare")
+            }
         }
+    }
+    /// Kun når der er risiko. Højst to perioder, så linjen bliver kort
+    var warning: String? {
+        let b = s.riskBlocks.map { r in
+            "\(dayNameLong(s.hours[r.lowerBound].start, from: s.date)) kl. \(two(s.hours[r.lowerBound].hour))–\(two((s.hours[r.upperBound].hour + 1) % 24))"
+        }
+        if b.isEmpty { return nil }
+        return "Risiko for over 4 kr " + b.prefix(2).joined(separator: " og ") + (b.count > 2 ? " og senere på ugen" : "") + ". Cirka hver anden advarsel holder stik."
     }
 }
 
@@ -489,5 +508,21 @@ enum Demo {
     static func value(_ a: String) -> String? {
         let v = ProcessInfo.processInfo.arguments
         return v.firstIndex(of: a).flatMap { $0 + 1 < v.count ? v[$0 + 1] : nil }
+    }
+}
+
+private extension Forecast {
+    /// Prognosen med to opdigtede perioder med risiko for høje priser. Kun til skærmbilleder
+    var expensive: Forecast {
+        var a = areas
+        for k in a.keys {
+            let rows = a[k]!.rows.map { r -> [Double] in
+                let t = Date(timeIntervalSince1970: r[0]), h = dk.component(.hour, from: t), d = t.timeIntervalSinceNow / 86400
+                guard r[4] == 0, (16..<20).contains(h), d > 1.5, d < 3.5 else { return r }
+                return [r[0], 2.9, 2.0, 3.6, 0, 1]
+            }
+            a[k] = Area(rows: rows, review: a[k]!.review, active: a[k]!.active)
+        }
+        return Forecast(updated: updated, areas: a, fees: fees, grids: grids, status: status)
     }
 }

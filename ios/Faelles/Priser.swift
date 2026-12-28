@@ -102,6 +102,7 @@ struct Hour: Identifiable {
     let price: Double  // kr/kWh, alt inkl.
     let lo: Double, hi: Double  // usikkerheden. Det samme som prisen, når den er kendt
     let known: Bool  // false = prognose
+    let risk: Bool  // prognosen er høj, og der er udsigt til lidt vind. Så kan prisen komme over 4 kr
     var id: Date { start }
     var hour: Int { dk.component(.hour, from: start) }
 }
@@ -117,6 +118,7 @@ struct Day: Identifiable {
     let price: Double  // gennemsnit af dagens (resterende) timer
     let low: Double, high: Double  // dagens billigste og dyreste (resterende) time
     let known: Bool
+    let risk: Bool  // mindst én time med risiko for over 4 kr
     var id: Date { start }
 }
 
@@ -137,6 +139,15 @@ struct Snapshot {
     let high: Double, low: Double  // dagens dyreste og billigste time
     var now: Double { hours.first?.price ?? 0 }
 
+    /// Sammenhængende timer med risiko for meget høje priser, som pladser i hours
+    var riskBlocks: [ClosedRange<Int>] {
+        var out: [ClosedRange<Int>] = []
+        for (i, h) in hours.enumerated() where h.risk {
+            if let last = out.last, last.upperBound == i - 1 { out[out.count - 1] = last.lowerBound...i } else { out.append(i...i) }
+        }
+        return out
+    }
+
     /// deadline: bilen skal være færdig senest her. nil = når som helst i ugen
     init?(_ f: Forecast, place: Place, at date: Date, deadline: Date? = nil) {
         guard let rows = f.areas[place.area]?.rows else { return nil }
@@ -148,7 +159,10 @@ struct Snapshot {
                 let v = spot * 1.25 + add
                 return known ? v : max(0, v)  // en prognose viser aldrig under 0 kr
             }
-            return Hour(start: t, price: total(r[1]), lo: total(r[2]), hi: total(r[3]), known: known)
+            let price = total(r[1])
+            // Samme regel som WARN_PRICE på hjemmesiden
+            let risk = !known && r.count > 5 && r[5] == 1 && price >= PRICE_EXTREME
+            return Hour(start: t, price: price, lo: total(r[2]), hi: total(r[3]), known: known, risk: risk)
         }
         let ahead = all.filter { $0.start.addingTimeInterval(3600) > date }
         guard let first = ahead.first else { return nil }
@@ -162,7 +176,7 @@ struct Snapshot {
         days = Dictionary(grouping: ahead) { dk.startOfDay(for: $0.start) }
             .map { d, h in
                 let p = h.map(\.price)
-                return Day(start: d, price: p.reduce(0, +) / Double(p.count), low: p.min()!, high: p.max()!, known: h.allSatisfy(\.known))
+                return Day(start: d, price: p.reduce(0, +) / Double(p.count), low: p.min()!, high: p.max()!, known: h.allSatisfy(\.known), risk: h.contains(where: \.risk))
             }
             .sorted { $0.start < $1.start }
         let today = all.filter { dk.isDate($0.start, inSameDayAs: first.start) }.map(\.price)
