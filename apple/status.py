@@ -25,5 +25,8 @@ t = maybe(f"https://api.appstoreconnect.apple.com/v2/appAvailabilities/{a}/terri
 print("TJEK lande:", [x["relationships"]["territory"]["data"]["id"] for x in (t or {}).get("data", []) if x["attributes"].get("available")])
 b = ask("GET", f"builds?filter[app]={a}&sort=-uploadedDate&limit=3&include=buildBetaDetail")
 print("TJEK TestFlight:", [x["attributes"]["version"] for x in b["data"]], [x["attributes"].get("externalBuildState") for x in b.get("included", [])])
+# Indsendelserne til Apples kontrol, nyeste først
+for x in (maybe(f"reviewSubmissions?filter[app]={a}&filter[platform]=IOS&limit=5") or {}).get("data", []):
+    items = (maybe(f"reviewSubmissions/{x['id']}/items") or {}).get("data", [])
+    print("TJEK indsendelse:", x["attributes"].get("state"), x["attributes"].get("submittedDate"), [i["attributes"].get("state") for i in items])
 # Kør med [status] i beskeden
-# læst 28.12.1226
