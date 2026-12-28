@@ -185,10 +185,12 @@ struct CarPicker: View {
     }
 }
 
-/// Forslag til adresser, mens man skriver. Apples korttjeneste tåler stavefejl og halve adresser
+/// Forslag til adresser, mens man skriver. Apple klarer halve adresser, men giver op ved mange stavefejl.
+/// Kommer der ingen forslag, prøver vi derfor igen med å for aa og med et kortere vejnavn (tries)
 @MainActor final class AddressSearch: NSObject, ObservableObject, @preconcurrency MKLocalSearchCompleterDelegate {
     @Published var hits: [MKLocalSearchCompletion] = []
     private let completer = MKLocalSearchCompleter()
+    private var next: [String] = []  // de udgaver af teksten, der ikke er prøvet endnu
     /// Danmark med Bornholm. Steder uden for bliver sorteret fra, når de slås op
     static let denmark = MKCoordinateRegion(center: .init(latitude: 56.1, longitude: 11.2), span: .init(latitudeDelta: 4.2, longitudeDelta: 8.5))
 
@@ -197,15 +199,28 @@ struct CarPicker: View {
         completer.delegate = self; completer.resultTypes = .address; completer.region = Self.denmark
     }
     func type(_ text: String) {
-        if text.trimmingCharacters(in: .whitespaces).count < 3 { completer.cancel(); hits = [] } else { completer.queryFragment = text }
+        if text.trimmingCharacters(in: .whitespaces).count < 3 { stop() } else { next = Self.tries(text); completer.queryFragment = text }
     }
-    func stop() { completer.cancel(); hits = [] }
+    func stop() { next = []; completer.cancel(); hits = [] }
+    /// "raadhuspladsn 2 aarhus" -> "rådhuspladsn 2 aarhus", "rådhusplads 2 aarhus", "rådhusplad 2 aarhus" ...
+    nonisolated static func tries(_ text: String) -> [String] {
+        var words = text.split(separator: " ").map(String.init)
+        guard words.count > 1, let road = words.first, road.count > 5 else { return [] }
+        let danish = road.replacingOccurrences(of: "aa", with: "å", options: .caseInsensitive)
+        return ([danish] + (1...4).map { String(danish.dropLast($0)) }).filter { $0 != road && $0.count > 3 }.map { words[0] = $0; return words.joined(separator: " ") }
+    }
+    /// Ingen forslag: prøv den næste udgave af teksten
+    private func retry() {
+        hits = []
+        if !next.isEmpty { completer.queryFragment = next.removeFirst() }
+    }
     func completerDidUpdateResults(_ c: MKLocalSearchCompleter) {
         // Forslag, der tydeligt ligger i et naboland, skal ikke fylde
         let abroad = ["Sverige", "Tyskland", "Norge", "Sweden", "Germany", "Norway"]
         hits = Array(c.results.filter { r in !abroad.contains { r.subtitle.hasSuffix($0) } }.prefix(4))
+        if hits.isEmpty { retry() } else { next = [] }
     }
-    func completer(_ c: MKLocalSearchCompleter, didFailWithError error: Error) { hits = [] }
+    func completer(_ c: MKLocalSearchCompleter, didFailWithError error: Error) { retry() }
 
     /// Vej, husnummer og postnummer for et forslag eller en fri tekst. nil = ikke fundet i Danmark
     static func resolve(_ hit: MKLocalSearchCompletion? = nil, text: String = "") async -> (street: String, zip: String, city: String)? {
@@ -230,6 +245,7 @@ struct GridFinder: View {
     @State var address = ""
     @State var message = ""
     @State var busy = false
+    @State var chosen = ""  // det forslag, der er trykket på. Det skal ikke give nye forslag
     @FocusState var typing: Bool
 
     var body: some View {
@@ -238,14 +254,15 @@ struct GridFinder: View {
                 TextField("Skriv din adresse", text: $address)
                     .textContentType(.fullStreetAddress).autocorrectionDisabled().submitLabel(.search)
                     .focused($typing).onSubmit { find() }.accessibilityIdentifier("adresse")
-                    .onChange(of: address) { _, t in if typing { message = ""; search.type(t) } }
+                    .onChange(of: address) { _, t in if typing, t != chosen { message = ""; search.type(t) } }
                 if busy { ProgressView() } else { Button("Find") { find() }.buttonStyle(.borderless).disabled(address.isEmpty) }
             }
             ForEach(Array(search.hits.enumerated()), id: \.offset) { i, h in
                 Button { find(h) } label: {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(h.title).foregroundStyle(.primary)
-                        if !h.subtitle.isEmpty { Text(h.subtitle).font(.footnote).foregroundStyle(.secondary) }
+                        let town = h.subtitle.replacingOccurrences(of: #",? ?(Danmark|Denmark)$"#, with: "", options: .regularExpression)
+                        if !town.isEmpty { Text(town).font(.footnote).foregroundStyle(.secondary) }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                 }
@@ -267,7 +284,7 @@ struct GridFinder: View {
         let text = address
         typing = false  // tastaturet skal ikke dække for svaret
         search.stop(); busy = true; message = ""
-        if let hit { address = hit.title }
+        if let hit { chosen = hit.title; address = hit.title }
         Task {
             message = await answer(hit, text); busy = false
         }

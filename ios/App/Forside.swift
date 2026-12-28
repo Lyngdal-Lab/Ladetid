@@ -433,7 +433,7 @@ struct GraphCard: View {
         for b in s.riskBlocks {
             let mark = c.resolve(Text(Image(systemName: "exclamationmark.triangle.fill")).font(.system(size: 17)).foregroundStyle(.yellow))
             let highest = s.hours[b].map(\.hi).max()!
-            c.draw(mark, at: CGPoint(x: (x(b.lowerBound) + x(b.upperBound + 1)) / 2, y: max(top + 9, y(highest) - 11)))
+            c.draw(mark, at: CGPoint(x: (x(b.lowerBound) + x(b.upperBound + 1)) / 2, y: max(9, y(highest) - 11)))
         }
     }
 

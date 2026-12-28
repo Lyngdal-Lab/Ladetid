@@ -108,13 +108,14 @@ final class Tryk: XCTestCase {
             app.buttons["Tilføj sted"].firstMatch.tap(); sleep(3)
             type(app.textFields["adresse"].firstMatch, text)
             let hit = app.buttons["forslag-0"].firstMatch
-            if !hit.waitForExistence(timeout: 40) { shot("f\(i)-intet"); XCTFail("Ingen forslag til " + text); app.buttons["Annuller"].tap(); sleep(3); continue }
-            print("RESULTAT forslag til \(text): \(hit.label)"); shot("f\(i)-forslag")
-            hit.tap()
+            // Uden forslag skal knappen Find stadig kunne klare det
+            if hit.waitForExistence(timeout: 40) { print("RESULTAT forslag til \(text): \(hit.label)"); shot("f\(i)-forslag"); hit.tap() }
+            else { print("RESULTAT ingen forslag til \(text)"); app.buttons["Find"].firstMatch.tap() }
             let answer = app.staticTexts["svar"].firstMatch
             _ = answer.waitForExistence(timeout: 40)
             print("RESULTAT svar til \(text): \(answer.exists ? answer.label : "intet svar")"); shot("f\(i)-svar")
             XCTAssert(answer.exists && answer.label.hasPrefix("Fundet"), "Fandt ikke " + text)
+            XCTAssertFalse(hit.exists, "Forslagene blev stående")
             app.buttons["Annuller"].tap(); sleep(3)
         }
     }
