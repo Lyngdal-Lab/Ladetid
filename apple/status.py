@@ -12,6 +12,7 @@ def maybe(path):
 
 app = ask("GET", "apps?filter[bundleId]=dk.lyngdallab.ladetid")["data"][0]
 a = app["id"]
+print("TJEK app-id:", a)
 print("TJEK app:", app["attributes"]["name"], "| rettigheder:", app["attributes"].get("contentRightsDeclaration"))
 info = ask("GET", f"apps/{a}/appInfos?include=primaryCategory")["data"][0]
 print("TJEK info:", {k: info["attributes"].get(k) for k in ("state", "appStoreAgeRating")}, info["relationships"]["primaryCategory"].get("data"))
