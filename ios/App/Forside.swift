@@ -107,8 +107,8 @@ struct PlacePage: View {
     let now: Date
     @Binding var sheet: Front.Sheet?
     let load: () async -> Void
-    /// Den time, der står forrest i timestriben. Ændres både, når man ruller, og når man trykker på en dag
-    @State var front: Date?
+    /// Den periode, der er valgt i en af tabellerne og bliver vist i grafen
+    @State var focus: Focus?
     @State var deadline: Date?
 
     var body: some View {
@@ -122,10 +122,9 @@ struct PlacePage: View {
                         }
                         // Det vigtigste i Ladetid står først, lige under prisen nu
                         BestCard(s: s, hours: $place.hours, deadline: $deadline)
-                        HoursCard(s: s, best: s.best, front: $front).id("timer")
-                        DailyCard(s: s) { show($0.start, s, scroll) }
-                        WeekCard(s: s) { show($0.start, s, scroll) }
-                        GraphCard(s: s)
+                        DailyCard(s: s) { show(Focus(start: $0.start, end: $0.end), scroll) }
+                        WeekCard(s: s) { show(Focus(start: $0.start, end: dk.date(byAdding: .day, value: 1, to: $0.start)!, day: true), scroll) }
+                        GraphCard(s: s, focus: $focus).id("grafkort")
                         links(s)
                     }
                     .padding(.horizontal, 16).padding(.bottom, 24)
@@ -135,11 +134,11 @@ struct PlacePage: View {
         }
     }
 
-    /// Ruller op til timestriben og stiller den på den valgte tid
-    func show(_ t: Date, _ s: Snapshot, _ scroll: ScrollViewProxy) {
+    /// Ruller ned til grafen og viser den valgte periode
+    func show(_ f: Focus, _ scroll: ScrollViewProxy) {
         withAnimation {
-            front = s.hours.first { $0.start >= t }?.id
-            scroll.scrollTo("timer", anchor: .center)
+            focus = f
+            scroll.scrollTo("grafkort", anchor: .center)
         }
     }
 
@@ -216,66 +215,11 @@ struct Card<Content: View>: View {
     }
 }
 
-/// Ugens timer på en stribe, man kan rulle i. Overskriften følger med og viser, hvilken dag man er nået til
-struct HoursCard: View {
-    let s: Snapshot, best: Window?
-    @Binding var front: Date?
-
-    var body: some View {
-        let first = s.hours.first { $0.id == front } ?? s.hours[0]
-        Card(title: dayTitle(first.start), symbol: "clock") {
-            Text(summary).font(.subheadline)
-            Divider().overlay(.white.opacity(0.2))
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 0) {
-                    ForEach(s.hours) { h in column(h) }
-                }
-                .scrollTargetLayout()
-            }
-            .scrollPosition(id: $front, anchor: .leading)
-            .scrollTargetBehavior(.viewAligned(limitBehavior: .never))  // et hurtigt stryg må gerne nå flere døgn frem
-            .accessibilityIdentifier("timer")
-            .padding(.horizontal, -8)
-        }
-    }
-
-    /// Én time: tid, symbol og pris. Døgnets første time viser dagen og får en streg foran. Ladetiden har lys baggrund
-    func column(_ h: Hour) -> some View {
-        let l = Level(h.price), now = h.id == s.hours[0].id, midnight = h.hour == 0 && !now
-        let charge = best.map { $0.start <= h.start && h.start < $0.end } ?? false
-        return VStack(spacing: 8) {
-            Text(now ? "Nu" : midnight ? dayName(h.start, from: s.date, short: true).capFirst : two(h.hour))
-                .font(.subheadline.weight(now || midnight ? .bold : .medium))
-            Image(systemName: charge ? s.place.bestSymbol : l.symbol).font(.title3).foregroundStyle(charge ? .white : l.color).frame(height: 24)
-            Text(kr(h.price)).font(.body.weight(.semibold)).opacity(h.known || charge ? 1 : 0.8)
-        }
-        .lineLimit(1).fixedSize(horizontal: true, vertical: false)
-        .frame(width: 56).padding(.vertical, 8)
-        // Ét samlet lyst felt med runde hjørner i begge ender
-        .background {
-            if charge {
-                let start = h.start == best?.start, end = h.start.addingTimeInterval(3600) == best?.end
-                UnevenRoundedRectangle(topLeadingRadius: start ? 12 : 0, bottomLeadingRadius: start ? 12 : 0, bottomTrailingRadius: end ? 12 : 0, topTrailingRadius: end ? 12 : 0)
-                    .fill(Color(red: 0.25, green: 0.45, blue: 0.37)).padding(.trailing, end ? 0 : -1)
-            }
-        }
-        .overlay(alignment: .leading) { if midnight { Rectangle().fill(.white.opacity(0.3)).frame(width: 1) } }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(dayNameLong(h.start, from: s.date)) klokken \(h.hour): \(kr(h.price)) kroner" + (h.known ? "" : ", prognose") + (charge ? ", bedste tidspunkt" : ""))
-    }
-
-    /// "I dag", "I morgen" eller "Mandag 28. december"
-    func dayTitle(_ d: Date) -> String {
-        let name = dayNameLong(d, from: s.date).capFirst
-        if name.hasPrefix("I ") { return name }
-        return name + " " + d.formatted(Date.FormatStyle(locale: Locale(identifier: "da_DK"), timeZone: dk.timeZone).day().month(.wide))
-    }
-    var summary: String {
-        let lad = best.map { "\(s.place.hasCar ? "Lad" : "Billigst") \(dayNameLong($0.start, from: s.date)) kl. \($0.span)." } ?? ""
-        guard let f = s.hours.first(where: { !$0.known }) else { return lad }
-        let last = f.start.addingTimeInterval(-3600)
-        return lad + (f.id == s.hours[0].id ? " Alle priser er prognose." : " Priserne er kendte til og med \(dayNameLong(last, from: s.date)), resten er prognose.")
-    }
+/// En periode, der er valgt i en af tabellerne. Et nyt id hver gang, så et ekstra tryk på samme dag også ruller derhen
+struct Focus: Equatable {
+    let id = UUID()
+    let start: Date, end: Date
+    var day = false
 }
 
 extension Place {
@@ -305,9 +249,15 @@ struct BestCard: View {
                 Text("Vælg en senere frist eller færre timer.").font(.subheadline).opacity(0.9)
             }
             Divider().overlay(.white.opacity(0.2))
-            Stepper(value: $hours, in: 1...12) {
-                Text(car ? (hours == 1 ? "1 ladetime" : "\(hours) ladetimer") : (hours == 1 ? "1 time" : "\(hours) timer i træk")).font(.body.weight(.medium))
-                if car { Text("Ca. \(whole(kwh)) kWh ved \(s.place.kw.formatted(.number.locale(Locale(identifier: "da_DK")))) kW").font(.footnote).opacity(0.7) }
+            HStack(spacing: 14) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(car ? "Ladetimer" : "Timer i træk").font(.body.weight(.medium))
+                    if car { Text("Ca. \(whole(kwh)) kWh ved \(s.place.kw.formatted(.number.locale(Locale(identifier: "da_DK")))) kW").font(.footnote).opacity(0.7) }
+                }
+                Spacer(minLength: 0)
+                round("minus", "Færre timer", hours > 1) { hours -= 1 }
+                Text("\(hours)").font(.title2.weight(.semibold)).monospacedDigit().frame(minWidth: 30)
+                round("plus", "Flere timer", hours < 12) { hours += 1 }
             }
             Divider().overlay(.white.opacity(0.2))
             HStack {
@@ -320,16 +270,28 @@ struct BestCard: View {
                         Button("\(dayNameLong(h.start, from: s.date).capFirst) kl. 07") { deadline = h.start }
                     }
                 } label: {
-                    HStack(spacing: 5) {
+                    HStack(spacing: 6) {
                         Text(deadline.map { "\(dayNameLong($0, from: s.date).capFirst) kl. 07" } ?? "Når som helst")
-                        Image(systemName: "chevron.up.chevron.down").font(.caption)
+                        Image(systemName: "chevron.down").font(.caption.weight(.bold))
                     }
-                    .font(.body.weight(.semibold)).frame(minHeight: 36)
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(ink)
+                    .padding(.horizontal, 14).frame(minHeight: 36).background(.white.opacity(0.92), in: Capsule())
                 }
                 .accessibilityIdentifier("frist")
             }
         }
         .sensoryFeedback(.selection, trigger: hours)
+    }
+
+    /// Mørk skrift på de hvide knapper. Hvidt er kun brugt til det, man kan trykke på
+    let ink = Color(red: 0.10, green: 0.25, blue: 0.20)
+    func round(_ symbol: String, _ name: String, _ on: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.body.weight(.bold)).foregroundStyle(ink)
+                .frame(width: 38, height: 38).background(.white.opacity(0.92), in: Circle()).contentShape(Circle())
+        }
+        .buttonStyle(.plain).buttonRepeatBehavior(.enabled).disabled(!on).opacity(on ? 1 : 0.4)
+        .accessibilityLabel(name).accessibilityValue("\(hours)")
     }
 
     /// Samme råd som på websiden
@@ -346,12 +308,16 @@ struct BestCard: View {
             Text(small).font(.footnote).opacity(0.7)
         }
     }
-    func whole(_ v: Double) -> String { v.formatted(.number.precision(.fractionLength(0)).locale(Locale(identifier: "da_DK"))) }
 }
+
+/// Hele kroner eller kWh, uden decimaler
+func whole(_ v: Double) -> String { v.formatted(.number.precision(.fractionLength(0)).locale(Locale(identifier: "da_DK"))) }
 
 /// Pris time for time som søjler, man kan rulle i. Samme tegning som på hjemmesiden: farven viser prisen, og den tynde streg viser usikkerheden
 struct GraphCard: View {
     let s: Snapshot
+    /// En periode valgt i tabellerne ovenover. Forsvinder, når man trykker på en time i grafen
+    @Binding var focus: Focus?
     /// Den valgte time. Bliver stående, til man trykker på en anden
     @State var picked: Date? = Demo.value("-time").flatMap(Double.init).map { Date.now.addingTimeInterval($0 * 3600) }
 
@@ -359,14 +325,18 @@ struct GraphCard: View {
     let bar: CGFloat = 11, top: CGFloat = 24, bottom: CGFloat = 178, height: CGFloat = 234
 
     var body: some View {
-        let hour = picked.flatMap { t in s.hours.last { $0.start <= t } }
+        let chosen = focus.map { f in s.hours.filter { $0.start >= f.start && $0.start < f.end } } ?? []
+        let hour = chosen.isEmpty ? picked.flatMap { t in s.hours.last { $0.start <= t } } : nil
         let high = max(1, s.hours.map(\.hi).max()! * 1.04), low = min(0, s.hours.map(\.lo).min()!)
         let step = [0.25, 0.5, 1, 2, 5].first { (high - low) / $0 <= 5 } ?? 10
         let lines = Array(stride(from: (low / step).rounded(.up) * step, through: high, by: step))
         let y = { (price: Double) in bottom - CGFloat((price - low) / (high - low)) * (bottom - top) }
-        Card(title: "Pris time for time", symbol: "chart.bar.fill") {
+        Card(title: "Pris time for time i kr/kWh", symbol: "chart.bar.fill") {
             VStack(alignment: .leading, spacing: 1) {
-                if let h = hour {
+                if !chosen.isEmpty {
+                    Text(focusPrice(chosen)).font(.title3.weight(.semibold))
+                    Text(focusText(chosen)).font(.footnote).opacity(0.75)
+                } else if let h = hour {
                     Text("\(kr(h.price)) kr/kWh").font(.title3.weight(.semibold))
                     Text("\(dayNameLong(h.start, from: s.date).capFirst) kl. \(two(h.hour)), " + (h.known ? "kendt pris" : "prognose, sandsynligvis \(kr(h.lo))–\(kr(h.hi))") + (h.risk ? ". Risiko for over 4 kr" : "")).font(.footnote).opacity(0.75)
                 } else {
@@ -381,11 +351,23 @@ struct GraphCard: View {
                     ForEach(lines, id: \.self) { v in Text(kr(v)).font(.caption2).opacity(0.7).frame(height: 14).offset(y: y(v) - 7) }
                 }
                 .frame(height: height, alignment: .top)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    Canvas { c, size in draw(c, size, lines, y, hour) }
-                        .frame(width: CGFloat(s.hours.count) * bar, height: height)
-                        .contentShape(Rectangle())
-                        .onTapGesture { p in picked = s.hours[min(max(0, Int(p.x / bar)), s.hours.count - 1)].start }
+                ScrollViewReader { scroll in
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        Canvas { c, size in draw(c, size, lines, y, hour, chosen) }
+                            .frame(width: CGFloat(s.hours.count) * bar, height: height)
+                            // Usynlige mærker, ét pr. time, så grafen kan rulle hen til en periode
+                            .background { HStack(spacing: 0) { ForEach(s.hours) { h in Color.clear.frame(width: bar).id(h.id) } } }
+                            .contentShape(Rectangle())
+                            .onTapGesture { p in
+                                focus = nil
+                                picked = s.hours[min(max(0, Int(p.x / bar)), s.hours.count - 1)].start
+                            }
+                    }
+                    .onChange(of: focus?.id) {
+                        guard let first = chosen.first, let i = s.hours.firstIndex(where: { $0.id == first.id }) else { return }
+                        // Lidt luft foran perioden, så man kan se timerne før
+                        withAnimation { scroll.scrollTo(s.hours[max(0, i - 2)].id, anchor: .leading) }
+                    }
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Graf over elprisen time for time").accessibilityIdentifier("graf")
@@ -400,8 +382,21 @@ struct GraphCard: View {
         .sensoryFeedback(.selection, trigger: hour?.id)
     }
 
+    /// En hel dag vises med billigste og dyreste time, en periode med gennemsnittet
+    func focusPrice(_ h: [Hour]) -> String {
+        if focus?.day == true { return "\(kr(h.map(\.price).min()!))–\(kr(h.map(\.price).max()!)) kr/kWh" }
+        return "\(kr(mean(h, \.price))) kr/kWh"
+    }
+    func focusText(_ h: [Hour]) -> String {
+        let name = dayNameLong(h[0].start, from: s.date).capFirst, known = h.allSatisfy(\.known)
+        if focus?.day == true { return "\(name), billigste og dyreste time, " + (known ? "kendt pris" : "prognose") }
+        let end = (h.last!.hour + 1) % 24
+        return "\(name) kl. \(two(h[0].hour))–\(two(end)), " + (known ? "kendt pris" : "prognose, sandsynligvis \(kr(mean(h, \.lo)))–\(kr(mean(h, \.hi)))")
+    }
+    func mean(_ h: [Hour], _ k: KeyPath<Hour, Double>) -> Double { h.map { $0[keyPath: k] }.reduce(0, +) / Double(h.count) }
+
     /// Tegner det hele. x = timens nummer gange søjlens bredde
-    func draw(_ c: GraphicsContext, _ size: CGSize, _ lines: [Double], _ y: (Double) -> CGFloat, _ hour: Hour?) {
+    func draw(_ c: GraphicsContext, _ size: CGSize, _ lines: [Double], _ y: (Double) -> CGFloat, _ hour: Hour?, _ chosen: [Hour]) {
         let x = { (i: Int) in CGFloat(i) * bar }
         func line(_ x1: CGFloat, _ y1: CGFloat, _ x2: CGFloat, _ y2: CGFloat, _ opacity: Double, _ width: CGFloat = 1, dash: [CGFloat] = []) {
             c.stroke(Path { $0.move(to: CGPoint(x: x1, y: y1)); $0.addLine(to: CGPoint(x: x2, y: y2)) }, with: .color(.white.opacity(opacity)), style: StrokeStyle(lineWidth: width, dash: dash))
@@ -431,6 +426,12 @@ struct GraphCard: View {
                 text(dayNameLong(h.start, from: s.date).capFirst, x(i) + 3, bottom + 31, bold: true, opacity: 1)
                 text(h.known ? "Kendt pris" : "Prognose", x(i) + 3, bottom + 46)
             }
+        }
+        // Perioden, der er valgt i en af tabellerne, får en hvid ramme
+        if let f = chosen.first, let i = s.hours.firstIndex(where: { $0.id == f.id }) {
+            let box = Path(roundedRect: CGRect(x: x(i) + 0.75, y: top, width: CGFloat(chosen.count) * bar - 1.5, height: bottom - top), cornerRadius: 5)
+            c.fill(box, with: .color(.white.opacity(0.12)))
+            c.stroke(box, with: .color(.white), lineWidth: 1.5)
         }
         // Her holder de kendte priser op, og prognosen begynder
         if let i = s.hours.firstIndex(where: { !$0.known }), i > 0 {
@@ -486,7 +487,9 @@ struct DailyCard: View {
     let open: (Window) -> Void
     var body: some View {
         if !s.daily.isEmpty {
+            let car = s.place.hasCar, kwh = Double(s.place.hours) * s.place.kw
             Card(title: "Bedste periode hver dag", symbol: s.place.bestSymbol) {
+                Text((car ? "Samlet pris for ca. \(whole(kwh)) kWh. " : "") + "Tryk på en dag for at se den i grafen.").font(.footnote).opacity(0.7)
                 VStack(spacing: 0) {
                     ForEach(s.daily, id: \.start) { w in
                         let best = w.start == s.best?.start
@@ -498,30 +501,38 @@ struct DailyCard: View {
                             if best { Image(systemName: s.place.bestSymbol).font(.footnote) }
                             Spacer(minLength: 4)
                             VStack(alignment: .trailing, spacing: 0) {
-                                Text(kr(w.price)).font(.body.weight(.semibold))
-                                if !w.known { Text("\(kr(w.lo))–\(kr(w.hi))").font(.caption).opacity(0.7) }
+                                Text("\(kr(w.price)) \(Text("kr/kWh").font(.caption).fontWeight(.regular))").font(.body.weight(.semibold))
+                                Text(detail(w, kwh)).font(.caption).opacity(0.75)
                             }
                         }
                         .lineLimit(1).minimumScaleFactor(0.7)
-                        .padding(.vertical, w.known ? 11 : 7).contentShape(Rectangle()) }
+                        .padding(.vertical, 7).contentShape(Rectangle()) }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("bedst-\(s.daily.firstIndex { $0.start == w.start } ?? 0)")
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("\(dayNameLong(w.start, from: s.date)) klokken \(w.span): \(kr(w.price)) kroner" + (w.known ? ", kendt pris" : ", prognose, sandsynligvis \(kr(w.lo)) til \(kr(w.hi))") + (best ? ", bedst i ugen" : ""))
+                        .accessibilityLabel("\(dayNameLong(w.start, from: s.date)) klokken \(w.span): \(kr(w.price)) kroner pr. kilowatttime, \(detail(w, kwh))" + (w.known ? ", kendt pris" : ", prognose") + (best ? ", bedst i ugen" : ""))
+                        .accessibilityHint("Vises i grafen")
                     }
                 }
             }
         }
     }
+
+    /// Den samlede pris for opladningen, og for en prognose også hvor meget den kan svinge. Uden elbil vises udsvinget pr. kWh
+    func detail(_ w: Window, _ kwh: Double) -> String {
+        guard s.place.hasCar else { return w.known ? "kendt pris" : "\(kr(w.lo))–\(kr(w.hi))" }
+        return w.known ? "\(whole(w.price * kwh)) kr i alt" : "ca. \(whole(w.price * kwh)) kr (\(whole(w.lo * kwh))–\(whole(w.hi * kwh)))"
+    }
 }
 
-/// Ugens dage med dagens billigste og dyreste time, som i en vejrapp. Et tryk på en dag viser dens timer i striben ovenover
+/// Ugens dage med dagens billigste og dyreste time, som i en vejrapp. Et tryk på en dag viser den i grafen
 struct WeekCard: View {
     let s: Snapshot
     let open: (Day) -> Void
     var body: some View {
         let low = s.days.map(\.low).min()!, high = max(s.days.map(\.high).max()!, low + 0.01)
         Card(title: "De næste dage", symbol: "calendar") {
+            Text("Dagens billigste og dyreste time i kr/kWh. Tryk på en dag for at se den i grafen.").font(.footnote).opacity(0.7)
             VStack(spacing: 0) {
                 ForEach(s.days) { d in
                     let best = s.best.map { dk.isDate($0.start, inSameDayAs: d.start) } ?? false

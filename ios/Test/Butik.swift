@@ -12,7 +12,7 @@ final class Butik: XCTestCase {
 
     func testBilleder() {
         continueAfterFailure = true
-        open([]); XCTAssert(app.scrollViews["timer"].firstMatch.waitForExistence(timeout: 120)); sleep(5)
+        open([]); XCTAssert(app.buttons["frist"].firstMatch.waitForExistence(timeout: 120)); sleep(5)
         shot("1-forside")
         // Rul langsomt, så kortene lander samme sted hver gang
         let w = app.windows.firstMatch

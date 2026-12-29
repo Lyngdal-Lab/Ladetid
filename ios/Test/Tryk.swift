@@ -44,7 +44,7 @@ final class Tryk: XCTestCase {
         sleep(3); shot("a1-velkomst")
         find("Rådhuspladsen 2, 8000"); shot("a2-fundet")
         app.buttons["Kom i gang"].tap()
-        XCTAssert(app.scrollViews["timer"].firstMatch.waitForExistence(timeout: 60), "Ingen forside")
+        XCTAssert(app.buttons["frist"].firstMatch.waitForExistence(timeout: 60), "Ingen forside")
         app.buttons["Steder"].tap(); app.buttons["Tilføj sted"].firstMatch.tap(); sleep(2)
         type(app.textFields["navn"].firstMatch, "Sommerhus")
         app.typeText("\n"); sleep(2)  // luk tastaturet
@@ -76,16 +76,18 @@ final class Tryk: XCTestCase {
         continueAfterFailure = true
         if !app.launchArguments.contains("-demo") { app.launchArguments = ["-demo"] }   // så den også kan køre alene, uden velkomsten
         app.launch()
-        let hours = app.scrollViews["timer"].firstMatch
-        XCTAssert(hours.waitForExistence(timeout: 120), "Ingen timestribe")
+        XCTAssert(app.buttons["frist"].firstMatch.waitForExistence(timeout: 120), "Ingen forside")
         // Bedste tidspunkt at lade skal stå øverst, så fristen kan vælges uden at rulle
         sleep(5); shot("b0-top")
         let menu = app.buttons["frist"].firstMatch
         XCTAssert(menu.isHittable, "Bedste tidspunkt er ikke synligt uden at rulle")
         menu.tap(); sleep(2); shot("b3-frist")
         app.buttons["I morgen kl. 07"].firstMatch.tap(); sleep(3); shot("b4-frist-valgt")
-        hours.swipeLeft(); sleep(3); shot("b1-rullet")
-        // Bedste periode hver dag. Et tryk skal rulle tilbage til timerne
+        let value = { app.buttons["Flere timer"].firstMatch.value as? String ?? "" }, before = value()
+        app.buttons["Flere timer"].firstMatch.tap(); sleep(2); shot("b1-flere-timer")
+        XCTAssert(value() != before, "Plus ændrede ikke antal timer")
+        app.buttons["Færre timer"].firstMatch.tap(); sleep(2)
+        // Bedste periode hver dag. Et tryk skal rulle ned til grafen
         for _ in 0..<3 where !menu.isHittable { app.swipeDown(); sleep(2) }
         menu.tap(); sleep(2); app.buttons["Når som helst i ugen"].firstMatch.tap(); sleep(3)
         let daily = app.buttons["bedst-3"].firstMatch
@@ -94,9 +96,11 @@ final class Tryk: XCTestCase {
         print("RESULTAT hver dag: \(daily.label)")
         daily.tap(); sleep(4); shot("b9-hver-dag-tryk")
         let day = app.buttons["dag-2"].firstMatch
-        if !day.isHittable { app.swipeUp(); sleep(3) }
-        day.tap(); sleep(4); shot("b2-dag")
         let graph = app.descendants(matching: .any)["graf"].firstMatch
+        XCTAssert(graph.isHittable, "Et tryk på en periode viste ikke grafen")
+        for _ in 0..<4 where !day.isHittable { app.swipeDown(velocity: .slow); sleep(3) }
+        shot("b2-dage"); day.tap(); sleep(4); shot("b2-dag")
+        XCTAssert(graph.isHittable, "Et tryk på en dag viste ikke grafen")
         for _ in 0..<4 where !graph.isHittable { app.swipeUp(); sleep(3) }
         XCTAssert(graph.exists, "Ingen graf")
         // Tryk på en time, og rul derefter hen til prognosen
@@ -135,7 +139,7 @@ final class Tryk: XCTestCase {
     func test5Fare() {
         app.launchArguments = ["-demo", "-fare", "-time", "47"]
         app.launch()
-        XCTAssert(app.scrollViews["timer"].firstMatch.waitForExistence(timeout: 120), "Ingen forside")
+        XCTAssert(app.buttons["frist"].firstMatch.waitForExistence(timeout: 120), "Ingen forside")
         let text = app.descendants(matching: .any)["fare"].firstMatch
         XCTAssert(text.waitForExistence(timeout: 60), "Ingen advarsel")
         print("RESULTAT fare: \(text.label)")
