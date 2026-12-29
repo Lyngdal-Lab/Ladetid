@@ -814,7 +814,7 @@ th + th {
 <h2 style="margin:26px 4px 0">Bag om prognosen</h2>
 <details class="sec"><summary>Hvor god er prognosen generelt?</summary><p class="m" id="acct" style="margin-top:8px"></p><table id="acc"></table></details>
 <details class="sec"><summary>Hvad påvirker prisen lige nu?</summary><div id="fac" style="margin-top:8px"></div></details>
-<details class="sec"><summary>Hvad har modellen lært?</summary><p class="m" id="l" style="margin-top:8px"></p><table><thead><tr><th>Afprøvet</th><th>Resultat</th><th>Forbedring</th></tr></thead><tbody id="src"></tbody></table></details>
+<details class="sec"><summary>Hvad har modellen lært?</summary><p class="m" id="l" style="margin-top:8px"></p><table><thead><tr><th>Afprøvet</th><th>Resultat</th><th>Forbedring</th></tr></thead><tbody id="src"></tbody></table><p class="m" style="margin-top:8px">Tallene gælder kun beslutningstræerne. Et lille plus er ikke nok: en kilde skal give mindst 1 % og hjælpe i de fleste perioder. Står der "Fravalgt i træerne", kan LEAR stadig bruge kilden.</p></details>
 <details class="sec tx"><summary>Hvordan bliver prisen forudsagt?</summary>
 <p>Priserne for i dag og i morgen er rigtige priser fra elbørsen, når de er offentliggjort omkring kl. 13. Resten af ugen er et bedste bud fra to maskinlæringsmodeller. De er trænet på timepriser siden januar 2024 og bliver trænet forfra ved hver prognose.</p>
 <h3>Først: hvor meget strøm giver vejret?</h3><p>Vejrudsigten regnes om til forventet strøm fra vind og sol i Danmark og nabolandene og til forventet forbrug. Det forbrug, som vind og sol ikke dækker, skal dyrere kraftværker levere, og det styrer prisen.</p>
@@ -2093,14 +2093,23 @@ function drawInfo() {
       : Math.abs(learning.carry) < 0.5
         ? ' De seneste dages fejl giver ingen rettelse lige nu.'
         : ` Den har netop ${learning.carry > 0 ? 'hævet' : 'sænket'} den første dags prognose med ${oneDecimal(Math.abs(learning.carry))} øre/kWh, fordi den ramte for ${learning.carry > 0 ? 'lavt' : 'højt'} de seneste dage.`);
-  const tried = learning.tried,
+  // Årstid og nedbør i Norge får LEAR ikke (se listen LEAR i forecast.py), og de øvrige punkter er indstillinger
+  const inLear = [
+      'Vind i nabolandene',
+      'Priser i nabolandene',
+      'Vind og sol i forhold til sidste uge',
+      'Fransk atomkraft ude af drift',
+      'Gas- og CO2-priser',
+      'Prisens retning',
+    ],
+    tried = learning.tried,
     fromBefore = learning.active.filter(g => !tried.some(t => t.name == g));
   $('src').innerHTML =
     fromBefore.map(g => `<tr><td>${g}</td><td>Bruges</td><td>fra før</td></tr>`).join('') +
     tried
       .map(
         t =>
-          `<tr><td>${t.name}</td><td>${t.kept || learning.active.includes(t.name) ? 'Bruges' : 'Fravalgt'}</td><td>${(t.gain > 0 ? '+' : '') + oneDecimal(t.gain)} %</td></tr>`,
+          `<tr><td>${t.name}</td><td>${t.kept || learning.active.includes(t.name) ? 'Bruges' : inLear.includes(t.name) ? 'Fravalgt i træerne' : 'Fravalgt'}</td><td>${(t.gain > 0 ? '+' : '') + oneDecimal(t.gain)} %</td></tr>`,
       )
       .join('');
 }
