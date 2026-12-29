@@ -86,4 +86,4 @@ jobs:
       # Uden dette ser kørslen grøn ud, selv om en prøve fejlede
       - name: Bestod alle prøver?
         if: always()
-        run: "! cat tryk.txt test.txt 2>/dev/null | grep -E \"Test Case.*failed\""
+        run: "! cat tryk.txt test.txt 2>/dev/null | grep -E \"Test Case.*failed|Testing failed\""
