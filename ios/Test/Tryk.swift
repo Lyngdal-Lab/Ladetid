@@ -84,6 +84,14 @@ final class Tryk: XCTestCase {
         menu.tap(); sleep(2); shot("b3-frist")
         app.buttons["I morgen kl. 07"].firstMatch.tap(); sleep(3); shot("b4-frist-valgt")
         hours.swipeLeft(); sleep(3); shot("b1-rullet")
+        // Bedste periode hver dag. Et tryk skal rulle tilbage til timerne
+        for _ in 0..<3 where !menu.isHittable { app.swipeDown(); sleep(2) }
+        menu.tap(); sleep(2); app.buttons["Når som helst i ugen"].firstMatch.tap(); sleep(3)
+        let daily = app.buttons["bedst-3"].firstMatch
+        for _ in 0..<4 where !daily.isHittable { app.swipeUp(velocity: .slow); sleep(3) }
+        XCTAssert(daily.exists, "Ingen bedste periode for dag 4"); shot("b8-hver-dag")
+        print("RESULTAT hver dag: \(daily.label)")
+        daily.tap(); sleep(4); shot("b9-hver-dag-tryk")
         let day = app.buttons["dag-2"].firstMatch
         if !day.isHittable { app.swipeUp(); sleep(3) }
         day.tap(); sleep(4); shot("b2-dag")

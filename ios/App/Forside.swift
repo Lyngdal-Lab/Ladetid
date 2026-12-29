@@ -123,12 +123,8 @@ struct PlacePage: View {
                         // Det vigtigste i Ladetid står først, lige under prisen nu
                         BestCard(s: s, hours: $place.hours, deadline: $deadline)
                         HoursCard(s: s, best: s.best, front: $front).id("timer")
-                        WeekCard(s: s) { day in
-                            withAnimation {
-                                front = s.hours.first { $0.start >= day.start }?.id
-                                scroll.scrollTo("timer", anchor: .center)
-                            }
-                        }
+                        DailyCard(s: s) { show($0.start, s, scroll) }
+                        WeekCard(s: s) { show($0.start, s, scroll) }
                         GraphCard(s: s)
                         links(s)
                     }
@@ -136,6 +132,14 @@ struct PlacePage: View {
                 }
                 .refreshable { await load() }
             }
+        }
+    }
+
+    /// Ruller op til timestriben og stiller den på den valgte tid
+    func show(_ t: Date, _ s: Snapshot, _ scroll: ScrollViewProxy) {
+        withAnimation {
+            front = s.hours.first { $0.start >= t }?.id
+            scroll.scrollTo("timer", anchor: .center)
         }
     }
 
@@ -458,6 +462,59 @@ func barColor(_ price: Double) -> Color {
 }
 private func rgb(_ c: [Double]) -> Color { Color(red: c[0], green: c[1], blue: c[2]) }
 
+/// Stregen over en dag i en liste. Den første dag og den første dag med prognose får en overskrift, så man kan se,
+/// hvad der er kendt. Den stiplede streg er den samme som i grafen
+struct Separator: View {
+    let known: Bool, first: Bool, change: Bool
+    var body: some View {
+        if change && !first { Line().stroke(.white.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [4, 3])).frame(height: 1) }
+        if first || change {
+            Text(known ? "Kendt pris" : "Prognose").font(.caption.weight(.semibold)).opacity(0.7)
+                .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader).padding(.top, first ? 0 : 10)
+        } else {
+            Divider().overlay(.white.opacity(0.15))
+        }
+    }
+    struct Line: Shape {
+        func path(in r: CGRect) -> Path { Path { $0.move(to: CGPoint(x: 0, y: r.midY)); $0.addLine(to: CGPoint(x: r.maxX, y: r.midY)) } }
+    }
+}
+
+/// Den billigste periode hver dag, som på hjemmesiden. Bruger de timer og den frist, der er valgt øverst
+struct DailyCard: View {
+    let s: Snapshot
+    let open: (Window) -> Void
+    var body: some View {
+        if !s.daily.isEmpty {
+            Card(title: "Bedste periode hver dag", symbol: s.place.bestSymbol) {
+                VStack(spacing: 0) {
+                    ForEach(s.daily, id: \.start) { w in
+                        let best = w.start == s.best?.start
+                        Separator(known: w.known, first: w.start == s.daily[0].start, change: w.start == s.daily.first { !$0.known }?.start)
+                        Button { open(w) } label: { HStack(spacing: 10) {
+                            Text(dayName(w.start, from: s.date, short: true).capFirst).font(.body.weight(.semibold)).frame(width: 52, alignment: .leading)
+                            Text("kl. \(w.span)")
+                            // Ugens bedste får samme symbol som øverst
+                            if best { Image(systemName: s.place.bestSymbol).font(.footnote) }
+                            Spacer(minLength: 4)
+                            VStack(alignment: .trailing, spacing: 0) {
+                                Text(kr(w.price)).font(.body.weight(.semibold))
+                                if !w.known { Text("\(kr(w.lo))–\(kr(w.hi))").font(.caption).opacity(0.7) }
+                            }
+                        }
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                        .padding(.vertical, w.known ? 11 : 7).contentShape(Rectangle()) }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("bedst-\(s.daily.firstIndex { $0.start == w.start } ?? 0)")
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("\(dayNameLong(w.start, from: s.date)) klokken \(w.span): \(kr(w.price)) kroner" + (w.known ? ", kendt pris" : ", prognose, sandsynligvis \(kr(w.lo)) til \(kr(w.hi))") + (best ? ", bedst i ugen" : ""))
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// Ugens dage med dagens billigste og dyreste time, som i en vejrapp. Et tryk på en dag viser dens timer i striben ovenover
 struct WeekCard: View {
     let s: Snapshot
@@ -468,15 +525,7 @@ struct WeekCard: View {
             VStack(spacing: 0) {
                 ForEach(s.days) { d in
                     let best = s.best.map { dk.isDate($0.start, inSameDayAs: d.start) } ?? false
-                    // Overskrift, hvor de kendte priser og prognosen begynder. Den stiplede streg er den samme som i grafen
-                    if d.id == s.days[0].id {
-                        heading(d.known)
-                    } else if d.id == s.days.first(where: { !$0.known })?.id {
-                        Line().stroke(.white.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [4, 3])).frame(height: 1)
-                        heading(false).padding(.top, 10)
-                    } else {
-                        Divider().overlay(.white.opacity(0.15))
-                    }
+                    Separator(known: d.known, first: d.id == s.days[0].id, change: d.id == s.days.first { !$0.known }?.id)
                     Button { open(d) } label: { HStack(spacing: 10) {
                         Text(dayName(d.start, from: s.date, short: true).capFirst).font(.body.weight(.semibold)).frame(width: 52, alignment: .leading)
                         Image(systemName: best ? s.place.bestSymbol : d.risk ? "exclamationmark.triangle.fill" : Level(d.price).symbol)
@@ -504,14 +553,6 @@ struct WeekCard: View {
                     .accessibilityIdentifier("fare")
             }
         }
-    }
-    func heading(_ known: Bool) -> some View {
-        Text(known ? "Kendt pris" : "Prognose").font(.caption.weight(.semibold)).opacity(0.7)
-            .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
-    }
-    /// En vandret streg, der kan gøres stiplet
-    struct Line: Shape {
-        func path(in r: CGRect) -> Path { Path { $0.move(to: CGPoint(x: 0, y: r.midY)); $0.addLine(to: CGPoint(x: r.maxX, y: r.midY)) } }
     }
     /// Kun når der er risiko. Højst to perioder, så linjen bliver kort
     var warning: String? {

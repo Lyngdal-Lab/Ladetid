@@ -140,6 +140,7 @@ struct Snapshot {
     let days: [Day]
     let best: Window?  // billigst af alle
     let bestKnown: Window?  // billigst af dem, hvor alle timer har en kendt pris
+    let daily: [Window]  // den billigste periode, der begynder på hver dag
     let high: Double, low: Double  // dagens dyreste og billigste time
     var now: Double { hours.first?.price ?? 0 }
 
@@ -197,6 +198,9 @@ struct Snapshot {
         .filter { deadline == nil || $0.end <= deadline! }
         best = windows.min { $0.price < $1.price }
         bestKnown = windows.filter(\.known).min { $0.price < $1.price }
+        daily = Dictionary(grouping: windows) { dk.startOfDay(for: $0.start) }
+            .compactMap { $1.min { $0.price < $1.price } }
+            .sorted { $0.start < $1.start }
     }
 }
 
