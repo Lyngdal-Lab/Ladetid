@@ -3,8 +3,8 @@
 import Charts
 import SwiftUI
 
-/// Gennemsnitlig fejl 1-7 dage frem i kr/kWh fra en årstest for Vestdanmark. Ret dem her og i docs/index.html, hvis modellen testes igen
-let TYPICAL_ERROR = [0.18, 0.22, 0.24, 0.27, 0.29, 0.30, 0.31]
+/// Gennemsnitlig fejl 1-7 dage frem i kr/kWh fra en test på 20 x 28 døgn i Vestdanmark. Ret dem her og i docs/index.html, hvis modellen testes igen
+let TYPICAL_ERROR = [0.16, 0.19, 0.20, 0.23, 0.25, 0.28, 0.28]
 
 struct About: View {
     let forecast: Forecast, place: Place, now: Date
@@ -29,7 +29,7 @@ struct About: View {
                     }
                     .font(.subheadline).padding(.vertical, 4)
                 } header: { Text("Hvor god er den?") } footer: {
-                    Text("Gennemsnit fra en test på et helt år i Vestdanmark, pr. kWh med moms. Målet er, at den rigtige pris ligger inden for usikkerheden 8 ud af 10 gange.")
+                    Text("Gennemsnit fra en test i Vestdanmark fra juni 2025 til december 2026, pr. kWh med moms. Målet er, at den rigtige pris ligger inden for usikkerheden 8 ud af 10 gange.")
                 }
                 Section("Hvad påvirker prisen lige nu?") { Drivers(status: forecast.status, active: area?.active ?? [], now: now) }
                 Section {
@@ -237,7 +237,7 @@ let HOW = [
 let LIMITS = [
     ("Forudse chok", "Pludselige pristoppe bliver næsten altid vist for lavt. Den 3. december 2026 kostede strømmen knap 10 kr, og modellen ville have gættet på ca. 4 kr."),
     ("Ramme de negative priser", "Den finder kun omkring hver fjerde af de timer, hvor elbørsens pris er under nul."),
-    ("Se alt", "Den regner ikke med kabler, der er ude af drift, eller stop på danske, tyske og svenske kraftværker. Den læser heller ikke nyheder."),
+    ("Se alt", "Den regner ikke med kabler, der er ude af drift, eller stop på danske, tyske og svenske kraftværker. Noget af det kan du se under Hvad påvirker prisen lige nu? Den læser heller ikke nyheder."),
     ("Kende din regning", "Elselskabets tillæg er kun med, hvis du selv skriver det ind, og abonnementer er ikke med."),
     ("Det bedste råd", "Brug prognosen til at finde de billige timer, og tjek de rigtige priser om eftermiddagen, før du lader."),
 ]
@@ -247,7 +247,7 @@ struct Sources: View {
     let list: [(String, String, String)] = [
         ("Energinet", "Elpriser, gaspris, nettariffer, afgifter og strøm på kablerne (Energi Data Service)", "https://www.energidataservice.dk"),
         ("Open-Meteo", "Vejrudsigter. CC BY 4.0", "https://open-meteo.com"),
-        ("Energy-Charts.info", "Strøm fra vind og sol samt forbrug. CC BY 4.0", "https://www.energy-charts.info"),
+        ("Energy-Charts.info", "Strøm fra vind, sol og kraftværker samt forbrug. CC BY 4.0", "https://www.energy-charts.info"),
         ("EDF", "Fransk atomkraft ude af drift. Licence Ouverte", "https://www.edf.fr"),
         ("Instrat", "CO₂-pris. CC BY 4.0", "https://energy.instrat.pl"),
         ("Green Power Denmark", "Netselskab ud fra adresse (elnet.dk)", "https://elnet.dk"),
