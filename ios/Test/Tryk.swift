@@ -105,6 +105,16 @@ final class Tryk: XCTestCase {
         XCTAssertFalse(app.staticTexts["Tryk på en time"].exists, "Grafen valgte ingen time")
         graph.swipeLeft(velocity: .slow); sleep(3); shot("b6-graf-rullet")
         graph.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5)).tap(); sleep(3); shot("b7-prognose")
+        // Hele ugen som felter, og et tryk på en periode, mens den er vist
+        for _ in 0..<3 where !app.buttons["7 dage"].firstMatch.isHittable { app.swipeDown(velocity: .slow); sleep(2) }
+        app.buttons["7 dage"].firstMatch.tap(); sleep(3)
+        let week = app.descendants(matching: .any)["uge"].firstMatch
+        XCTAssert(week.exists, "Ingen uge"); shot("h1-uge")
+        week.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.55)).tap(); sleep(2); shot("h2-uge-time")
+        for _ in 0..<4 where !daily.isHittable { app.swipeUp(velocity: .slow); sleep(3) }
+        daily.tap(); sleep(4); shot("h3-uge-periode")
+        for _ in 0..<3 where !app.buttons["Graf"].firstMatch.isHittable { app.swipeDown(velocity: .slow); sleep(2) }
+        app.buttons["Graf"].firstMatch.tap(); sleep(3); shot("h4-graf-igen")
         print("RESULTAT forside: færdig")
     }
 

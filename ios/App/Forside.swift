@@ -319,6 +319,9 @@ struct GraphCard: View {
     /// Den valgte time. Bliver stående, til man trykker på en anden
     @State var picked: Date? = Demo.value("-time").flatMap(Double.init).map { Date.now.addingTimeInterval($0 * 3600) }
 
+    /// Vis ugen som felter i stedet for søjler. Valget huskes
+    @AppStorage("ugevisning") var week = false
+
     // Mål i punkter. Søjlerne står mellem top og bottom, og derunder er der klokkeslæt og dage
     let bar: CGFloat = 11, top: CGFloat = 24, bottom: CGFloat = 178, height: CGFloat = 234
 
@@ -330,6 +333,7 @@ struct GraphCard: View {
         let lines = Array(stride(from: (low / step).rounded(.up) * step, through: high, by: step))
         let y = { (price: Double) in bottom - CGFloat((price - low) / (high - low)) * (bottom - top) }
         Card(title: "Pris time for time i kr/kWh", symbol: "chart.bar.fill") {
+            Picker("Visning", selection: $week) { Text("Graf").tag(false); Text("7 dage").tag(true) }.pickerStyle(.segmented)
             VStack(alignment: .leading, spacing: 1) {
                 if !chosen.isEmpty {
                     Text("\(kr(mean(chosen, \.price))) kr/kWh").font(.title3.weight(.semibold))
@@ -343,37 +347,40 @@ struct GraphCard: View {
                 }
             }
             .lineLimit(1).minimumScaleFactor(0.8)  // altid to linjer, så grafen ikke hopper, når man vælger en time
-            HStack(alignment: .top, spacing: 6) {
-                // Prisaksen bliver stående, når man ruller
-                ZStack(alignment: .topTrailing) {
-                    ForEach(lines, id: \.self) { v in Text(kr(v)).font(.caption2).opacity(0.7).frame(height: 14).offset(y: y(v) - 7) }
-                }
-                .frame(height: height, alignment: .top)
-                ScrollViewReader { scroll in
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        Canvas { c, size in draw(c, size, lines, y, hour, chosen) }
-                            .frame(width: CGFloat(s.hours.count) * bar, height: height)
-                            // Usynlige mærker, ét pr. time, så grafen kan rulle hen til en periode
-                            .background { HStack(spacing: 0) { ForEach(s.hours) { h in Color.clear.frame(width: bar).id(h.id) } } }
-                            .contentShape(Rectangle())
-                            .onTapGesture { p in
-                                focus = nil
-                                picked = s.hours[min(max(0, Int(p.x / bar)), s.hours.count - 1)].start
-                            }
+            if week {
+                WeekGrid(s: s, hour: hour, chosen: chosen) { focus = nil; picked = $0 }
+            } else {
+                HStack(alignment: .top, spacing: 6) {
+                    // Prisaksen bliver stående, når man ruller
+                    ZStack(alignment: .topTrailing) {
+                        ForEach(lines, id: \.self) { v in Text(kr(v)).font(.caption2).opacity(0.7).frame(height: 14).offset(y: y(v) - 7) }
                     }
-                    .onChange(of: focus?.id) {
-                        guard let first = chosen.first, let i = s.hours.firstIndex(where: { $0.id == first.id }) else { return }
-                        // Lidt luft foran perioden, så man kan se timerne før
-                        withAnimation { scroll.scrollTo(s.hours[max(0, i - 2)].id, anchor: .leading) }
+                    .frame(height: height, alignment: .top)
+                    ScrollViewReader { scroll in
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            Canvas { c, size in draw(c, size, lines, y, hour, chosen) }
+                                .frame(width: CGFloat(s.hours.count) * bar, height: height)
+                                // Usynlige mærker, ét pr. time, så grafen kan rulle hen til en periode
+                                .background { HStack(spacing: 0) { ForEach(s.hours) { h in Color.clear.frame(width: bar).id(h.id) } } }
+                                .contentShape(Rectangle())
+                                .onTapGesture { p in
+                                    focus = nil
+                                    picked = s.hours[min(max(0, Int(p.x / bar)), s.hours.count - 1)].start
+                                }
+                        }
+                        .onChange(of: focus?.id) { withAnimation { jump(scroll, chosen) } }
+                        .onAppear { jump(scroll, chosen) }
                     }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Graf over elprisen time for time").accessibilityIdentifier("graf")
                 }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Graf over elprisen time for time").accessibilityIdentifier("graf")
             }
             HStack(spacing: 12) {
                 key("Billig til dyr") { Capsule().fill(LinearGradient(colors: [0.5, 1.4, 2.6, 3.6].map(barColor), startPoint: .leading, endPoint: .trailing)).frame(width: 28, height: 8) }
-                key("Usikkerhed") { Rectangle().fill(.white).frame(width: 1.5, height: 12) }
-                key(s.place.hasCar ? "Bedste ladetid" : "Billigst") { RoundedRectangle(cornerRadius: 3).fill(.white.opacity(0.3)).frame(width: 14, height: 12) }
+                if !week { key("Usikkerhed") { Rectangle().fill(.white).frame(width: 1.5, height: 12) } }
+                key(s.place.hasCar ? "Bedste ladetid" : "Billigst") {
+                    RoundedRectangle(cornerRadius: 3).fill(.white.opacity(week ? 0 : 0.3)).stroke(.white, lineWidth: week ? 1.5 : 0).frame(width: week ? 9 : 14, height: 12)
+                }
             }
             .font(.caption).lineLimit(1).dynamicTypeSize(...DynamicTypeSize.large).accessibilityHidden(true)  // samme størrelse på alle tre, så de kan stå på én linje
             if let warning {
@@ -382,6 +389,12 @@ struct GraphCard: View {
             }
         }
         .sensoryFeedback(.selection, trigger: hour?.id)
+    }
+
+    /// Ruller grafen hen til den valgte periode, med lidt luft foran, så man kan se timerne før
+    func jump(_ scroll: ScrollViewProxy, _ chosen: [Hour]) {
+        guard let first = chosen.first, let i = s.hours.firstIndex(where: { $0.id == first.id }) else { return }
+        scroll.scrollTo(s.hours[max(0, i - 2)].id, anchor: .leading)
     }
 
     /// Kun når der er risiko. Højst to perioder, så linjen bliver kort
@@ -452,6 +465,53 @@ struct GraphCard: View {
 
     func key(_ text: String, @ViewBuilder _ mark: () -> some View) -> some View {
         HStack(spacing: 5) { mark(); Text(text).opacity(0.8) }
+    }
+}
+
+/// Hele ugen på én gang, som på hjemmesiden: en række pr. dag og et felt pr. time. Den stiplede streg er der, hvor prognosen begynder
+struct WeekGrid: View {
+    let s: Snapshot, hour: Hour?, chosen: [Hour]
+    let pick: (Date) -> Void
+    let label: CGFloat = 54, head: CGFloat = 18, row: CGFloat = 27, gap: CGFloat = 2
+
+    var body: some View {
+        let days = Dictionary(grouping: s.hours) { dk.startOfDay(for: $0.start) }.sorted { $0.key < $1.key }
+        GeometryReader { g in
+            let w = (g.size.width - label) / 24
+            Canvas { c, size in draw(c, size, days.map(\.value), w) }
+                .contentShape(Rectangle())
+                .onTapGesture { p in
+                    let d = Int((p.y - head) / row), t = Int((p.x - label) / w)
+                    if p.y >= head, p.x >= label, d < days.count, let h = days[d].value.first(where: { $0.hour == t }) { pick(h.start) }
+                }
+        }
+        .frame(height: head + CGFloat(days.count) * row)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Ugens priser time for time").accessibilityIdentifier("uge")
+    }
+
+    func draw(_ c: GraphicsContext, _ size: CGSize, _ days: [[Hour]], _ w: CGFloat) {
+        func text(_ t: String, _ x: CGFloat, _ y: CGFloat) {
+            c.draw(Text(t).font(.system(size: 12)).foregroundStyle(.white.opacity(0.75)), at: CGPoint(x: x, y: y), anchor: .leading)
+        }
+        for t in stride(from: 0, to: 24, by: 6) { text(two(t), label + CGFloat(t) * w, 7) }
+        for (d, hours) in days.enumerated() {
+            let top = head + CGFloat(d) * row
+            text(dayName(hours[0].start, from: s.date, short: true).capFirst.replacingOccurrences(of: ".", with: "") + (dk.isDate(hours[0].start, inSameDayAs: s.date) ? "" : " \(dk.component(.day, from: hours[0].start))"), 0, top + row / 2)
+            for h in hours {
+                let box = Path(roundedRect: CGRect(x: label + CGFloat(h.hour) * w + gap / 2, y: top + gap / 2, width: w - gap, height: row - gap), cornerRadius: 2.5)
+                c.fill(box, with: .color(barColor(h.price)))
+                let best = s.best.map { $0.start <= h.start && h.start < $0.end } ?? false
+                let marked = h.id == hour?.id || chosen.contains { $0.id == h.id }
+                // Det, man selv har valgt, står tydeligst. Så længe er rammen om bedste periode svagere
+                if marked || best { c.stroke(box, with: .color(.white.opacity(marked || (hour == nil && chosen.isEmpty) ? 1 : 0.55)), lineWidth: marked ? 2.5 : 1.8) }
+                if h.risk { c.draw(Text(Image(systemName: "exclamationmark.triangle.fill")).font(.system(size: 9)).foregroundStyle(.white), at: CGPoint(x: label + (CGFloat(h.hour) + 0.5) * w, y: top + row / 2)) }
+            }
+        }
+        if let d = days.firstIndex(where: { !$0[0].known }), d > 0 {
+            let y = head + CGFloat(d) * row
+            c.stroke(Path { $0.move(to: CGPoint(x: 0, y: y)); $0.addLine(to: CGPoint(x: size.width, y: y)) }, with: .color(.white.opacity(0.8)), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+        }
     }
 }
 
