@@ -66,16 +66,17 @@ struct ReviewView: View {
     let forecast: Forecast, place: Place, now: Date
     let reviews: [Forecast.Review]
     struct Row: Identifiable { let id: Date, guess: Double, lo: Double, hi: Double, real: Double }
+    /// Dagen, den viste prognose blev lavet. Tom = den nyeste
+    @State var issue = ""
 
     var body: some View {
-        if let r = reviews.last, let day = date(r.d), let raw = r.rows {
+        if let newest = reviews.last, let day = date(newest.d), newest.rows != nil {
+            // Alle prognoser for samme døgn, den ældste først, så man bladrer frem i tiden mod højre
+            let all = ((newest.earlier ?? []).reversed() + [newest]).filter { $0.rows != nil }
+            let r = all.first { $0.issue == issue } ?? newest
+            let every = all.flatMap(rows)  // samme akse for alle, så grafen ikke hopper
+            let low = min(0, every.map { min($0.lo, $0.real) }.min() ?? 0), high = max(0.5, (every.map { max($0.hi, $0.real) }.max() ?? 1) * 1.05)
             let share = Double(r.hit) / Double(max(1, r.n))
-            let rows = raw.filter { $0.count >= 5 }.map { x -> Row in
-                let t = Date(timeIntervalSince1970: x[0])
-                // Er dagens tarif ikke med længere, bruges tariffen lige nu
-                let add = forecast.addition(place, at: t) ?? forecast.addition(place, at: now) ?? 0
-                return Row(id: t, guess: x[1] * 1.25 + add, lo: x[2] * 1.25 + add, hi: x[3] * 1.25 + add, real: x[4] * 1.25 + add)
-            }
             VStack(alignment: .leading, spacing: 3) {
                 Label(share >= 0.8 ? "God prognose" : share >= 0.5 ? "Nogenlunde prognose" : "Den ramte ved siden af",
                       systemImage: share >= 0.8 ? "checkmark.circle.fill" : share >= 0.5 ? "circle.lefthalf.filled" : "xmark.circle.fill")
@@ -83,29 +84,27 @@ struct ReviewView: View {
                 Text("\(dayNameLong(day, from: now).capFirst) \(longDate(day))" + (date(r.issue).map { ", forudsagt \(longDate($0))" } ?? "")).font(.subheadline).foregroundStyle(.secondary)
             }
             .listRowSeparator(.hidden)
-            Chart(rows) { h in
-                AreaMark(x: .value("Tid", h.id), yStart: .value("Lav", h.lo), yEnd: .value("Høj", h.hi)).foregroundStyle(.green.opacity(0.22))
-                LineMark(x: .value("Tid", h.id), y: .value("Pris", h.guess), series: .value("Serie", "Prognose"))
-                    .foregroundStyle(.green).lineStyle(StrokeStyle(lineWidth: 2, dash: [5, 3]))
-                LineMark(x: .value("Tid", h.id), y: .value("Pris", h.real), series: .value("Serie", "Rigtig pris"))
-                    .foregroundStyle(.white).lineStyle(StrokeStyle(lineWidth: 2))
-            }
-            .chartXAxis {
-                AxisMarks(values: rows.map(\.id).filter { dk.component(.hour, from: $0) % 6 == 0 }) { v in
-                    AxisGridLine()
-                    AxisValueLabel(anchor: .topLeading) { if let d = v.as(Date.self) { Text(two(dk.component(.hour, from: d))) } }
+            if all.count > 1, let k = all.firstIndex(where: { $0.issue == r.issue }) {
+                HStack {
+                    arrow("chevron.left", "Tidligere prognose", k > 0 ? all[k - 1].issue : nil)
+                    Spacer()
+                    VStack(spacing: 5) {
+                        Text("\(daysBefore(r)) dage før").font(.headline).monospacedDigit()
+                        HStack(spacing: 6) { ForEach(all, id: \.issue) { z in Circle().fill(.white.opacity(z.issue == r.issue ? 1 : 0.3)).frame(width: 6, height: 6) } }.accessibilityHidden(true)
+                    }
+                    .accessibilityElement(children: .combine).accessibilityIdentifier("dage-foer")
+                    Spacer()
+                    arrow("chevron.right", "Senere prognose", k < all.count - 1 ? all[k + 1].issue : nil)
                 }
+                .listRowSeparator(.hidden)
             }
-            .chartYAxis {
-                AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { v in
-                    AxisGridLine()
-                    AxisValueLabel { if let p = v.as(Double.self) { Text(kr(p)) } }
-                }
+            // Stryg hen over grafen for at se, hvad vi troede på de andre dage
+            TabView(selection: Binding(get: { r.issue }, set: { issue = $0 })) {
+                ForEach(all, id: \.issue) { z in chart(rows(z), low, high).padding(.top, 6).padding(.horizontal, 2).tag(z.issue) }
             }
-            .chartYScale(domain: min(0, rows.map { min($0.lo, $0.real) }.min() ?? 0)...max(0.5, (rows.map { max($0.hi, $0.real) }.max() ?? 1) * 1.05))
-            .frame(height: 170).padding(.top, 6)
+            .tabViewStyle(.page(indexDisplayMode: .never)).frame(height: 180)
+            .accessibilityIdentifier("prognose-graf")
             .listRowSeparator(.hidden)
-            .accessibilityLabel("Prognosen og den rigtige pris time for time")
             HStack(spacing: 16) {
                 key(.white, "Rigtig pris"); key(.green, "Prognose"); key(.green.opacity(0.3), "Usikkerhed")
             }
@@ -123,6 +122,46 @@ struct ReviewView: View {
         } else {
             Text("Den første måling kommer, når de rigtige priser for et døgn med prognose bliver offentliggjort.")
         }
+    }
+    /// Priserne time for time med tarif og afgifter
+    func rows(_ r: Forecast.Review) -> [Row] {
+        (r.rows ?? []).filter { $0.count >= 5 }.map { x in
+            let t = Date(timeIntervalSince1970: x[0])
+            // Er dagens tarif ikke med længere, bruges tariffen lige nu
+            let add = forecast.addition(place, at: t) ?? forecast.addition(place, at: now) ?? 0
+            return Row(id: t, guess: x[1] * 1.25 + add, lo: x[2] * 1.25 + add, hi: x[3] * 1.25 + add, real: x[4] * 1.25 + add)
+        }
+    }
+    func daysBefore(_ r: Forecast.Review) -> Int {
+        guard let a = date(r.issue), let b = date(r.d) else { return 0 }
+        return dk.dateComponents([.day], from: a, to: b).day ?? 0
+    }
+    func arrow(_ symbol: String, _ label: String, _ target: String?) -> some View {
+        Button { withAnimation { issue = target ?? issue } } label: { Image(systemName: symbol).frame(width: 44, height: 44) }
+            .buttonStyle(.borderless).disabled(target == nil).accessibilityLabel(label)
+    }
+    func chart(_ rows: [Row], _ low: Double, _ high: Double) -> some View {
+        Chart(rows) { h in
+            AreaMark(x: .value("Tid", h.id), yStart: .value("Lav", h.lo), yEnd: .value("Høj", h.hi)).foregroundStyle(.green.opacity(0.22))
+            LineMark(x: .value("Tid", h.id), y: .value("Pris", h.guess), series: .value("Serie", "Prognose"))
+                .foregroundStyle(.green).lineStyle(StrokeStyle(lineWidth: 2, dash: [5, 3]))
+            LineMark(x: .value("Tid", h.id), y: .value("Pris", h.real), series: .value("Serie", "Rigtig pris"))
+                .foregroundStyle(.white).lineStyle(StrokeStyle(lineWidth: 2))
+        }
+        .chartXAxis {
+            AxisMarks(values: rows.map(\.id).filter { dk.component(.hour, from: $0) % 6 == 0 }) { v in
+                AxisGridLine()
+                AxisValueLabel(anchor: .topLeading) { if let d = v.as(Date.self) { Text(two(dk.component(.hour, from: d))) } }
+            }
+        }
+        .chartYAxis {
+            AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { v in
+                AxisGridLine()
+                AxisValueLabel { if let p = v.as(Double.self) { Text(kr(p)) } }
+            }
+        }
+        .chartYScale(domain: low...high)
+        .accessibilityLabel("Prognosen og den rigtige pris time for time")
     }
     func key(_ c: Color, _ t: String) -> some View {
         HStack(spacing: 5) { RoundedRectangle(cornerRadius: 2).fill(c).frame(width: 14, height: 5); Text(t) }

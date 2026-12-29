@@ -24,7 +24,8 @@ struct Forecast: Decodable {
         var active: [String] = []  // de kilder, modellen bruger lige nu
     }
     /// Et døgn, hvor de rigtige priser er kommet. rows findes kun for det nyeste: [tid, prognose, lav, høj, rigtig pris]
-    struct Review: Decodable { let d: String, issue: String, mae: Double, bias: Double, n: Int, hit: Int, rows: [[Double]]? }
+    /// earlier er de tidligere prognoser for samme døgn, nyeste først
+    struct Review: Decodable { let d: String, issue: String, mae: Double, bias: Double, n: Int, hit: Int, rows: [[Double]]?, earlier: [Review]? }
     /// Tal bag "Hvad påvirker prisen lige nu?"
     struct Status: Decodable {
         struct Cable: Decodable { let name: String, mw: Double, normal: Double, since: String? }

@@ -142,6 +142,16 @@ final class Tryk: XCTestCase {
         app.launch()
         XCTAssert(app.staticTexts["Ramte prognosen?"].firstMatch.waitForExistence(timeout: 120), "Siden åbnede ikke")
         sleep(25); shot("c1-om")  // giv den langsomme Mac ro, ellers opgiver den billedet
+        // Bladr til en tidligere prognose for samme døgn: først med pilen, så med en finger
+        let days = app.descendants(matching: .any)["dage-foer"].firstMatch
+        if days.waitForExistence(timeout: 10) {
+            let first = days.label
+            app.buttons["Tidligere prognose"].firstMatch.tap(); sleep(3)
+            let second = days.label; shot("c1b-pil")
+            app.descendants(matching: .any)["prognose-graf"].firstMatch.swipeRight(); sleep(3); shot("c1c-stryg")
+            print("RESULTAT bladr: \(first) -> \(second) -> \(days.label)")
+            XCTAssert(first != second && second != days.label, "Kunne ikke bladre")
+        } else { XCTFail("Ingen tidligere prognoser") }
         app.swipeUp(); sleep(3); shot("c2-om")
         app.swipeUp(); sleep(3); app.swipeUp(); sleep(3); shot("c3-om")
         XCTAssert(app.descendants(matching: .any)["Privatlivspolitik"].firstMatch.exists, "Mangler link til privatlivspolitikken")
