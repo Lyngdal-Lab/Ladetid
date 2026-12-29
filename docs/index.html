@@ -576,6 +576,44 @@ svg .d {
   font-size: 16px;
   margin: 18px 0 2px;
 }
+.flip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 8px 0 4px;
+}
+.flip > span {
+  text-align: center;
+}
+.flip button {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--soft, var(--line));
+  color: var(--ink);
+  font-size: 24px;
+  line-height: 1;
+}
+.flip button:disabled {
+  opacity: 0.3;
+}
+.dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 5px;
+}
+.dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--ink);
+  opacity: 0.25;
+}
+.dots i.on {
+  opacity: 1;
+}
 .key .wh {
   width: 2px;
   height: 14px;
@@ -955,16 +993,20 @@ const colorFor = v => {
 // ==================== 4. Ramte prognosen? ====================
 // Sammenligner den sidste prognose for et døgn med de priser, der faktisk kom.
 // Tallene er regnet ud i review() i forecast.py. Her lægges tarif på, og de tegnes.
+// For det nyeste døgn kan man bladre mellem alle de prognoser, der blev lavet for det, fra 2 til 7 dage før.
+let reviewIndex = 0; // 0 = den nyeste prognose
 function drawReview() {
   const reviews = data.areas[place.area].review || [],
-    latest = reviews[reviews.length - 1];
+    newest = reviews[reviews.length - 1],
+    all = newest ? [newest, ...(newest.earlier || [])] : [],
+    latest = all[(reviewIndex = Math.max(0, Math.min(reviewIndex, all.length - 1)))];
   if (!latest) {
     $('rv').innerHTML =
       '<p class="m">Den første måling kommer, når de rigtige priser for et døgn, der er lavet prognose for, bliver offentliggjort. Priserne for næste døgn kommer normalt først på eftermiddagen.</p>';
     return;
   }
   const gridDays = data.grids[place.grid].days,
-    hours = latest.rows.map(([u, p, lo, hi, a]) => {
+    withTariff = ([u, p, lo, hi, a]) => {
       const t = u * 1e3,
         d = dateKey(t),
         h = hourOf(t),
@@ -973,7 +1015,10 @@ function drawReview() {
           ((data.fees[d] ?? Object.values(data.fees)[0]) + q[h < 6 ? 0 : h >= 17 && h < 21 ? 2 : 1]) * 1.25 +
           place.sup / 100;
       return { t, p: p * 1.25 + x, lo: lo * 1.25 + x, hi: hi * 1.25 + x, a: a * 1.25 + x };
-    });
+    },
+    hours = latest.rows.map(withTariff),
+    everyHour = all.flatMap(z => z.rows.map(withTariff)), // samme akse for alle prognoser, så grafen ikke hopper
+    daysBefore = z => Math.round((Date.parse(z.d) - Date.parse(z.issue)) / 864e5);
   const count = Math.min(place.n, hours.length),
     // gennemsnitsprisen for hver mulig ladeperiode: predicted efter prognosen, actual efter de rigtige priser
     windowAverages = k =>
@@ -994,8 +1039,8 @@ function drawReview() {
     height = 150,
     axisWidth = 34,
     plotBottom = 122,
-    maxPrice = Math.max(...hours.map(z => Math.max(z.hi, z.a))) * 1.05,
-    minPrice = Math.min(0, ...hours.map(z => Math.min(z.lo, z.a))),
+    maxPrice = Math.max(...everyHour.map(z => Math.max(z.hi, z.a))) * 1.05,
+    minPrice = Math.min(0, ...everyHour.map(z => Math.min(z.lo, z.a))),
     y = q => plotBottom - ((q - minPrice) / (maxPrice - minPrice)) * (plotBottom - 8),
     hourWidth = (width - axisWidth - 4) / hours.length,
     x = j => axisWidth + j * hourWidth,
@@ -1016,7 +1061,13 @@ function drawReview() {
   });
   svg += `<path d="${stepLine('hi')}${bandBottom}Z" fill="var(--c2)" opacity=".45"/><path d="${stepLine('p')}" fill="none" stroke="var(--c)" stroke-width="2" stroke-dasharray="5 3"/><path d="${stepLine('a')}" fill="none" stroke="var(--ink)" stroke-width="2"/></svg>`;
   $('rv').innerHTML =
-    `<p style="margin:0;font-size:19px;font-weight:600">${verdict}</p><p class="m">${capitalize(relativeDay(hours[0].t))} ${dayMonth(hours[0].t)}, forudsagt ${dayMonth(Date.parse(latest.issue + 'T12:00Z'))}</p>${svg}<div class="key" style="margin-top:4px"><span><i style="background:var(--ink)"></i>Rigtig pris</span><span><i style="background:var(--c)"></i>Prognose</span><span><i style="background:var(--c2)"></i>Usikkerhed</span></div>
+    `<p style="margin:0;font-size:19px;font-weight:600">${verdict}</p><p class="m">${capitalize(relativeDay(hours[0].t))} ${dayMonth(hours[0].t)}, forudsagt ${dayMonth(Date.parse(latest.issue + 'T12:00Z'))}</p>${
+      all.length > 1
+        ? `<div class="flip"><button id="rvOld" aria-label="Tidligere prognose"${reviewIndex == all.length - 1 ? ' disabled' : ''}>‹</button><span aria-live="polite"><b>${daysBefore(latest)} dage før</b><span class="dots" aria-hidden="true">${all
+            .map((_, i) => `<i${all.length - 1 - i == reviewIndex ? ' class="on"' : ''}></i>`)
+            .join('')}</span></span><button id="rvNew" aria-label="Senere prognose"${reviewIndex ? '' : ' disabled'}>›</button></div>`
+        : ''
+    }<div id="rvChart">${svg}</div><div class="key" style="margin-top:4px"><span><i style="background:var(--ink)"></i>Rigtig pris</span><span><i style="background:var(--c)"></i>Prognose</span><span><i style="background:var(--c2)"></i>Usikkerhed</span></div>
  <p style="margin:12px 0 0">Prognosen ramte i gennemsnit <b>${kr(latest.mae)} kr/kWh</b> ved siden af${Math.abs(latest.bias) >= 0.05 ? ` og var mest for ${latest.bias > 0 ? 'høj' : 'lav'}` : ''}. ${latest.hit} af ${latest.n} timer lå inden for usikkerheden.</p>
  <p style="margin:8px 0 0">${extraOre < 1 ? `Den fandt døgnets billigste ${count} timer.` : `Dens valg af ${count} timer kostede ${extraOre} øre/kWh mere end døgnets billigste.`}</p>` +
     (reviews.length > 1
@@ -1029,6 +1080,29 @@ function drawReview() {
           )
           .join('')}</table>`
       : '');
+  // Bladr med pilene, eller stryg hen over grafen: til højre for tidligere prognoser, til venstre for senere
+  const flip = k => {
+    const focus = document.activeElement?.id;
+    reviewIndex += k;
+    drawReview();
+    if (focus?.startsWith('rv')) $(focus)?.focus();
+  };
+  if (all.length > 1) {
+    $('rvOld').onclick = () => flip(1);
+    $('rvNew').onclick = () => flip(-1);
+    let from = null;
+    const area = $('rvChart');
+    area.style.touchAction = 'pan-y'; // op og ned ruller stadig siden
+    area.onpointerdown = e => (from = [e.clientX, e.clientY]);
+    area.onpointercancel = () => (from = null);
+    area.onpointerup = e => {
+      if (!from) return;
+      const dx = e.clientX - from[0],
+        dy = e.clientY - from[1];
+      from = null;
+      if (Math.abs(dx) > 35 && Math.abs(dx) > 1.5 * Math.abs(dy)) flip(dx > 0 ? 1 : -1);
+    };
+  }
 }
 
 // ==================== 5. Forsiden ====================
