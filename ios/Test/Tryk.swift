@@ -95,12 +95,9 @@ final class Tryk: XCTestCase {
         XCTAssert(daily.exists, "Ingen bedste periode for dag 4"); shot("b8-hver-dag")
         print("RESULTAT hver dag: \(daily.label)")
         daily.tap(); sleep(4); shot("b9-hver-dag-tryk")
-        let day = app.buttons["dag-2"].firstMatch
         let graph = app.descendants(matching: .any)["graf"].firstMatch
         XCTAssert(graph.isHittable, "Et tryk på en periode viste ikke grafen")
-        for _ in 0..<4 where !day.isHittable { app.swipeDown(velocity: .slow); sleep(3) }
-        shot("b2-dage"); day.tap(); sleep(4); shot("b2-dag")
-        XCTAssert(graph.isHittable, "Et tryk på en dag viste ikke grafen")
+        XCTAssertFalse(app.staticTexts["De næste dage"].exists, "Den gamle tabel er der stadig")
         for _ in 0..<4 where !graph.isHittable { app.swipeUp(); sleep(3) }
         XCTAssert(graph.exists, "Ingen graf")
         // Tryk på en time, og rul derefter hen til prognosen
@@ -185,7 +182,7 @@ final class Tryk: XCTestCase {
         app.launch()
         let b = app.descendants(matching: .any)["Anbefal Ladetid til en ven"].firstMatch
         XCTAssert(app.buttons["Widget"].firstMatch.waitForExistence(timeout: 120), "Forsiden åbnede ikke")
-        app.swipeUp(velocity: .slow); sleep(5); shot("g0-dage")   // kendt pris og prognose skal være delt op
+        app.swipeUp(velocity: .slow); sleep(5); shot("g0-dage")   // bedste periode hver dag, delt i kendt pris og prognose
         for _ in 0..<8 where !b.isHittable { app.swipeUp(); sleep(2) }
         sleep(5); shot("g1-bund")
         XCTAssert(b.isHittable, "Knappen kan ikke nås")

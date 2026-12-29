@@ -235,7 +235,7 @@ let HOW = [
     ("Ikke en chatbot", "Det er små, specialiserede modeller og ikke en sprogmodel. Appen er bygget med hjælp fra Claude."),
 ]
 let LIMITS = [
-    ("Forudse chok", "Pludselige pristoppe bliver næsten altid vist for lavt. Den 3. december 2026 kostede strømmen knap 10 kr, og modellen ville have gættet på ca. 4 kr."),
+    ("Forudse chok", "Pludselige pristoppe bliver næsten altid vist for lavt. Den 3. december 2026 kostede strømmen knap 10 kr, og modellen ville have forudsagt ca. 4 kr."),
     ("Ramme de negative priser", "Den finder kun omkring hver fjerde af de timer, hvor elbørsens pris er under nul."),
     ("Se alt", "Den regner ikke med kabler, der er ude af drift, eller stop på danske, tyske og svenske kraftværker. Noget af det kan du se under Hvad påvirker prisen lige nu? Den læser heller ikke nyheder."),
     ("Kende din regning", "Elselskabets tillæg er kun med, hvis du selv skriver det ind, og abonnementer er ikke med."),

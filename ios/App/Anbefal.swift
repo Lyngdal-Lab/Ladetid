@@ -5,7 +5,7 @@ import SwiftUI
 
 /// Appens side i App Store. Tallet er Apples nummer for Ladetid
 let STORE = URL(string: "https://apps.apple.com/dk/app/id6852688027")!
-let INVITE = "Prøv Ladetid. Den viser elprisen time for time, gætter på de næste dage og finder de billigste timer at lade i. Den er gratis og uden reklamer."
+let INVITE = "Prøv Ladetid. Den viser elprisen time for time og finder de billigste timer at lade i. Prognosen for den næste uge bygger på maskinlæring og flere års data og er valideret mod de rigtige priser. Den er gratis og uden reklamer."
 
 struct Recommend: View {
     @State private var writing = false
