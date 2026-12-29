@@ -74,6 +74,7 @@ final class Tryk: XCTestCase {
     /// Timer, dage, frist og graf. Stederne fra test1Steder skal være husket
     func test2Forside() {
         continueAfterFailure = true
+        if !app.launchArguments.contains("-demo") { app.launchArguments = ["-demo"] }   // så den også kan køre alene, uden velkomsten
         app.launch()
         let hours = app.scrollViews["timer"].firstMatch
         XCTAssert(hours.waitForExistence(timeout: 120), "Ingen timestribe")
