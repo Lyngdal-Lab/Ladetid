@@ -67,6 +67,16 @@ extension Forecast {
         return (fee + tariff[h < 6 ? 0 : (17..<21).contains(h) ? 2 : 1]) * 1.25 + place.supplement / 100
     }
 }
+extension Forecast.Status {
+    enum Key: String, CodingKey { case gas, co2, gas_day, co2_day, nuclear_out_gw, nuclear_day, cables, wind, news }
+    /// Hver nyhed læses for sig. Er én af dem lavet om, mangler kun den og ikke hele afsnittet
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: Key.self)
+        func get<T: Decodable>(_ k: Key) -> T? { try? c.decode(T.self, forKey: k) }
+        self.init(gas: get(.gas), co2: get(.co2), gas_day: get(.gas_day), co2_day: get(.co2_day), nuclear_out_gw: get(.nuclear_out_gw),
+                  nuclear_day: get(.nuclear_day), cables: get(.cables), wind: get(.wind), news: get(.news))
+    }
+}
 extension Forecast.Area {
     enum Key: String, CodingKey { case rows, review, learning }
     struct Learning: Decodable { let active: [String] }

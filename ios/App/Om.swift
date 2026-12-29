@@ -176,7 +176,7 @@ struct Drivers: View {
         if let w = status.wind {
             let days = w.days.filter { $0.day >= dayKey(now) }
             if let first = days.first, let most = days.max(by: { $0.share < $1.share }), let least = days.min(by: { $0.share < $1.share }) {
-                row("wind", "Vind i Danmark", "Dækker ca. \(n(first.share)) % af forbruget \(name(first))." + (days.count > 3 ? " Mest vind \(name(most)) (\(n(most.share)) %), mindst \(name(least)) (\(n(least.share)) %)." : ""),
+                row("wind", "Vind i Danmark", "Ventes at dække \(n(first.share)) % af forbruget \(name(first))" + (days.count > 1 ? " og \(n(days[1].share)) % \(name(days[1]))." : ".") + (days.count > 3 ? " Mest vind \(name(most)) (\(n(most.share)) %), mindst \(name(least)) (\(n(least.share)) %)." : ""),
                     "Normalt ca. \(n(w.normal)) %. Meget vind giver som regel lave priser. Bruges i prognosen.")
             }
         }

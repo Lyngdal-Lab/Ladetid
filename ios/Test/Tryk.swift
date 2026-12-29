@@ -87,7 +87,7 @@ final class Tryk: XCTestCase {
         app.buttons["Flere timer"].firstMatch.tap(); sleep(2); shot("b1-flere-timer")
         XCTAssert(app.buttons["Flere timer"].firstMatch.value as? String != before, "Plus ændrede ikke antal timer")
         app.buttons["Færre timer"].firstMatch.tap(); sleep(2)
-        // Bedste periode hver dag. Et tryk skal rulle ned til grafen
+        // Bedste periode hver dag. Et tryk skal rulle op til grafen
         for _ in 0..<3 where !menu.isHittable { app.swipeDown(); sleep(2) }
         menu.tap(); sleep(2); app.buttons["Når som helst i ugen"].firstMatch.tap(); sleep(3)
         let daily = app.buttons["bedst-3"].firstMatch
@@ -98,7 +98,6 @@ final class Tryk: XCTestCase {
         let graph = app.descendants(matching: .any)["graf"].firstMatch
         XCTAssert(graph.isHittable, "Et tryk på en periode viste ikke grafen")
         XCTAssertFalse(app.staticTexts["De næste dage"].exists, "Den gamle tabel er der stadig")
-        for _ in 0..<4 where !graph.isHittable { app.swipeUp(); sleep(3) }
         XCTAssert(graph.exists, "Ingen graf")
         // Tryk på en time, og rul derefter hen til prognosen
         graph.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
@@ -165,6 +164,14 @@ final class Tryk: XCTestCase {
             XCTAssert(first != second && second != days.label, "Kunne ikke bladre")
         } else { XCTFail("Ingen tidligere prognoser") }
         app.swipeUp(); sleep(3); shot("c2-om")
+        // Nyhederne under "Hvad påvirker prisen lige nu?" skal være de samme som på hjemmesiden
+        let news = ["Vind i Danmark", "Kabler til udlandet", "Gas og CO₂", "Fransk atomkraft"]
+        for name in news {
+            let t = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+            for _ in 0..<4 where !t.exists { app.swipeUp(velocity: .slow); sleep(2) }
+            print("RESULTAT nyhed \(name): \(t.exists ? t.label : "MANGLER")")
+        }
+        shot("c2b-nyheder"); app.swipeDown(velocity: .slow); sleep(2); shot("c2c-nyheder")
         app.swipeUp(); sleep(3); app.swipeUp(); sleep(3); shot("c3-om")
         XCTAssert(app.descendants(matching: .any)["Privatlivspolitik"].firstMatch.exists, "Mangler link til privatlivspolitikken")
         for (k, name) in ["Sådan bliver prisen forudsagt", "Det kan den ikke", "Kilder og licenser", "Privatlivspolitik", "Hjælp og kontakt"].enumerated() {

@@ -122,8 +122,8 @@ struct PlacePage: View {
                         }
                         // Det vigtigste i Ladetid står først, lige under prisen nu
                         BestCard(s: s, hours: $place.hours, deadline: $deadline)
-                        DailyCard(s: s) { show(Focus(start: $0.start, end: $0.end), scroll) }
                         GraphCard(s: s, focus: $focus).id("grafkort")
+                        DailyCard(s: s) { show(Focus(start: $0.start, end: $0.end), scroll) }
                         links(s)
                     }
                     .padding(.horizontal, 16).padding(.bottom, 24)
@@ -133,11 +133,11 @@ struct PlacePage: View {
         }
     }
 
-    /// Ruller ned til grafen og viser den valgte periode
+    /// Ruller til grafen og viser den valgte periode
     func show(_ f: Focus, _ scroll: ScrollViewProxy) {
         withAnimation {
             focus = f
-            scroll.scrollTo("grafkort", anchor: .center)
+            scroll.scrollTo("grafkort", anchor: .top)
         }
     }
 
@@ -314,7 +314,7 @@ func whole(_ v: Double) -> String { v.formatted(.number.precision(.fractionLengt
 /// Pris time for time som søjler, man kan rulle i. Samme tegning som på hjemmesiden: farven viser prisen, og den tynde streg viser usikkerheden
 struct GraphCard: View {
     let s: Snapshot
-    /// En periode valgt i tabellen ovenover. Forsvinder, når man trykker på en time i grafen
+    /// En periode valgt i tabellen nedenunder. Forsvinder, når man trykker på en time i grafen
     @Binding var focus: Focus?
     /// Den valgte time. Bliver stående, til man trykker på en anden
     @State var picked: Date? = Demo.value("-time").flatMap(Double.init).map { Date.now.addingTimeInterval($0 * 3600) }
