@@ -120,6 +120,8 @@ struct PlacePage: View {
                             title
                             NowView(s: s)
                         }
+                        // Det vigtigste i Ladetid står først, lige under prisen nu
+                        BestCard(s: s, hours: $place.hours, deadline: $deadline)
                         HoursCard(s: s, best: s.best, front: $front).id("timer")
                         WeekCard(s: s) { day in
                             withAnimation {
@@ -127,7 +129,6 @@ struct PlacePage: View {
                                 scroll.scrollTo("timer", anchor: .center)
                             }
                         }
-                        BestCard(s: s, hours: $place.hours, deadline: $deadline)
                         GraphCard(s: s)
                         links(s)
                     }

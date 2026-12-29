@@ -77,16 +77,18 @@ final class Tryk: XCTestCase {
         app.launch()
         let hours = app.scrollViews["timer"].firstMatch
         XCTAssert(hours.waitForExistence(timeout: 120), "Ingen timestribe")
-        sleep(5); hours.swipeLeft(); sleep(3); shot("b1-rullet")
+        // Bedste tidspunkt at lade skal stå øverst, så fristen kan vælges uden at rulle
+        sleep(5); shot("b0-top")
+        let menu = app.buttons["frist"].firstMatch
+        XCTAssert(menu.isHittable, "Bedste tidspunkt er ikke synligt uden at rulle")
+        menu.tap(); sleep(2); shot("b3-frist")
+        app.buttons["I morgen kl. 07"].firstMatch.tap(); sleep(3); shot("b4-frist-valgt")
+        hours.swipeLeft(); sleep(3); shot("b1-rullet")
         let day = app.buttons["dag-2"].firstMatch
         if !day.isHittable { app.swipeUp(); sleep(3) }
         day.tap(); sleep(4); shot("b2-dag")
-        let menu = app.buttons["frist"].firstMatch
-        for _ in 0..<3 where !menu.isHittable { app.swipeUp(); sleep(2) }
-        menu.tap(); sleep(2); shot("b3-frist")
-        app.buttons["I morgen kl. 07"].firstMatch.tap(); sleep(3); shot("b4-frist-valgt")
-        app.swipeUp(); sleep(3)
         let graph = app.descendants(matching: .any)["graf"].firstMatch
+        for _ in 0..<4 where !graph.isHittable { app.swipeUp(); sleep(3) }
         XCTAssert(graph.exists, "Ingen graf")
         // Tryk på en time, og rul derefter hen til prognosen
         graph.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
