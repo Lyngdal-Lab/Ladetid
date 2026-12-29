@@ -152,6 +152,8 @@ struct Drivers: View {
         if let a = status.nuclear_out_gw {
             row("atom", "Fransk atomkraft ude af drift", "\(kr1(a)) GW.", (status.nuclear_day.flatMap(date).map { "Fra \(longDate($0)). " } ?? "") + used("Fransk atomkraft ude af drift"))
         }
+        // Et ikon, denne udgave af iOS ikke kender, bliver til en avis
+        ForEach(status.news ?? [], id: \.title) { n in row(UIImage(systemName: n.symbol) == nil ? "newspaper" : n.symbol, n.title, n.text, n.small) }
     }
     func row(_ symbol: String, _ title: String, _ text: String, _ small: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
