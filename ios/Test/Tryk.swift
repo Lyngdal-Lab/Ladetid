@@ -170,6 +170,7 @@ final class Tryk: XCTestCase {
         app.launch()
         let b = app.descendants(matching: .any)["Anbefal Ladetid til en ven"].firstMatch
         XCTAssert(app.buttons["Widget"].firstMatch.waitForExistence(timeout: 120), "Forsiden åbnede ikke")
+        app.swipeUp(velocity: .slow); sleep(5); shot("g0-dage")   // kendt pris og prognose skal være delt op
         for _ in 0..<8 where !b.isHittable { app.swipeUp(); sleep(2) }
         sleep(5); shot("g1-bund")
         XCTAssert(b.isHittable, "Knappen kan ikke nås")

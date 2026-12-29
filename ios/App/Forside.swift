@@ -467,7 +467,15 @@ struct WeekCard: View {
             VStack(spacing: 0) {
                 ForEach(s.days) { d in
                     let best = s.best.map { dk.isDate($0.start, inSameDayAs: d.start) } ?? false
-                    if d.id != s.days[0].id { Divider().overlay(.white.opacity(0.15)) }
+                    // Overskrift, hvor de kendte priser og prognosen begynder. Den stiplede streg er den samme som i grafen
+                    if d.id == s.days[0].id {
+                        heading(d.known)
+                    } else if d.id == s.days.first(where: { !$0.known })?.id {
+                        Line().stroke(.white.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [4, 3])).frame(height: 1)
+                        heading(false).padding(.top, 10)
+                    } else {
+                        Divider().overlay(.white.opacity(0.15))
+                    }
                     Button { open(d) } label: { HStack(spacing: 10) {
                         Text(dayName(d.start, from: s.date, short: true).capFirst).font(.body.weight(.semibold)).frame(width: 52, alignment: .leading)
                         Image(systemName: best ? s.place.bestSymbol : d.risk ? "exclamationmark.triangle.fill" : Level(d.price).symbol)
@@ -477,6 +485,7 @@ struct WeekCard: View {
                             let a = (d.low - low) / (high - low) * g.size.width, b = (d.high - low) / (high - low) * g.size.width
                             Capsule().fill(.white.opacity(0.14))
                             Capsule().fill(LinearGradient(colors: [Level(d.low).color, Level(d.high).color], startPoint: .leading, endPoint: .trailing))
+                                .opacity(d.known ? 1 : 0.6)
                                 .frame(width: max(6, b - a)).offset(x: min(a, g.size.width - 6))
                         }
                         .frame(height: 5)
@@ -486,7 +495,7 @@ struct WeekCard: View {
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("dag-\(s.days.firstIndex { $0.id == d.id } ?? 0)")
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(dayNameLong(d.start, from: s.date)): fra \(kr(d.low)) til \(kr(d.high)) kroner" + (best ? ", bedste dag" : "") + (d.risk ? ", risiko for over 4 kroner" : ""))
+                    .accessibilityLabel("\(dayNameLong(d.start, from: s.date)): fra \(kr(d.low)) til \(kr(d.high)) kroner" + (d.known ? ", kendt pris" : ", prognose") + (best ? ", bedste dag" : "") + (d.risk ? ", risiko for over 4 kroner" : ""))
                 }
             }
             if let warning {
@@ -494,6 +503,14 @@ struct WeekCard: View {
                     .accessibilityIdentifier("fare")
             }
         }
+    }
+    func heading(_ known: Bool) -> some View {
+        Text(known ? "Kendt pris" : "Prognose").font(.caption.weight(.semibold)).opacity(0.7)
+            .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+    }
+    /// En vandret streg, der kan gøres stiplet
+    struct Line: Shape {
+        func path(in r: CGRect) -> Path { Path { $0.move(to: CGPoint(x: 0, y: r.midY)); $0.addLine(to: CGPoint(x: r.maxX, y: r.midY)) } }
     }
     /// Kun når der er risiko. Højst to perioder, så linjen bliver kort
     var warning: String? {
