@@ -83,9 +83,9 @@ final class Tryk: XCTestCase {
         XCTAssert(menu.isHittable, "Bedste tidspunkt er ikke synligt uden at rulle")
         menu.tap(); sleep(2); shot("b3-frist")
         app.buttons["I morgen kl. 07"].firstMatch.tap(); sleep(3); shot("b4-frist-valgt")
-        let value = { app.buttons["Flere timer"].firstMatch.value as? String ?? "" }, before = value()
+        let before = app.buttons["Flere timer"].firstMatch.value as? String ?? ""
         app.buttons["Flere timer"].firstMatch.tap(); sleep(2); shot("b1-flere-timer")
-        XCTAssert(value() != before, "Plus ændrede ikke antal timer")
+        XCTAssert(app.buttons["Flere timer"].firstMatch.value as? String != before, "Plus ændrede ikke antal timer")
         app.buttons["Færre timer"].firstMatch.tap(); sleep(2)
         // Bedste periode hver dag. Et tryk skal rulle ned til grafen
         for _ in 0..<3 where !menu.isHittable { app.swipeDown(); sleep(2) }
