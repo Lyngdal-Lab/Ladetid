@@ -159,9 +159,12 @@ struct PlacePage: View {
 
     func links(_ s: Snapshot) -> some View {
         VStack(spacing: 12) {
-            HStack(spacing: 10) {
-                Button { sheet = .about } label: { Label("Om prognosen", systemImage: "chart.xyaxis.line").frame(maxWidth: .infinity) }
-                Button { sheet = .widget } label: { Label("Widget", systemImage: "square.grid.2x2").frame(maxWidth: .infinity) }
+            VStack(spacing: 10) {
+                HStack(spacing: 10) {
+                    Button { sheet = .about } label: { Label("Om prognosen", systemImage: "chart.xyaxis.line").frame(maxWidth: .infinity) }
+                    Button { sheet = .widget } label: { Label("Widget", systemImage: "square.grid.2x2").frame(maxWidth: .infinity) }
+                }
+                Recommend()
             }
             .font(.subheadline.weight(.semibold)).buttonStyle(.bordered).controlSize(.large)
             Text("Prisen er med moms, nettarif fra \(forecast.grids[place.grid]?.name ?? "netselskabet") og afgifter\(place.supplement == 0 ? ", men uden elselskabets tillæg" : " og elselskabets tillæg"). Prognosen er et bud og kan ramme forkert.")

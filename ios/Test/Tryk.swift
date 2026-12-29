@@ -163,4 +163,17 @@ final class Tryk: XCTestCase {
         }
         print("RESULTAT om: færdig")
     }
+
+    /// Knappen nederst, der anbefaler appen til en ven. Simulatoren kan måske ikke sende beskeder, og så åbner delemenuen
+    func test7Anbefal() {
+        app.launchArguments = ["-demo"]
+        app.launch()
+        let b = app.descendants(matching: .any)["Anbefal Ladetid til en ven"].firstMatch
+        XCTAssert(app.buttons["Widget"].firstMatch.waitForExistence(timeout: 120), "Forsiden åbnede ikke")
+        for _ in 0..<8 where !b.isHittable { app.swipeUp(); sleep(2) }
+        sleep(5); shot("g1-bund")
+        XCTAssert(b.isHittable, "Knappen kan ikke nås")
+        b.tap(); sleep(20); shot("g2-anbefal")
+        print("RESULTAT anbefal: knappen findes, vinduet er fotograferet")
+    }
 }
