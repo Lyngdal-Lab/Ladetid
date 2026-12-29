@@ -1988,6 +1988,8 @@ function drawInfo() {
           `${from(status.nuclear_day)}${usedText('Fransk atomkraft ude af drift')}`,
         )
       : '') +
+    // Nyheder om svenske og tyske kraftværker. Teksterne laves i plant_news() i forecast.py
+    (status.news || []).map(n => fact(n.title, n.text, n.small)).join('') +
     (status.gas != null
       ? fact(
           'Gas og CO₂',
