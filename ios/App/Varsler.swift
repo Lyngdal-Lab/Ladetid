@@ -4,6 +4,12 @@ import BackgroundTasks
 import SwiftUI
 import UserNotifications
 
+/// Uden denne viser iPhone ikke varslet, hvis appen er åben, når det kommer
+final class AlertsWhileOpen: NSObject, UNUserNotificationCenterDelegate {
+    static let shared = AlertsWhileOpen()
+    func userNotificationCenter(_ c: UNUserNotificationCenter, willPresent n: UNNotification) async -> UNNotificationPresentationOptions { [.banner, .list, .sound] }
+}
+
 enum Alerts {
     static let task = "dk.lyngdallab.ladetid.varsler"  // skal passe med BGTaskSchedulerPermittedIdentifiers i project.yml
     static let goodKey = "varsel-lad", highKey = "varsel-dyr", limitKey = "varsel-graense", placeKey = "varsel-sted"
@@ -29,12 +35,12 @@ enum Alerts {
         sent = sent.filter { already.contains($0.key) }
         var test = false
         #if DEBUG
-        test = Demo.has("-varsel-nu")  // prøven skal kunne se et rigtigt varsel efter 15 sekunder
+        test = Demo.has("-varsel-nu")  // prøven skal kunne se et rigtigt varsel efter 45 sekunder
         #endif
         for (i, n) in upcoming(f, list, now: now).enumerated() where test || !already.contains(n.id) {
             var wait = n.fire.timeIntervalSince(now)
             if wait <= 0 { wait = background && (8..<22).contains(dk.component(.hour, from: now)) ? 5 : 0 }
-            if test, i == 0 { wait = 15 }
+            if test, i == 0 { wait = 45 }
             sent[n.id] = now.timeIntervalSince1970 + wait
             guard wait > 0 else { continue }  // appen er åben, og rådet står på forsiden
             let c = UNMutableNotificationContent()
@@ -113,7 +119,7 @@ struct AlertsPage: View {
                         ForEach(next.prefix(3)) { n in
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("\(dayNameLong(n.fire, from: .now).capFirst) kl. \(two(dk.component(.hour, from: n.fire)))").font(.footnote).foregroundStyle(.secondary)
-                                Text(n.title)
+                                Text("\u{201D}\(n.title)\u{201D}")  // ordret, som det kommer til at stå på telefonen
                             }
                             .accessibilityElement(children: .combine).accessibilityIdentifier("naeste-varsel")
                         }

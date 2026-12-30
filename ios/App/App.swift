@@ -1,8 +1,10 @@
 // Appens start og eksemplerne på widgetten. Selve forsiden ligger i Forside.swift.
 import SwiftUI
+import UserNotifications
 
 @main
 struct LadetidApp: App {
+    init() { UNUserNotificationCenter.current().delegate = AlertsWhileOpen.shared }
     var body: some Scene {
         WindowGroup { Front() }
             .backgroundTask(.appRefresh(Alerts.task)) { await Alerts.refresh() }  // nye priser til varslerne

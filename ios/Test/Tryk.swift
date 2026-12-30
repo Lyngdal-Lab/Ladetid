@@ -215,8 +215,12 @@ final class Tryk: XCTestCase {
         // Hent igen, så prøvevarslet bliver lagt forfra, og gå ud af appen, før det kommer
         app.terminate(); app.launch(); _ = bell.waitForExistence(timeout: 120); sleep(3)
         XCUIDevice.shared.press(.home)
-        let banner = board.otherElements.matching(NSPredicate(format: "label CONTAINS[c] 'Lad bilen'")).firstMatch
-        let seen = banner.waitForExistence(timeout: 60)
+        let banner = board.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'Lad bilen'")).firstMatch
+        var seen = banner.waitForExistence(timeout: 90)
+        if !seen {  // nåede det at forsvinde igen, ligger det i oversigten, som trækkes ned oppefra
+            board.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0)).press(forDuration: 0.1, thenDragTo: board.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.8)))
+            seen = banner.waitForExistence(timeout: 20); print("RESULTAT kiggede i oversigten")
+        }
         shot("v5-varsel"); print("RESULTAT varsel kom: \(seen) \(seen ? banner.label : "")")
         XCTAssert(seen, "Varslet kom ikke")
         // Slå fra igen
