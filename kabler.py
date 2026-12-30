@@ -7,7 +7,7 @@ Kilde: ENTSO-E Transparency Platform, CC BY 4.0 (punkt 10.1.a og 10.1.b på list
 Kolonner: set = vi så meldingen, grænse = fra>til, type = planlagt/pludselig, status = A09 er aflyst, lavet = ENTSO-E's tidspunkt,
 mw = ledig kapacitet som "tidspunkt=MW" ved hver ændring fra i går og 10 dage frem. Alle tider er UTC.
 """
-import csv, io, os, re, sys, time, zipfile
+import csv, io, json, os, re, sys, time, zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 import pandas as pd, requests
@@ -69,6 +69,7 @@ if __name__ == "__main__":
     now = pd.Timestamp.now("UTC").floor("min")
     start, end = now.floor("D") - pd.Timedelta(days=1), now.floor("D") + pd.Timedelta(days=11)
     old = list(csv.DictReader(FILE.open(encoding="utf-8"))) if FILE.exists() else []
+    ids, answered = set(), []   # de meldinger, der findes lige nu, og de grænser, der svarede
     seen, new, faults = {(r["grænse"], r["id"], r["udgave"], r["status"]) for r in old}, [], []
     for a, b in [p for q in LINKS for p in (q, q[::-1])]:
         try:
@@ -76,8 +77,10 @@ if __name__ == "__main__":
         except RuntimeError as e:
             faults.append(f"{a}>{b}: {e}")
             continue
+        answered.append(f"{a}>{b}")
         for d in docs:
             r = {"set": f"{now:%Y-%m-%dT%H:%MZ}", "grænse": f"{a}>{b}", **read(d, start, end)}
+            ids.add(r["id"])
             key = (r["grænse"], r["id"], r["udgave"], r["status"])
             if key not in seen:
                 seen.add(key)
@@ -92,3 +95,6 @@ if __name__ == "__main__":
     print(len(new), "nye udgaver. Grænser uden svar:", faults or "ingen")
     if len(faults) > 8:   # over halvdelen svarede ikke
         sys.exit("ENTSO-E svarer ikke")
+    # cable_news() i forecast.py viser kun meldingerne, når de er tjekket for nylig
+    (FILE.parent / "afbrydelser_tjekket.json").write_text(json.dumps(
+        {"tjekket": f"{now:%Y-%m-%dT%H:%MZ}", "grænser": answered, "meldinger": sorted(ids)}, ensure_ascii=False, indent=0) + "\n")
