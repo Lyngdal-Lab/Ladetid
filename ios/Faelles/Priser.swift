@@ -152,7 +152,7 @@ struct Snapshot {
     let days: [Day]
     let best: Window?  // billigst af alle
     let bestKnown: Window?  // billigst af dem, hvor alle timer har en kendt pris
-    let daily: [Window]  // den billigste periode, der begynder på hver dag
+    let daily: [Window]  // den billigste periode for hver dag, bilen skal være klar til
     let high: Double, low: Double  // dagens dyreste og billigste time
     var now: Double { hours.first?.price ?? 0 }
 
@@ -215,7 +215,8 @@ struct Snapshot {
         .filter { deadline == nil || $0.end <= deadline! }
         best = windows.min { $0.price < $1.price }
         bestKnown = windows.filter(\.known).min { $0.price < $1.price }
-        daily = Dictionary(grouping: windows) { dk.startOfDay(for: $0.start) }
+        // En periode hører til den dag, den slutter. Så kan kl. 23-05 og kl. 00-06 sammenlignes, for de gør bilen klar til den samme dag
+        daily = Dictionary(grouping: windows) { dk.startOfDay(for: $0.ready) }
             .compactMap { $1.min { $0.price < $1.price } }
             .sorted { $0.start < $1.start }
     }
@@ -271,6 +272,8 @@ func dayNameLong(_ d: Date, from now: Date) -> String {
 }
 
 extension Window {
+    /// Den dag, bilen er klar til. Slutter perioden ved midnat, er det dagen før
+    var ready: Date { end.addingTimeInterval(-1) }
     /// "13–17". De usynlige tegn om stregen sørger for, at tidsrummet ikke bliver delt på to linjer
     var span: String { "\(two(dk.component(.hour, from: start)))\u{2060}–\u{2060}\(two(dk.component(.hour, from: end)))" }
 }

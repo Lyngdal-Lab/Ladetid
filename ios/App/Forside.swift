@@ -611,18 +611,22 @@ struct DailyCard: View {
         if !s.daily.isEmpty {
             let car = s.place.hasCar, kwh = Double(s.place.hours) * s.place.kw
             Card(title: "Bedste periode hver dag", symbol: s.place.bestSymbol) {
-                Text((car ? "Samlet pris for ca. \(whole(kwh)) kWh. " : "") + "Tryk på en dag for at se den i grafen.").font(.footnote).opacity(0.7)
+                Text((car ? "Dagen er den, bilen er klar til. Prisen er for ca. \(whole(kwh)) kWh. " : "") + "Tryk på en dag for at se den i grafen.").font(.footnote).opacity(0.7)
                 VStack(spacing: 0) {
                     ForEach(s.daily, id: \.start) { w in
                         let best = w.start == s.best?.start
                         Separator(known: w.known, first: w.start == s.daily[0].start, change: w.start == s.daily.first { !$0.known }?.start)
                         Button { open(w) } label: { HStack(spacing: 10) {
                             VStack(alignment: .leading, spacing: 0) {
-                                Text(dayName(w.start, from: s.date, short: true).capFirst).font(.body.weight(.semibold))
-                                Text(shortDate(w.start)).font(.caption).opacity(0.75)
+                                Text(dayName(w.ready, from: s.date, short: true).capFirst).font(.body.weight(.semibold))
+                                Text(shortDate(w.ready)).font(.caption).opacity(0.75)
                             }
                             .frame(width: 58, alignment: .leading)
-                            Text("kl. \(w.span)")
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text("kl. \(w.span)")
+                                // Begynder den aftenen før, skal man kunne se det
+                                if !dk.isDate(w.start, inSameDayAs: w.ready) { Text("fra \(dayName(w.start, from: s.date, short: true))").font(.caption).opacity(0.75) }
+                            }
                             // Ugens bedste får samme symbol som øverst
                             if best { Image(systemName: s.place.bestSymbol).font(.footnote) }
                             Spacer(minLength: 4)
@@ -636,7 +640,7 @@ struct DailyCard: View {
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("bedst-\(s.daily.firstIndex { $0.start == w.start } ?? 0)")
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel("\(dayNameLong(w.start, from: s.date)) klokken \(w.span): \(kr(w.price)) kroner pr. kilowatttime, \(detail(w, kwh))" + (w.known ? ", kendt pris" : ", prognose") + (best ? ", bedst i ugen" : ""))
+                        .accessibilityLabel("Klar \(dayNameLong(w.ready, from: s.date)), fra \(dayNameLong(w.start, from: s.date)) klokken \(w.span): \(kr(w.price)) kroner pr. kilowatttime, \(detail(w, kwh))" + (w.known ? ", kendt pris" : ", prognose") + (best ? ", bedst i ugen" : ""))
                         .accessibilityHint("Vises i grafen")
                     }
                 }

@@ -3,8 +3,9 @@
 import Charts
 import SwiftUI
 
-/// Gennemsnitlig fejl 1-7 dage frem i kr/kWh fra en test på 20 x 28 døgn i Vestdanmark. Ret dem her og i docs/index.html, hvis modellen testes igen
-let TYPICAL_ERROR = [0.15, 0.18, 0.20, 0.22, 0.25, 0.27, 0.27]
+/// Gennemsnitlig fejl 1-7 dage frem i kr/kWh fra en test på 20 x 28 døgn med de 51 vejrudsigter (runde 18). Ret dem her og i docs/index.html, hvis modellen testes igen
+let TYPICAL_ERRORS = ["DK1": [0.15, 0.18, 0.20, 0.22, 0.25, 0.27, 0.27], "DK2": [0.17, 0.20, 0.21, 0.24, 0.26, 0.28, 0.28]]
+func typicalError(_ area: String) -> [Double] { TYPICAL_ERRORS[area] ?? TYPICAL_ERRORS["DK1"]! }
 
 struct About: View {
     let forecast: Forecast, place: Place, now: Date
@@ -22,18 +23,18 @@ struct About: View {
                 Section {
                     Text("Så meget rammer den typisk ved siden af:").listRowSeparator(.hidden)
                     VStack(spacing: 8) {
-                        ForEach(Array(TYPICAL_ERROR.enumerated()), id: \.offset) { i, v in
+                        ForEach(Array(typicalError(place.area).enumerated()), id: \.offset) { i, v in
                             HStack(spacing: 10) {
-                                Text("\(i + 1). dag").foregroundStyle(.secondary).frame(width: 52, alignment: .leading)
-                                GeometryReader { g in Capsule().fill(.green.gradient).frame(width: g.size.width * v / TYPICAL_ERROR.max()!) }.frame(height: 7)
-                                Text("\(Int((v * 100).rounded())) øre").frame(width: 56, alignment: .trailing)
+                                Text("\(i + 1). dag").foregroundStyle(.secondary).fixedSize().frame(minWidth: 52, alignment: .leading)
+                                GeometryReader { g in Capsule().fill(.green.gradient).frame(width: g.size.width * v / 0.28) }.frame(height: 7)
+                                Text("\(Int((v * 100).rounded())) øre").fixedSize().frame(minWidth: 56, alignment: .trailing)
                             }
                             .accessibilityElement(children: .combine)
                         }
                     }
-                    .font(.subheadline).padding(.vertical, 4)
+                    .font(.subheadline).monospacedDigit().padding(.vertical, 4)
                 } header: { Text("Hvor god er den?") } footer: {
-                    Text("Gennemsnit fra en test i Vestdanmark fra juni 2025 til december 2026, pr. kWh med moms. Målet er, at den rigtige pris ligger inden for usikkerheden 8 ud af 10 gange.")
+                    Text("Gennemsnit fra en test med den nuværende model i \(place.area == "DK2" ? "Østdanmark" : "Vestdanmark") fra juni 2025 til december 2026, pr. kWh med moms. Målet er, at den rigtige pris ligger inden for usikkerheden 8 ud af 10 gange.")
                 }
                 Section {
                     NavigationLink("Sådan bliver prisen forudsagt") { Reading(title: "Sådan virker det", parts: HOW) }
@@ -116,7 +117,7 @@ struct ReviewView: View {
             let low = min(0, every.map { min($0.lo, $0.real) }.min() ?? 0), high = max(0.5, (every.map { max($0.hi, $0.real) }.max() ?? 1) * 1.05)
             let share = Double(r.hit) / Double(max(1, r.n))
             // Dommen ser både på fejlen, målt mod det typiske så langt frem, og på, om timerne lå inden for usikkerheden. 2 dage før er det første døgn med prognose
-            let typical = TYPICAL_ERROR[max(0, min(6, daysBefore(r) - 2))]
+            let typical = typicalError(place.area)[max(0, min(6, daysBefore(r) - 2))]
             let good = share >= 0.8 && r.mae <= typical * 1.25, fair = share >= 0.5 && r.mae <= typical * 2
             VStack(alignment: .leading, spacing: 3) {
                 Label(good ? "God prognose" : fair ? "Nogenlunde prognose" : "Den ramte ved siden af",

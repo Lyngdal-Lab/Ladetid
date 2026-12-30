@@ -202,6 +202,11 @@ final class Tryk: XCTestCase {
         f = Forecast(updated: "", areas: ["DK1": .init(rows: rest, earlier: early.map { [$0[0], $0[1]] })], fees: f.fees, grids: f.grids)
         XCTAssertEqual(Snapshot(f, place: Place(), at: at(0, 12))!.low, 0.3, accuracy: 0.001)
         XCTAssertEqual(Snapshot(f, place: Place(), at: at(1, 12))!.low, 2, accuracy: 0.001)
+        // Kl. 23-05 og 00-06 gør bilen klar til samme dag. Den billigste skal vinde, også når den begynder efter midnat
+        var six = Place(); six.hours = 6
+        let night = [1.33, 1.2, 1.06, 0.98, 0.93, 0.93, 0.95, 1.25]
+        let day = Snapshot(forecast { (23..<31).contains($0) ? night[$0 - 23] : 1.3 }, place: six, at: at(0, 16))!.daily
+        XCTAssertEqual(day.map(\.start).prefix(2), [at(0, 18), at(1, 0)]); XCTAssertEqual(day[1].span.filter(\.isNumber), "0006")
         print("RESULTAT varselplan: færdig")
     }
 
@@ -251,6 +256,12 @@ final class Tryk: XCTestCase {
         let unsure = app.buttons["usikkerhed"].firstMatch
         if unsure.exists { unsure.tap(); sleep(2); shot("k2-stor-usikkerhed") }
         app.swipeUp(); sleep(3); shot("k3-stor-ned")
+        // Ingen linjer må knække i "Hvor god er den?"
+        app.terminate(); app.launchArguments += ["-om"]; app.launch()
+        _ = app.staticTexts["Hvad påvirker prisen lige nu?"].firstMatch.waitForExistence(timeout: 120); sleep(15)
+        let table = app.staticTexts["Så meget rammer den typisk ved siden af:"].firstMatch
+        for _ in 0..<10 where !(table.exists && table.isHittable) { app.swipeUp(velocity: .slow); sleep(2) }
+        app.swipeUp(velocity: .slow); sleep(3); shot("k4-stor-fejl")
     }
 
     /// "Om prognosen": rul ned gennem siden, og åbn undersiderne
