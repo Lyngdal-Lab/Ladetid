@@ -42,6 +42,10 @@ struct About: View {
                     NavigationLink("Privatlivspolitik") { Reading(title: "Privatlivspolitik", parts: PRIVACY) }
                     NavigationLink("Hjælp og kontakt") { Reading(title: "Hjælp og kontakt", parts: HELP) }
                 }
+                Section("Hvorfor Ladetid?") {
+                    ForEach(WHY, id: \.self) { Text($0).listRowSeparator(.hidden) }
+                    Text((try? AttributedString(markdown: "Mangler du noget, eller har du fundet en fejl, så skriv til \(MAIL).")) ?? "")
+                }
                 Section {
                     EmptyView()
                 } footer: {
@@ -225,6 +229,12 @@ struct Reading: View {
         .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
     }
 }
+
+/// Hvem står bag, og hvorfor. Skrevet af Rasmus
+let WHY = [
+    "Jeg hedder Rasmus, og Ladetid er mit hobbyprojekt. Jeg savnede en app uden reklamer, hvor jeg kunne se elprisen både nu og de næste dage, så jeg kunne bruge strømmen, når den er billig, blandt andet til at lade elbilen.",
+    "Jeg er civilingeniør og nyder at nørde data og sammenhænge, og jeg interesserer mig for maskinlæring og AI. Derfor byggede jeg min egen prognose. Den har efterhånden taget en del timer, og jeg synes, det er skægt, hvis andre også kan få glæde af den."
+]
 
 let HOW = [
     ("Kendte priser først", "Priserne for i dag og i morgen er rigtige priser fra elbørsen, når de er offentliggjort omkring kl. 13. Resten af ugen er et bud."),

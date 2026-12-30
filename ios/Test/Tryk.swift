@@ -190,6 +190,9 @@ final class Tryk: XCTestCase {
             b.tap(); sleep(4); shot("c\(k + 4)-side")
             app.navigationBars.buttons.firstMatch.tap(); sleep(3)
         }
+        let why = app.staticTexts["Hvorfor Ladetid?"].firstMatch
+        for _ in 0..<4 where !why.exists { app.swipeUp(); sleep(2) }
+        app.swipeUp(); sleep(3); shot("c9-hvorfor"); XCTAssert(why.exists, "Mangler Hvorfor Ladetid?")
         print("RESULTAT om: færdig")
     }
 
