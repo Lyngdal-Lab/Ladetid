@@ -97,7 +97,6 @@ final class Tryk: XCTestCase {
         daily.tap(); sleep(4); shot("b9-hver-dag-tryk")
         let graph = app.descendants(matching: .any)["graf"].firstMatch
         XCTAssert(graph.isHittable, "Et tryk på en periode viste ikke grafen")
-        XCTAssertFalse(app.staticTexts["De næste dage"].exists, "Den gamle tabel er der stadig")
         XCTAssert(graph.exists, "Ingen graf")
         // Tryk på en time, og rul derefter hen til prognosen
         graph.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
@@ -115,6 +114,11 @@ final class Tryk: XCTestCase {
         daily.tap(); sleep(4); shot("h3-uge-periode")
         for _ in 0..<3 where !app.buttons["Graf"].firstMatch.isHittable { app.swipeDown(velocity: .slow); sleep(2) }
         app.buttons["Graf"].firstMatch.tap(); sleep(3); shot("h4-graf-igen")
+        // "De næste dage" står nederst, og et tryk viser hele dagen i kurven
+        let day = app.buttons["dag-2"].firstMatch
+        for _ in 0..<5 where !day.isHittable { app.swipeUp(velocity: .slow); sleep(3) }
+        shot("i1-dage"); day.tap(); sleep(4); shot("i2-dag")
+        XCTAssert(graph.isHittable, "Et tryk på en dag viste ikke grafen")
         print("RESULTAT forside: færdig")
     }
 
