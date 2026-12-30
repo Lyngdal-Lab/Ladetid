@@ -368,7 +368,7 @@ struct GraphCard: View {
                     Text("\(dayNameLong(h.start, from: s.date).capFirst) kl. \(two(h.hour)), " + (h.known ? "kendt pris" : "prognose, sandsynligvis \(kr(h.lo))–\(kr(h.hi))") + (h.risk ? ". Risiko for over 4 kr" : "")).font(.footnote).opacity(0.75)
                 } else if let b = s.best {
                     Text("\(kr(b.price)) kr/kWh").font(.title3.weight(.semibold))
-                    Text((s.place.hasCar ? "Bedste ladetid" : "Billigst") + ", \(dayNameLong(b.start, from: s.date)) kl. \(b.span). Tryk på en time for at se den.").font(.footnote).opacity(0.75)
+                    Text((s.place.hasCar ? "Bedste ladetid" : "Billigst") + ", \(dayNameLong(b.start, from: s.date)) kl. \(b.span). Tryk på en time for at se den.").font(.footnote).opacity(0.75).minimumScaleFactor(0.75)
                 } else {
                     Text("Tryk på en time").font(.title3.weight(.semibold))
                     Text("for at se prisen og usikkerheden").font(.footnote).opacity(0.75)
