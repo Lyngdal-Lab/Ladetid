@@ -114,14 +114,11 @@ struct ReviewView: View {
             }
             .font(.caption).foregroundStyle(.secondary)
             Text("Den ramte i snit \(Int((r.mae * 100).rounded())) øre/kWh ved siden af" + (abs(r.bias) >= 0.05 ? " og var mest for \(r.bias > 0 ? "høj" : "lav")" : "") + ". \(r.hit) af \(r.n) timer lå inden for usikkerheden.")
-            ForEach(reviews.dropLast().suffix(5).reversed(), id: \.d) { z in
-                HStack {
-                    Text(date(z.d).map(longDate) ?? z.d)
-                    Spacer()
-                    Text("\(z.hit) af \(z.n) timer").foregroundStyle(.secondary)
-                    Text("\(Int((z.mae * 100).rounded())) øre").frame(width: 64, alignment: .trailing)
-                }
-                .font(.subheadline)
+            // Ét samlet tal i stedet for en liste, som ingen har brug for at læse
+            if reviews.count >= 3 {
+                let mean = reviews.map(\.mae).reduce(0, +) / Double(reviews.count), hit = reviews.map(\.hit).reduce(0, +), n = max(1, reviews.map(\.n).reduce(0, +))
+                Text("Over de seneste \(reviews.count) døgn: \(Int((mean * 100).rounded())) øre/kWh i snit, og \(Int((Double(hit) / Double(n) * 100).rounded())) % af timerne lå inden for usikkerheden. Målt på prognoser lavet to dage før.")
+                    .font(.subheadline).foregroundStyle(.secondary)
             }
         } else {
             Text("Den første måling kommer, når de rigtige priser for et døgn med prognose bliver offentliggjort.")
