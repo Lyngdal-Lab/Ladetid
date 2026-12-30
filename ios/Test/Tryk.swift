@@ -175,8 +175,15 @@ final class Tryk: XCTestCase {
         continueAfterFailure = true
         app.launchArguments = ["-demo", "-om"]
         app.launch()
-        XCTAssert(app.staticTexts["Ramte prognosen?"].firstMatch.waitForExistence(timeout: 120), "Siden åbnede ikke")
+        XCTAssert(app.staticTexts["Hvad påvirker prisen lige nu?"].firstMatch.waitForExistence(timeout: 120), "Siden åbnede ikke")
         sleep(25); shot("c1-om")  // giv den langsomme Mac ro, ellers opgiver den billedet
+        // Nyhederne øverst skal være de samme som på hjemmesiden
+        for name in ["Vind i Danmark", "Kabler til udlandet", "Gas og CO₂", "Fransk atomkraft"] {
+            let t = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+            print("RESULTAT nyhed \(name): \(t.waitForExistence(timeout: 5) ? t.label : "MANGLER")")
+        }
+        let graph = app.descendants(matching: .any)["prognose-graf"].firstMatch
+        for _ in 0..<5 where !(graph.exists && graph.isHittable) { app.swipeUp(velocity: .slow); sleep(2) }
         // Bladr til en tidligere prognose for samme døgn: først med pilen, så med en finger
         let days = app.descendants(matching: .any)["dage-foer"].firstMatch
         if days.waitForExistence(timeout: 10) {
@@ -188,14 +195,7 @@ final class Tryk: XCTestCase {
             XCTAssert(first != second && second != days.label, "Kunne ikke bladre")
         } else { XCTFail("Ingen tidligere prognoser") }
         app.swipeUp(); sleep(3); shot("c2-om")
-        // Nyhederne under "Hvad påvirker prisen lige nu?" skal være de samme som på hjemmesiden
-        let news = ["Vind i Danmark", "Kabler til udlandet", "Gas og CO₂", "Fransk atomkraft"]
-        for name in news {
-            let t = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
-            for _ in 0..<4 where !t.exists { app.swipeUp(velocity: .slow); sleep(2) }
-            print("RESULTAT nyhed \(name): \(t.exists ? t.label : "MANGLER")")
-        }
-        shot("c2b-nyheder"); app.swipeDown(velocity: .slow); sleep(2); shot("c2c-nyheder")
+        app.swipeUp(velocity: .slow); sleep(3); shot("c2b-vente")
         for (k, name) in ["Sådan bliver prisen forudsagt", "Det kan den ikke", "Kilder og licenser", "Privatlivspolitik", "Hjælp og kontakt"].enumerated() {
             let b = app.buttons[name].firstMatch
             // Rækker uden for skærmen findes ikke endnu, så der rulles først ned og derefter op

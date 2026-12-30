@@ -4,7 +4,7 @@ import Charts
 import SwiftUI
 
 /// Gennemsnitlig fejl 1-7 dage frem i kr/kWh fra en test på 20 x 28 døgn i Vestdanmark. Ret dem her og i docs/index.html, hvis modellen testes igen
-let TYPICAL_ERROR = [0.16, 0.19, 0.20, 0.23, 0.25, 0.28, 0.28]
+let TYPICAL_ERROR = [0.15, 0.18, 0.20, 0.22, 0.25, 0.27, 0.27]
 
 struct About: View {
     let forecast: Forecast, place: Place, now: Date
@@ -14,7 +14,11 @@ struct About: View {
         let area = forecast.areas[place.area]
         NavigationStack {
             List {
+                Section("Hvad påvirker prisen lige nu?") { Drivers(status: forecast.status, active: area?.active ?? [], now: now) }
                 Section { ReviewView(forecast: forecast, place: place, now: now, reviews: area?.review ?? []) } header: { Text("Ramte prognosen?") }
+                Section { Waiting(area: place.area) } header: { Text("Kan det betale sig at vente?") } footer: {
+                    Text("Testet på priser fra juni 2025 til december 2026 i \(place.area == "DK2" ? "Østdanmark" : "Vestdanmark"), med dagens afgifter. Fire timer med 11 kW.")
+                }
                 Section {
                     Text("Så meget rammer den typisk ved siden af:").listRowSeparator(.hidden)
                     VStack(spacing: 8) {
@@ -31,7 +35,6 @@ struct About: View {
                 } header: { Text("Hvor god er den?") } footer: {
                     Text("Gennemsnit fra en test i Vestdanmark fra juni 2025 til december 2026, pr. kWh med moms. Målet er, at den rigtige pris ligger inden for usikkerheden 8 ud af 10 gange.")
                 }
-                Section("Hvad påvirker prisen lige nu?") { Drivers(status: forecast.status, active: area?.active ?? [], now: now) }
                 Section {
                     NavigationLink("Sådan bliver prisen forudsagt") { Reading(title: "Sådan virker det", parts: HOW) }
                     NavigationLink("Det kan den ikke") { Reading(title: "Det kan den ikke", parts: LIMITS) }
@@ -44,7 +47,7 @@ struct About: View {
                 }
                 Section("Hvorfor Ladetid?") {
                     ForEach(WHY, id: \.self) { Text($0).listRowSeparator(.hidden) }
-                    Text((try? AttributedString(markdown: "Mangler du noget, eller har du fundet en fejl, så skriv til \(MAIL).")) ?? "")
+                    Text((try? AttributedString(markdown: "Savner du noget, eller har du fundet en fejl? Skriv endelig til \(MAIL).")) ?? "")
                 }
                 Section {
                     EmptyView()
@@ -57,6 +60,32 @@ struct About: View {
             .monospacedDigit()
         }
         .preferredColorScheme(.dark)
+    }
+}
+
+/// Hvad 44 kWh kostede i snit i testen (billigst.py på grenen lab): ugens dyreste timer, morgendagens billigste og Ladetids råd for ugen.
+/// Derefter hvor tit det blev billigere at vente. Ret dem her og i docs/index.html, hvis modellen testes igen
+let WAITING = ["DK1": (worst: 128, known: 37, advice: 26, won: "5 ud af 6"), "DK2": (worst: 144, known: 40, advice: 29, won: "7 ud af 8")]
+
+struct Waiting: View {
+    let area: String
+    var body: some View {
+        let w = WAITING[area] ?? WAITING["DK1"]!
+        Text("Så meget kostede 44 kWh i gennemsnit i vores test:").listRowSeparator(.hidden)
+        VStack(spacing: 12) {
+            line("Ugens dyreste timer", w.worst, w.worst, .orange)
+            line("Morgendagens billigste timer", w.known, w.worst, .yellow)
+            line("Ladetids råd for ugen", w.advice, w.worst, .green)
+        }
+        .padding(.vertical, 4).listRowSeparator(.hidden)
+        Text("Når Ladetid sagde \u{201D}vent\u{201D}, blev det billigere \(w.won) gange. De øvrige gange blev det i gennemsnit 7 kr. dyrere end at lade i morgen.")
+    }
+    func line(_ title: String, _ value: Int, _ most: Int, _ color: Color) -> some View {
+        VStack(spacing: 5) {
+            HStack { Text(title); Spacer(); Text("\(value) kr.").fontWeight(.semibold) }.font(.subheadline)
+            GeometryReader { g in Capsule().fill(color.gradient).frame(width: g.size.width * Double(value) / Double(most)) }.frame(height: 7)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -234,13 +263,14 @@ struct Reading: View {
 
 /// Hvem står bag, og hvorfor. Skrevet af Rasmus
 let WHY = [
-    "Jeg hedder Rasmus, og Ladetid er mit hobbyprojekt. Jeg savnede en app uden reklamer, hvor jeg kunne se elprisen både nu og de næste dage, så jeg kunne bruge strømmen, når den er billig, blandt andet til at lade elbilen.",
-    "Jeg er civilingeniør og nyder at nørde data og sammenhænge, og jeg interesserer mig for maskinlæring og AI. Derfor byggede jeg min egen prognose. Den har efterhånden taget en del timer, og jeg synes, det er skægt, hvis andre også kan få glæde af den."
+    "Jeg hedder Rasmus, og Ladetid er mit hobbyprojekt. Jeg savnede en reklamefri app, der viste elprisen både nu og de næste dage, så jeg nemmere kunne planlægge opladning af elbilen og bruge strømmen, når den er billigst.",
+    "Jeg er civilingeniør og elsker at nørde data, sammenhænge og maskinlæring, så jeg byggede min egen prognose. Selvom det er et hobbyprojekt, viser de løbende test pæne resultater. Den har taget en del timer, og jeg synes kun, det er fedt, hvis andre også kan få glæde af den.",
 ]
 
 let HOW = [
     ("Kendte priser først", "Priserne for i dag og i morgen er rigtige priser fra elbørsen, når de er offentliggjort omkring kl. 13. Resten af ugen er et bud."),
     ("Vejret bliver til strøm", "Vejrudsigten regnes om til strøm fra vind og sol i Danmark og nabolandene og til forventet forbrug. Resten skal dyrere kraftværker levere, og det styrer prisen."),
+    ("51 vejrudsigter", "Vejret kan udvikle sig på mange måder. Derfor bruger Ladetid ikke kun én vejrudsigt, men også gennemsnittet af 51 udgaver af samme udsigt fra det europæiske vejrcenter ECMWF. Det gør især de sidste dage i ugen mere præcise. Mangler de, bruges den almindelige udsigt alene."),
     ("Tre modeller arbejder sammen", "To modeller har lært af timepriserne siden januar 2024. Den ene er god til sammenhænge, der ikke er lige linjer, og den anden er en kendt målestok i forskning i elpriser. Når det blæser meget, tæller en tredje model med, som kun ser på vejr og forbrug."),
     ("Den lærer af sine fejl", "Hver dag måler den, hvor meget den ramte ved siden af, og lægger en del af fejlen til de næste dage. En gang om ugen afprøver den, hvilke data der hjælper, og slår resten fra."),
     ("Usikkerheden", "Den er målt på, hvor meget prognosen har ramt ved siden af de seneste uger. Derfor bliver den større, når markedet er uroligt, og større jo længere frem du ser."),
@@ -259,6 +289,7 @@ struct Sources: View {
     let list: [(String, String, String)] = [
         ("Energinet", "Elpriser, gaspris, nettariffer, afgifter og strøm på kablerne (Energi Data Service)", "https://www.energidataservice.dk"),
         ("Open-Meteo", "Vejrudsigter. CC BY 4.0", "https://open-meteo.com"),
+        ("ECMWF", "De 51 vejrudsigter, hentet hos Open-Meteo og dynamical.org. CC BY 4.0", "https://dynamical.org"),
         ("Energy-Charts.info", "Strøm fra vind, sol og kraftværker samt forbrug. CC BY 4.0", "https://www.energy-charts.info"),
         ("EDF", "Fransk atomkraft ude af drift. Licence Ouverte", "https://www.edf.fr"),
         ("Instrat", "CO₂-pris. CC BY 4.0", "https://energy.instrat.pl"),
