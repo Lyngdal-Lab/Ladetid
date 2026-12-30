@@ -21,8 +21,16 @@ def danish(kind, parent, rel):
             "relationships": {one: {"data": {"type": rel, "id": parent}}}}})["data"]])[0]["id"]
 
 
-# Navn, undertitel, privatlivspolitik og kategori
-info = ask("GET", f"apps/{app}/appInfos")["data"][0]["id"]
+# Versionsnummeret følger ios/project.yml. Er den seneste version udgivet, laves en ny kladde
+number = re.search(r'MARKETING_VERSION: "(.+?)"', (Path(__file__).parents[1] / "ios/project.yml").read_text())[1]
+v = ask("GET", f"apps/{app}/appStoreVersions?limit=1")["data"][0]
+if v["attributes"]["appStoreState"] == "READY_FOR_SALE" and v["attributes"]["versionString"] != number:
+    ask("POST", "appStoreVersions", json={"data": {"type": "appStoreVersions", "attributes": {"platform": "IOS", "versionString": number, "releaseType": "MANUAL"},
+        "relationships": {"app": {"data": {"type": "apps", "id": app}}}}})
+    print("Ny kladde:", number)
+
+# Navn, undertitel, privatlivspolitik og kategori. Der er to sæt, når en version er udgivet: det udgivne og kladden
+info = next(x["id"] for x in ask("GET", f"apps/{app}/appInfos")["data"] if x["attributes"]["state"] != "READY_FOR_DISTRIBUTION")
 put("appInfoLocalizations", danish("appInfoLocalizations", info, "appInfos"),
     name=parts["Navn"], subtitle=parts["Undertitel"], privacyPolicyUrl=fixed["Privatlivspolitik"])
 ask("PATCH", f"appInfos/{info}", json={"data": {"type": "appInfos", "id": info, "relationships": {"primaryCategory": {"data": {"type": "appCategories", "id": "UTILITIES"}}}}})
@@ -31,8 +39,7 @@ ask("PATCH", f"appInfos/{info}", json={"data": {"type": "appInfos", "id": info, 
 v = ask("GET", f"apps/{app}/appStoreVersions?limit=1")["data"][0]
 version = v["id"]
 assert v["attributes"]["appStoreState"] in ("PREPARE_FOR_SUBMISSION", "REJECTED", "METADATA_REJECTED", "DEVELOPER_REJECTED"), "Versionen kan ikke rettes nu"
-# Versionsnummeret følger ios/project.yml, og den nyeste udgave med det nummer vælges
-number = re.search(r'MARKETING_VERSION: "(.+?)"', (Path(__file__).parents[1] / "ios/project.yml").read_text())[1]
+# Den nyeste udgave med det nummer vælges
 if v["attributes"]["versionString"] != number:
     v = put("appStoreVersions", version, versionString=number)["data"]
 build = ask("GET", f"builds?filter[app]={app}&filter[preReleaseVersion.version]={number}&filter[processingState]=VALID&sort=-uploadedDate&limit=1")["data"][0]
