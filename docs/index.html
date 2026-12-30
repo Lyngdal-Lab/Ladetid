@@ -809,15 +809,18 @@ th + th {
 <!-- Bedste periode hver dag. Udfyldes af draw() -->
 <section class="sec"><h2 style="margin-bottom:8px">Bedste periode hver dag</h2><div id="days"></div></section>
 <!-- Udfyldes af drawReview() -->
+<section class="sec"><h2 style="margin-bottom:8px">Hvad påvirker prisen lige nu?</h2><div id="fac"></div></section>
+
 <section class="sec"><h2 style="margin-bottom:8px">Ramte prognosen?</h2><div id="rv"></div></section>
 <!-- Bag om prognosen. Tomme felter med id udfyldes af drawInfo(), resten er fast tekst, som kan rettes direkte -->
 <h2 style="margin:26px 4px 0">Bag om prognosen</h2>
+<details class="sec tx" open><summary>Kan det betale sig at vente?</summary><div id="wait"></div></details>
 <details class="sec"><summary>Hvor god er prognosen generelt?</summary><p class="m" id="acct" style="margin-top:8px"></p><table id="acc"></table></details>
-<details class="sec"><summary>Hvad påvirker prisen lige nu?</summary><div id="fac" style="margin-top:8px"></div></details>
 <details class="sec"><summary>Hvad har modellen lært?</summary><p class="m" id="l" style="margin-top:8px"></p><table><thead><tr><th>Afprøvet</th><th>Resultat</th><th>Forbedring</th></tr></thead><tbody id="src"></tbody></table><p class="m" style="margin-top:8px">Tallene gælder kun beslutningstræerne. Et lille plus er ikke nok: en kilde skal give mindst 1 % og hjælpe i de fleste perioder. Står der "Fravalgt i træerne", kan LEAR stadig bruge kilden.</p></details>
 <details class="sec tx"><summary>Hvordan bliver prisen forudsagt?</summary>
 <p>Priserne for i dag og i morgen er rigtige priser fra elbørsen, når de er offentliggjort omkring kl. 13. Resten af ugen er et bedste bud fra to maskinlæringsmodeller, og i blæsevejr hjælper en tredje. De er trænet på timepriser siden januar 2024 og bliver trænet forfra ved hver prognose.</p>
 <h3>Først: hvor meget strøm giver vejret?</h3><p>Vejrudsigten regnes om til forventet strøm fra vind og sol i Danmark og nabolandene og til forventet forbrug i Danmark og Tyskland. Det forbrug, som vind og sol ikke dækker, skal dyrere kraftværker levere, og det styrer prisen.</p>
+<h3>51 vejrudsigter</h3><p>Vejret kan udvikle sig på mange måder. Derfor bruger Ladetid ikke kun én vejrudsigt, men også gennemsnittet af 51 udgaver af samme udsigt fra det europæiske vejrcenter ECMWF. Det gør især de sidste dage i ugen mere præcise. Mangler de, bruges den almindelige udsigt alene.</p>
 <h3>Beslutningstræer, vægter 2/3</h3><p>Hundredvis af små træer, hvor hvert træ retter fejl fra de forrige (gradient boosting). De er gode til sammenhænge, der ikke er lige linjer. Lidt mindre vind betyder fx mest, når det i forvejen er stille.</p>
 <h3>LEAR, vægter 1/3</h3><p>En lineær model for hver time på døgnet og hvert antal dage frem. Den vælger selv de vigtigste data og er en kendt målestok i forskning i elpriser.</p>
 <h3>Når prisen er på vej op</h3><p>De to modeller er for forsigtige, når prisen stiger. Spår de et døgn, der er dyrere end den seneste uge, bliver stigningen derfor gjort 20 % større. Det gav færre fejl på et års test.</p>
@@ -832,6 +835,7 @@ th + th {
 <tr><td>Elpriser i Danmark og nabolandene</td><td>Energinet</td></tr>
 <tr><td>Morgendagens priser, indtil næste kørsel</td><td>Elprisen lige nu.dk</td></tr>
 <tr><td>Vind, sol og temperatur fra 11 steder i Nordeuropa</td><td>Open-Meteo</td></tr>
+<tr><td>Gennemsnit af 51 vejrudsigter</td><td>ECMWF via Open-Meteo og dynamical.org</td></tr>
 <tr><td>Strøm fra vind og sol samt forbrug i Danmark</td><td>Energinet</td></tr>
 <tr><td>Strøm fra vind og sol samt forbrug i nabolandene</td><td>Energy-Charts.info</td></tr>
 <tr><td>Gaspris</td><td>Energinet</td></tr>
@@ -856,10 +860,10 @@ th + th {
 <p><b>Kende din regning.</b> Elselskabets tillæg er kun med, hvis du selv skriver det ind, og abonnementer er ikke med.</p>
 <p>Brug prognosen til at finde de billige timer, og tjek de rigtige priser om eftermiddagen, før du lader.</p></details>
 <details class="sec tx" id="hvorfor"><summary>Hvorfor Ladetid?</summary>
-<p>Jeg hedder Rasmus, og Ladetid er mit hobbyprojekt. Jeg savnede en app uden reklamer, hvor jeg kunne se elprisen både nu og de næste dage, så jeg kunne bruge strømmen, når den er billig, blandt andet til at lade elbilen.</p>
-<p>Jeg er civilingeniør og nyder at nørde data og sammenhænge, og jeg interesserer mig for maskinlæring og AI. Derfor byggede jeg min egen prognose. Den har efterhånden taget en del timer, og jeg synes, det er skægt, hvis andre også kan få glæde af den.</p>
-<p>Mangler du noget, eller har du fundet en fejl, så skriv til <a href="mailto:ladetid@outlook.dk">ladetid@outlook.dk</a>.</p></details>
-<p class="m" style="padding:14px 4px 0;font-size:13px"><span id="inc"></span> Data: Energinet (Energi Data Service), <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>, EDF og <a href="https://www.energy-charts.info/">Energy-Charts.info</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.da">CC BY 4.0</a>). Data er regnet om til en prisprognose. CO₂-pris fra Instrat. De nyeste elpriser kan komme fra Elprisen lige nu.dk. Netselskab ud fra adresse: Green Power Denmark (elnet.dk).</p>
+<p>Jeg hedder Rasmus, og Ladetid er mit hobbyprojekt. Jeg savnede en reklamefri app, der viste elprisen både nu og de næste dage, så jeg nemmere kunne planlægge opladning af elbilen og bruge strømmen, når den er billigst.</p>
+<p>Jeg er civilingeniør og elsker at nørde data, sammenhænge og maskinlæring, så jeg byggede min egen prognose. Selvom det er et hobbyprojekt, viser de løbende test pæne resultater. Den har taget en del timer, og jeg synes kun, det er fedt, hvis andre også kan få glæde af den.</p>
+<p>Savner du noget, eller har du fundet en fejl? Skriv endelig til <a href="mailto:ladetid@outlook.dk">ladetid@outlook.dk</a>.</p></details>
+<p class="m" style="padding:14px 4px 0;font-size:13px"><span id="inc"></span> Data: Energinet (Energi Data Service), <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>, ECMWF via <a href="https://dynamical.org/">dynamical.org</a>, EDF og <a href="https://www.energy-charts.info/">Energy-Charts.info</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.da">CC BY 4.0</a>). Data er regnet om til en prisprognose. CO₂-pris fra Instrat. De nyeste elpriser kan komme fra Elprisen lige nu.dk. Netselskab ud fra adresse: Green Power Denmark (elnet.dk).</p>
 <p class="m" style="padding:10px 4px 0;font-size:13px"><b>Forbehold:</b> Ladetid er et privat hobbyprojekt. Prognosen er et bud og kan ramme helt forkert, og også de kendte priser og tariffer kan indeholde fejl. Din regning fra elselskabet er den, der gælder. Du bruger appen på eget ansvar.</p>
 </main><script>
 // Appen henter data.json (lavet af forecast.py), lægger tarif og moms på og tegner det hele.
@@ -2005,8 +2009,8 @@ function drawInfo() {
     status = data.status || {},
     usedText = g =>
       learning.active.includes(g) ? 'Bruges i prognosen.' : 'Hjælper kun lidt lige nu, så det tæller mindre med.';
-  // Faste tal fra testen på 20 x 28 døgn (runde 12, 29.12.2026, "drift"): gennemsnitlig fejl 1-7 dage frem. Ret dem, hvis modellen testes igen
-  $('err').innerHTML = [0.16, 0.19, 0.2, 0.23, 0.25, 0.28, 0.28]
+  // Faste tal fra testen på 20 x 28 døgn (runde 18, 29.12.2026, "snit"): gennemsnitlig fejl 1-7 dage frem. Ret dem, hvis modellen testes igen
+  $('err').innerHTML = [0.15, 0.18, 0.2, 0.22, 0.25, 0.27, 0.27]
     .map(
       (v, i) =>
         `<div class="er"><span>${i + 1}. dag</span><i style="width:${(v / 0.28) * 100}%"></i><b>${kr(v)}</b></div>`,
@@ -2072,6 +2076,18 @@ function drawInfo() {
           `${status.gas_day ? `Gas fra ${day(status.gas_day)}, CO₂ fra ${day(status.co2_day)}. ` : ''}${usedText('Gas- og CO2-priser')}`,
         )
       : '');
+  // Hvad 44 kWh kostede i snit i testen (billigst.py på grenen lab). Ret tallene her og i Om.swift, hvis modellen testes igen
+  const wait = place.area == 'DK2' ? [144, 40, 29, '7 ud af 8', 'Østdanmark'] : [128, 37, 26, '5 ud af 6', 'Vestdanmark'];
+  $('wait').innerHTML =
+    '<p>Så meget kostede 44 kWh i gennemsnit i vores test:</p>' +
+    [['Ugens dyreste timer', '#d73027'], ['Morgendagens billigste timer', '#e0b020'], ['Ladetids råd for ugen', '#1a9850']]
+      .map(
+        ([name, color], i) =>
+          `<div style="display:flex;justify-content:space-between;margin-top:10px"><span>${name}</span><b>${wait[i]} kr.</b></div><div style="height:7px;border-radius:4px;margin-top:4px;background:${color};width:${(wait[i] / wait[0]) * 100}%"></div>`,
+      )
+      .join('') +
+    `<p style="margin-top:14px">Når Ladetid sagde ”vent”, blev det billigere ${wait[3]} gange. De øvrige gange blev det i gennemsnit 7 kr. dyrere end at lade i morgen.</p>` +
+    `<p class="m">Testet på priser fra juni 2025 til december 2026 i ${wait[4]}, med dagens afgifter. Fire timer med 11 kW.</p>`;
   $('acct').textContent =
     `I test på de seneste 28 dage rammer den i gennemsnit ${kr(areaData.backtest.model)} kr/kWh ved siden af. Et simpelt ugegennemsnit rammer ${kr(areaData.backtest.naiv)} ved siden af. Tallene gælder fire dage efter den sidst kendte dag og bruger de vejrudsigter, der fandtes dengang.`;
   $('acc').innerHTML = accuracy.length
