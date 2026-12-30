@@ -34,7 +34,7 @@ struct Forecast: Decodable {
         var gas: Double?, co2: Double?, gas_day: String?, co2_day: String?, nuclear_out_gw: Double?, nuclear_day: String?
         var cables: [Cable]?, wind: Wind?
         /// Nyheder med færdig tekst fra forecast.py, så nye emner kan vises uden en opdatering af appen
-        struct News: Decodable { let symbol: String, title: String, text: String, small: String }
+        struct News: Decodable { let symbol: String, title: String, text: String, small: String; var short: String? }
         var news: [News]?
     }
     /// ["2026-12-27", 113]: vindens del af forbruget i procent

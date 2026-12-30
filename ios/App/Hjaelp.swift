@@ -5,7 +5,7 @@ let MAIL = "[ladetid@outlook.dk](mailto:ladetid@outlook.dk)"
 let HELP = [
     ("Prisen passer ikke med min regning", "Tjek, at netselskabet er rigtigt, og skriv elselskabets tillæg ind under Steder. Abonnementer er ikke med i prisen pr. kWh. Din regning er den, der gælder."),
     ("Prognosen ramte forkert", "Det sker. Priserne for i dag og i morgen er rigtige priser, når elbørsen har offentliggjort dem omkring kl. 13. Resten af ugen er et bud. Under Om prognosen kan du se, hvor godt den har ramt."),
-    ("Hvad betyder baggrundens farve?", "Den følger prisen lige nu: grøn under 1 kr, gråblå fra 1 til 2 kr, brun fra 2 til 3,40 kr og rød derover."),
+    ("Hvad betyder baggrundens farve?", "Den følger prisen lige nu: grøn under 1 kr, gråblå fra 1 til 2 kr, orange fra 2 til 3,40 kr og rød derover."),
     ("Hvad betyder den gule trekant?", "Risiko for priser over 4 kr. Den kommer, når prognosen er mindst 3,40 kr, og der er udsigt til lidt vind i Danmark og Tyskland. Cirka hver anden advarsel holder stik, og den fanger omkring halvdelen af de meget dyre dage. Ingen trekant er altså ikke en garanti for, at prisen bliver lav."),
     ("Varslet kom ikke, eller det passede ikke", "Tryk på klokken nederst på forsiden, og se, om varslet er slået til. Telefonen henter selv nye priser i baggrunden, men iOS bestemmer hvornår. Åbn appen en gang imellem, og lad Opdater i baggrunden være slået til, så passer varslerne bedst."),
     ("Widgetten viser det forkerte sted", "Tryk på stedets navn øverst i widgetten for at skifte til det næste. Vil du have en widget til hvert sted, så hold fingeren på den, tryk på Rediger widget, og vælg sted."),

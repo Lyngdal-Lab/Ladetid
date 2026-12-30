@@ -166,6 +166,13 @@ final class Tryk: XCTestCase {
         graph.swipeLeft(velocity: .slow); sleep(3); shot("e2-graf")
     }
 
+    /// Baggrunden, når strømmen er dyr
+    func testCFarve() {
+        app.launchArguments = ["-demo", "-dyr"]
+        app.launch()
+        XCTAssert(app.buttons["frist"].firstMatch.waitForExistence(timeout: 120)); sleep(4); shot("w1-dyr")
+    }
+
     /// Regnestykket bag varslerne på opdigtede priser, uden at bruge skærmen
     func testAPlan() {
         let zero = date("2026-12-30")!  // en onsdag, kl. 00
@@ -274,9 +281,14 @@ final class Tryk: XCTestCase {
         sleep(25); shot("c1-om")  // giv den langsomme Mac ro, ellers opgiver den billedet
         // Nyhederne øverst skal være de samme som på hjemmesiden
         for name in ["Vind i Danmark", "Kabler til udlandet", "Gas og CO₂", "Fransk atomkraft"] {
-            let t = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
-            print("RESULTAT nyhed \(name): \(t.waitForExistence(timeout: 5) ? t.label : "MANGLER")")
+            let t = app.buttons.matching(identifier: "nyhed").matching(NSPredicate(format: "label CONTAINS %@", name))
+            print("RESULTAT nyhed \(name): \(t.firstMatch.waitForExistence(timeout: 5) ? t.firstMatch.label : "MANGLER")")
+            XCTAssertEqual(t.count, 1, "\(name) skal stå én gang")
         }
+        // Et tryk folder teksten ud
+        let cable = app.buttons.matching(identifier: "nyhed").matching(NSPredicate(format: "label CONTAINS 'Kabler til udlandet'")).firstMatch
+        cable.tap(); sleep(2); shot("c1a-foldet-ud"); print("RESULTAT foldet ud: \(cable.label)"); XCTAssert(cable.label.contains("prognosen bedre"), "Foldede ikke ud")
+        cable.tap(); sleep(2)
         let graph = app.descendants(matching: .any)["prognose-graf"].firstMatch
         for _ in 0..<5 where !(graph.exists && graph.isHittable) { app.swipeUp(velocity: .slow); sleep(2) }
         // Bladr til en tidligere prognose for samme døgn: først med pilen, så med en finger

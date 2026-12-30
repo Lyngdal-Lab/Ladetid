@@ -233,34 +233,26 @@ struct Drivers: View {
         if let w = status.wind {
             let days = w.days.filter { $0.day >= dayKey(now) }
             if let first = days.first, let most = days.max(by: { $0.share < $1.share }), let least = days.min(by: { $0.share < $1.share }) {
-                row("wind", "Vind i Danmark", "Ventes at dække \(n(first.share)) % af forbruget \(name(first))" + (days.count > 1 ? " og \(n(days[1].share)) % \(name(days[1]))." : ".") + (days.count > 3 ? " Mest vind \(name(most)) (\(n(most.share)) %), mindst \(name(least)) (\(n(least.share)) %)." : ""),
+                row("wind", "Vind i Danmark", "\(n(first.share)) % \(name(first))", "Ventes at dække \(n(first.share)) % af forbruget \(name(first))" + (days.count > 1 ? " og \(n(days[1].share)) % \(name(days[1]))." : ".") + (days.count > 3 ? " Mest vind \(name(most)) (\(n(most.share)) %), mindst \(name(least)) (\(n(least.share)) %)." : ""),
                     "Normalt ca. \(n(w.normal)) %. Meget vind giver som regel lave priser. Bruges i prognosen.")
             }
         }
         if let c = status.cables {
-            row("cable.connector", "Kabler til udlandet", c.isEmpty ? "Ingen tydelige begrænsninger." : c.map(cable).joined(separator: " "),
+            row("cable.connector", "Kabler til udlandet", c.isEmpty ? "I orden" : "Begrænset", c.isEmpty ? "Ingen tydelige begrænsninger." : c.map(cable).joined(separator: " "),
                 (c.isEmpty ? "" : "Så er der mindre plads til at sælge strøm, når det blæser, og til at købe, når det er stille. ") + "Gør ikke prognosen bedre, så det bruges ikke.")
         }
         if let g = status.gas {
-            row("flame", "Gas og CO₂", "\(kr1(g)) €/MWh" + (status.co2.map { " og \(kr1($0)) €/ton." } ?? "."),
+            row("flame", "Gas og CO₂", "\(kr1(g)) €/MWh", "\(kr1(g)) €/MWh" + (status.co2.map { " og \(kr1($0)) €/ton." } ?? "."),
                 [status.gas_day.flatMap(date).map { "Gas fra \(longDate($0))" }, status.co2_day.flatMap(date).map { "CO₂ fra \(longDate($0))" }].compactMap { $0 }.joined(separator: ", ") + ". " + used("Gas- og CO2-priser"))
         }
         if let a = status.nuclear_out_gw {
-            row("atom", "Fransk atomkraft ude af drift", "\(kr1(a)) GW.", (status.nuclear_day.flatMap(date).map { "Fra \(longDate($0)). " } ?? "") + used("Fransk atomkraft ude af drift"))
+            row("atom", "Fransk atomkraft ude af drift", "\(kr1(a)) GW", "\(kr1(a)) GW.", (status.nuclear_day.flatMap(date).map { "Fra \(longDate($0)). " } ?? "") + used("Fransk atomkraft ude af drift"))
         }
         // Et ikon, denne udgave af iOS ikke kender, bliver til en avis
-        ForEach(status.news ?? [], id: \.title) { n in row(UIImage(systemName: n.symbol) == nil ? "newspaper" : n.symbol, n.title, n.text, n.small) }
+        ForEach(status.news ?? [], id: \.title) { n in row(UIImage(systemName: n.symbol) == nil ? "newspaper" : n.symbol, n.title, n.short ?? "", n.text, n.small) }
     }
-    func row(_ symbol: String, _ title: String, _ text: String, _ small: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: symbol).foregroundStyle(.green).frame(width: 26)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.headline)
-                Text(text)
-                Text(small).font(.footnote).foregroundStyle(.secondary)
-            }
-        }
-        .accessibilityElement(children: .combine)
+    func row(_ symbol: String, _ title: String, _ short: String, _ text: String, _ small: String) -> some View {
+        NewsRow(symbol: symbol, title: title, short: short, text: text, small: small)
     }
     func used(_ group: String) -> String { active.contains(group) ? "Bruges i prognosen." : "Hjælper kun lidt lige nu, så det tæller mindre med." }
     func name(_ d: Forecast.WindDay) -> String { date(d.day).map { dayNameLong($0, from: now) } ?? d.day }
@@ -269,6 +261,35 @@ struct Drivers: View {
     func cable(_ c: Forecast.Status.Cable) -> String {
         let pct = Int((c.mw / c.normal * 100).rounded())
         return "\(c.name) har \(pct < 2 ? "været ude af drift" : "højst kørt med \(pct) % af normal kapacitet")" + (c.since.flatMap(date).map { " siden \(longDate($0))" } ?? "") + "."
+    }
+}
+
+/// En nyhed: overskriften og det vigtigste tal. Et tryk folder resten ud
+struct NewsRow: View {
+    let symbol: String, title: String, short: String, text: String, small: String
+    @State var open = false
+    var body: some View {
+        Button { withAnimation(.snappy) { open.toggle() } } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 12) {
+                    Image(systemName: symbol).foregroundStyle(.green).frame(width: 26)
+                    Text(title).font(.body.weight(.medium)).multilineTextAlignment(.leading)
+                    Spacer(minLength: 4)
+                    Text(short).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.trailing)
+                    Image(systemName: "chevron.down").font(.caption.weight(.bold)).foregroundStyle(.tertiary).rotationEffect(.degrees(open ? 180 : 0))
+                }
+                if open {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(text)
+                        Text(small).font(.footnote).foregroundStyle(.secondary)
+                    }
+                    .multilineTextAlignment(.leading).padding(.leading, 38)
+                }
+            }
+            .padding(.vertical, 3).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("nyhed").accessibilityHint(open ? "Folder sammen" : "Viser mere")
     }
 }
 

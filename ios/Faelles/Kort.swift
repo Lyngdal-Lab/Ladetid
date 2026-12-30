@@ -20,7 +20,7 @@ struct Level {
         case ..<PRICE_EXTREME:
             word = "Dyr"
             (symbol, color) = ("flame.fill", Color(red: 1, green: 0.66, blue: 0.35))
-            sky = [Color(red: 0.58, green: 0.33, blue: 0.22), Color(red: 0.40, green: 0.19, blue: 0.16)]
+            sky = [Color(red: 0.72, green: 0.34, blue: 0.12), Color(red: 0.48, green: 0.17, blue: 0.11)]
         default:
             word = "Meget dyr"
             (symbol, color) = ("exclamationmark.triangle.fill", Color(red: 1, green: 0.80, blue: 0.35))

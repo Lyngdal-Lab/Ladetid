@@ -12,7 +12,7 @@ struct Front: View {
     enum Sheet: String, Identifiable { case about, widget, places, alerts; var id: String { rawValue } }
 
     var body: some View {
-        let price = forecast.flatMap { Snapshot($0, place: places.shown, at: now)?.now } ?? 0
+        let price = Demo.has("-dyr") ? 2.5 : forecast.flatMap { Snapshot($0, place: places.shown, at: now)?.now } ?? 0  // -dyr: farven til et skærmbillede
         Group {
             if !places.welcomed {
                 Welcome(places: places, forecast: forecast)
