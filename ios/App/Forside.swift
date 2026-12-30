@@ -9,7 +9,7 @@ struct Front: View {
     @State var failed = false
     @State var now = Date.now
     @State var sheet: Sheet? = Demo.has("-widget") ? .widget : Demo.has("-steder") ? .places : Demo.has("-om") ? .about : nil
-    enum Sheet: String, Identifiable { case about, widget, places; var id: String { rawValue } }
+    enum Sheet: String, Identifiable { case about, widget, places, alerts; var id: String { rawValue } }
 
     var body: some View {
         let price = forecast.flatMap { Snapshot($0, place: places.shown, at: now)?.now } ?? 0
@@ -39,11 +39,14 @@ struct Front: View {
         }
         // Hent nyt, når man vender tilbage til appen
         .onChange(of: phase) { _, p in if p == .active { Task { await load() } } }
+        // Andre steder, ladetimer eller netselskaber giver andre varsler
+        .onChange(of: places.list) { _, l in if let forecast { Alerts.update(forecast, l) } }
         .sheet(item: $sheet) { which in
             switch which {
             case .about: if let f = forecast { About(forecast: f, place: places.shown, now: now) } else { ProgressView() }
             case .widget: Gallery(places: places.list)
             case .places: PlacesList(places: places, forecast: forecast, now: now)
+            case .alerts: AlertsPage(places: places.list, forecast: forecast)
             }
         }
     }
@@ -79,6 +82,8 @@ struct Front: View {
                 .accessibilityHidden(true)
             }
             HStack {
+                Button { sheet = .alerts } label: { Image(systemName: Alerts.on ? "bell.fill" : "bell").font(.title3).frame(width: 44, height: 44) }
+                    .accessibilityLabel("Varsler").accessibilityIdentifier("varsler")
                 Spacer()
                 Button { sheet = .places } label: { Image(systemName: "list.bullet").font(.title3).frame(width: 44, height: 44) }
                     .accessibilityLabel("Steder")
@@ -96,6 +101,7 @@ struct Front: View {
         now = .now
         if let f { forecast = Demo.has("-fare") ? f.expensive : f }
         failed = f == nil
+        if let forecast, places.welcomed { Alerts.update(forecast, places.list) }
     }
 }
 

@@ -7,6 +7,7 @@ let HELP = [
     ("Prognosen ramte forkert", "Det sker. Priserne for i dag og i morgen er rigtige priser, når elbørsen har offentliggjort dem omkring kl. 13. Resten af ugen er et bud. Under Om prognosen kan du se, hvor godt den har ramt."),
     ("Hvad betyder baggrundens farve?", "Den følger prisen lige nu: grøn under 1 kr, gråblå fra 1 til 2 kr, brun fra 2 til 3,40 kr og rød derover."),
     ("Hvad betyder den gule trekant?", "Risiko for priser over 4 kr. Den kommer, når prognosen er mindst 3,40 kr, og der er udsigt til lidt vind i Danmark og Tyskland. Cirka hver anden advarsel holder stik, og den fanger omkring halvdelen af de meget dyre dage. Ingen trekant er altså ikke en garanti for, at prisen bliver lav."),
+    ("Varslet kom ikke, eller det passede ikke", "Tryk på klokken nederst på forsiden, og se, om varslet er slået til. Telefonen henter selv nye priser i baggrunden, men iOS bestemmer hvornår. Åbn appen en gang imellem, og lad Opdater i baggrunden være slået til, så passer varslerne bedst."),
     ("Widgetten viser det forkerte sted", "Tryk på stedets navn øverst i widgetten for at skifte til det næste. Vil du have en widget til hvert sted, så hold fingeren på den, tryk på Rediger widget, og vælg sted."),
     ("Appen viser gamle priser", "Træk ned på forsiden. Prognosen bliver lavet om morgenen og om eftermiddagen."),
     ("Kontakt", "Skriv til \(MAIL). Fortæl gerne, hvilken iPhone du har, og hvad du trykkede på."),
@@ -14,7 +15,7 @@ let HELP = [
 
 let PRIVACY = [
     ("Kort fortalt", "Appen samler ikke oplysninger om dig. Der er ingen konto, ingen reklamer og ingen statistik over, hvordan du bruger appen."),
-    ("Det, der bliver på din telefon", "Dine valg gemmes kun på din egen telefon: navnet på dine steder, netselskab, bilens ladeeffekt, antal timer og elselskabets tillæg. Widgetten læser dem samme sted. Jeg kan ikke se dem. Du sletter dem ved at slette appen. Tager du sikkerhedskopi af din iPhone, kan valgene være med i kopien."),
+    ("Det, der bliver på din telefon", "Dine valg gemmes kun på din egen telefon: navnet på dine steder, netselskab, bilens ladeeffekt, antal timer, elselskabets tillæg og dine varsler. Widgetten læser dem samme sted. Varslerne laver telefonen selv. Jeg kan ikke se dem. Du sletter dem ved at slette appen. Tager du sikkerhedskopi af din iPhone, kan valgene være med i kopien."),
     ("Det, andre kan se", "Når appen henter data, ser den server, den henter fra, din IP-adresse. Jeg har ikke adgang til IP-adresserne."),
     ("GitHub", "Leverer priserne og prognosen. GitHub gemmer besøgendes IP-adresser af sikkerhedshensyn. Læs [GitHubs privatlivspolitik](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)."),
     ("Green Power Denmark", "Finder dit netselskab, hvis du selv bruger adressesøgningen. Så sendes vej, husnummer og postnummer dertil. Adressen gemmes ikke i appen."),
@@ -22,5 +23,5 @@ let PRIVACY = [
     ("Test og fejl", "Bruger du en testudgave gennem Apples TestFlight, kan jeg se de oplysninger, Apple deler med udvikleren, for eksempel telefonmodel, antal åbninger, nedbrud og det, du selv skriver til mig. Har du slået deling af analysedata til på din iPhone, kan Apple vise mig nedbrud og brug, uden at jeg kan se, hvem du er."),
     ("Dine rettigheder", "Du har ret til indsigt i, rettelse af og sletning af personoplysninger om dig. Du kan klage til [Datatilsynet](https://www.datatilsynet.dk)."),
     ("Kontakt", "Dataansvarlig er Rasmus Lyngdal-Christensen. Skriv til \(MAIL). Din mail bruges kun til at svare dig, og du kan altid bede om at få den slettet."),
-    ("Opdateret", "28. december 2026"),
+    ("Opdateret", "30. december 2026"),
 ]

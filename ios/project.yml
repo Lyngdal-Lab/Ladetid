@@ -24,6 +24,8 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
+        UIBackgroundModes: [fetch]   # nye priser til varslerne, se App/Varsler.swift
+        BGTaskSchedulerPermittedIdentifiers: [dk.lyngdallab.ladetid.varsler]
         ITSAppUsesNonExemptEncryption: false   # appen bruger kun almindelig https
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
     dependencies: [{target: LadetidWidget}]
@@ -43,7 +45,7 @@ targets:
   LadetidTest:
     type: bundle.ui-testing
     platform: iOS
-    sources: [{path: Test, excludes: ['*.py']}]
+    sources: [{path: Test, excludes: ['*.py']}, Faelles/Priser.swift, Faelles/Varselplan.swift]   # de to sidste, så regnestykket bag varslerne kan prøves for sig
     settings: {base: {GENERATE_INFOPLIST_FILE: "YES"}}
     dependencies: [{target: Ladetid}]
 schemes:

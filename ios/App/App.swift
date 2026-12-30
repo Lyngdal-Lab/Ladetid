@@ -3,7 +3,10 @@ import SwiftUI
 
 @main
 struct LadetidApp: App {
-    var body: some Scene { WindowGroup { Front() } }
+    var body: some Scene {
+        WindowGroup { Front() }
+            .backgroundTask(.appRefresh(Alerts.task)) { await Alerts.refresh() }  // nye priser til varslerne
+    }
 }
 
 /// Eksempler på widgetten med dagens rigtige priser

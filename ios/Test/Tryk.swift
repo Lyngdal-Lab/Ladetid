@@ -159,6 +159,72 @@ final class Tryk: XCTestCase {
         graph.swipeLeft(velocity: .slow); sleep(3); shot("e2-graf")
     }
 
+    /// Regnestykket bag varslerne på opdigtede priser, uden at bruge skærmen
+    func testAPlan() {
+        let zero = date("2026-12-30")!  // en onsdag, kl. 00
+        func at(_ d: Int, _ h: Int) -> Date { zero.addingTimeInterval(Double(d * 24 + h) * 3600) }
+        func forecast(_ price: (Int) -> Double) -> Forecast {
+            let days = (0..<8).map { dayKey(at($0, 0)) }
+            return Forecast(updated: "", areas: ["DK1": .init(rows: (0..<168).map { [at(0, $0).timeIntervalSince1970, price($0) / 1.25, price($0) / 1.25, price($0) / 1.25, $0 < 48 ? 1 : 0, 0] })],
+                            fees: Dictionary(uniqueKeysWithValues: days.map { ($0, 0) }), grids: [Place().grid: .init(name: "", days: Dictionary(uniqueKeysWithValues: days.map { ($0, [0, 0, 0]) }))])
+        }
+        func plan(_ now: Date, _ price: @escaping (Int) -> Double, good: Bool = true, high: Bool = false) -> [Notice] {
+            notices(forecast(price), place: Place(), good: good, high: high, limit: 3, now: now)
+        }
+        // Billigst i nat kl. 02-06: varslet skal komme kl. 20 aftenen før
+        var n = plan(at(0, 12)) { (26..<30).contains($0) ? 0.5 : 2 }
+        XCTAssertEqual(n.map(\.fire), [at(0, 20)]); XCTAssertEqual(n.first?.title, "Lad bilen i nat kl. 02–06")
+        XCTAssertEqual(n.first?.body, "Ugens billigste tidspunkt: 0,50 kr/kWh, i alt 22 kr for 44 kWh.")
+        // Billigst midt på dagen: en time før. Dagen er kun forudsagt, og det skal stå der
+        n = plan(at(0, 12)) { (84..<88).contains($0) ? 0.5 : 2 }
+        XCTAssertEqual(n.map(\.fire), [at(3, 11)]); XCTAssertEqual(n.first?.title, "Lad bilen i dag kl. 12–16"); XCTAssert(n.first!.body.contains("prognose fra 30/12"))
+        // Begynder kl. 23 og kl. 08: begge ligger for sent eller tidligt til en time før
+        XCTAssertEqual(noticeTime(at(1, 23)), at(1, 20)); XCTAssertEqual(noticeTime(at(1, 8)), at(0, 20)); XCTAssertEqual(noticeTime(at(1, 9)), at(1, 8)); XCTAssertEqual(noticeTime(at(1, 21)), at(1, 20))
+        // Er de billigste timer i gang, kommer der intet varsel
+        XCTAssertEqual(plan(at(0, 1).addingTimeInterval(60)) { (1..<5).contains($0) ? 0.5 : 2 }, [])
+        // Dyrt kl. 07-09 og 17-20 i morgen: kun ét varsel, for det dyreste
+        n = plan(at(0, 12), { (31..<33).contains($0) ? 3.2 : (41..<44).contains($0) ? 4 : 1 }, good: false, high: true)
+        XCTAssertEqual(n.map(\.fire), [at(1, 16)]); XCTAssertEqual(n.first?.title, "Dyr strøm i dag kl. 17–20")
+        XCTAssertEqual(n.first?.body, "Op til 4,00 kr/kWh. Vent med det, der kan vente.")
+        // Under grænsen, slået fra, og alt dyrt
+        XCTAssertEqual(plan(at(0, 12), { _ in 2.9 }, good: false, high: true), []); XCTAssertEqual(plan(at(0, 12), { _ in 4 }, good: false), [])
+        XCTAssertEqual(Set(plan(at(0, 12), { _ in 4 }, good: false, high: true).map(\.id)).count, 6)
+        print("RESULTAT varselplan: færdig")
+    }
+
+    /// Klokken nederst: slå varsler til, sig ja til meddelelser, og se et rigtigt varsel på telefonen
+    func testBVarsler() {
+        app.launchArguments = ["-demo", "-varsel-nu"]
+        app.launch()
+        let bell = app.buttons["varsler"].firstMatch
+        XCTAssert(bell.waitForExistence(timeout: 120), "Ingen klokke")
+        sleep(5); bell.tap()
+        let good = app.switches["varsel-lad"].firstMatch
+        XCTAssert(good.waitForExistence(timeout: 60)); sleep(2); shot("v1-fra")
+        good.switches.firstMatch.exists ? good.switches.firstMatch.tap() : good.tap()
+        let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let ok = board.alerts.buttons.element(boundBy: 1)
+        if ok.waitForExistence(timeout: 40) { shot("v2-lov"); print("RESULTAT spørger om lov: \(ok.label)"); ok.tap() } else { print("RESULTAT spurgte ikke om lov") }
+        sleep(4)
+        let high = app.switches["varsel-dyr"].firstMatch
+        high.switches.firstMatch.exists ? high.switches.firstMatch.tap() : high.tap()
+        sleep(3); shot("v3-til")
+        print("RESULTAT kontakter: \(good.value ?? "") \(high.value ?? "")")
+        for e in app.descendants(matching: .any).matching(identifier: "naeste-varsel").allElementsBoundByIndex.prefix(3) { print("RESULTAT næste: \(e.label)") }
+        app.buttons["Færdig"].firstMatch.tap(); sleep(2); shot("v4-forside")
+        // Hent igen, så prøvevarslet bliver lagt forfra, og gå ud af appen, før det kommer
+        app.terminate(); app.launch(); _ = bell.waitForExistence(timeout: 120); sleep(3)
+        XCUIDevice.shared.press(.home)
+        let banner = board.otherElements.matching(NSPredicate(format: "label CONTAINS[c] 'Lad bilen'")).firstMatch
+        let seen = banner.waitForExistence(timeout: 60)
+        shot("v5-varsel"); print("RESULTAT varsel kom: \(seen) \(seen ? banner.label : "")")
+        XCTAssert(seen, "Varslet kom ikke")
+        // Slå fra igen
+        app.activate(); sleep(3); bell.tap(); _ = good.waitForExistence(timeout: 60); sleep(2)
+        good.switches.firstMatch.exists ? good.switches.firstMatch.tap() : good.tap()
+        sleep(2); print("RESULTAT slået fra: \(good.value ?? "")"); shot("v6-fra-igen")
+    }
+
     /// Forsiden med større tekst, som mange har slået til
     func test8Stor() {
         app.launchArguments = ["-demo", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXL"]
