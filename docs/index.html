@@ -492,6 +492,7 @@ select {
 }
 #sc {
   overflow-x: auto;
+  touch-action: pan-x pan-y; /* to fingre zoomer kurven og ikke hele siden */
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
 }
@@ -804,7 +805,7 @@ th + th {
 <section class="sec"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Priser</h2><div class="seg"><button id="v1" aria-pressed="true">Graf</button><button id="v2" aria-pressed="false">7 dage</button><button id="v3" aria-pressed="false">Historik</button></div></div>
 <div id="read"></div>
 <p id="risk" hidden></p>
-<div id="g"><div class="ch"><div id="sc"></div><div id="ax"></div></div><div class="key"><span><i style="background:linear-gradient(90deg,#1a9850,#ffe14d,#d73027);width:34px"></i>Billig til dyr</span><span><i class="wh"></i>Usikkerhed</span><span><i style="background:var(--win);height:4px;width:16px;vertical-align:3px"></i>Bedste periode</span></div></div>
+<div id="g"><div class="ch"><div id="sc"></div><div id="ax"></div></div><div class="key"><span><i style="background:linear-gradient(90deg,#1a9850,#ffe14d,#d73027);width:34px"></i>Billig til dyr</span><span><i style="background:#ffdb52;opacity:.4;width:16px;height:12px"></i>Usikkerhed</span><span style="white-space:nowrap"><svg width="12" height="16" viewBox="-6 -11 12 22" style="display:inline;vertical-align:-3px;margin-right:5px"><path d="M2-11-6 2h5L-2 11 6-3H1L3-11z" fill="light-dark(#e0a800,#ffe14d)"/></svg>Bedste periode</span></div></div>
 <div id="hi" hidden><div class="seg full" id="hr"><button data-r="u">Uge</button><button data-r="m">Måned</button><button data-r="y">År</button><button data-r="a">Alt</button></div>
 <div class="pg"><button id="hb" aria-label="Forrige periode">‹</button><b id="ht"></b><button id="hf" aria-label="Næste periode">›</button></div>
 <div class="st" id="hs"></div><p class="m" id="hd" aria-live="polite"></p><div id="hc"></div>
@@ -951,7 +952,10 @@ let data,
   place,
   deadline = 0,
   deadlineHour = 7, // klokkeslættet i "Færdig senest"
-  firstDraw = true;
+  firstDraw = true,
+  hourWidth = 10, // en times bredde i grafen. Ændres ved at knibe
+  shownBest = 0, // starten på den ladetid, grafen sidst er rullet hen til
+  keepPlace = null; // [timens nummer, dens plads på skærmen], når grafen er tegnet om efter et knib
 // Hent valgene fra telefonen. "ladetid2" er formatet fra før, man kunne have flere steder.
 try {
   const o = JSON.parse(localStorage.ladetid3 || 'null'),
@@ -1131,6 +1135,20 @@ function drawReview() {
 }
 
 // ==================== 5. Forsiden ====================
+// En blød kurve gennem punkterne [x, y] som SVG. Den svinger aldrig over eller under de rigtige priser (Fritsch-Carlson)
+const curvePath = p => {
+  const m = p.slice(1).map((q, i) => (q[1] - p[i][1]) / (q[0] - p[i][0])),
+    t = p.map((_, i) =>
+      i == 0 ? m[0] : i == p.length - 1 ? m[i - 1] : m[i - 1] * m[i] <= 0 ? 0 : (2 * m[i - 1] * m[i]) / (m[i - 1] + m[i]),
+    );
+  return p
+    .slice(1)
+    .map((q, i) => {
+      const h = (q[0] - p[i][0]) / 3;
+      return `C${[p[i][0] + h, p[i][1] + t[i] * h, q[0] - h, q[1] - t[i + 1] * h, ...q].map(v => v.toFixed(1)).join(' ')}`;
+    })
+    .join('');
+};
 // Tegner alt på forsiden forfra. Kaldes, hver gang data eller et valg ændrer sig.
 function draw() {
   if (!data.grids[place.grid]) place.grid = Object.keys(data.grids)[0];
@@ -1208,7 +1226,11 @@ function draw() {
   // --- Grafen ---
   // Den er bygget som SVG-tekst. x(i) og y(pris) giver pladsen på tegningen.
   // riskBlocks er sammenhængende perioder med risiko for over 4 kr. De får hver én trekant.
-  const barWidth = 10,
+  // Når ugen er knebet sammen, er der færre klokkeslæt og kortere navne på dagene
+  const barWidth = hourWidth,
+    every = barWidth >= 5 ? 6 : barWidth >= 3 ? 12 : 24,
+    dayWidth = 24 * barWidth,
+    thick = barWidth < 5 ? 2.4 : 3.4,
     axisWidth = 44,
     height = 236,
     plotTop = 20,
@@ -1233,26 +1255,44 @@ function draw() {
     gridLines += `<line x1="0" x2="${width}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>`;
     axisText += `<text x="16" y="${y(v) + 4}">${kr(v).replace(/0$/, '')}</text>`;
   }
-  const barColor = r => colorFor((r.p - COLOR_LOW) / (COLOR_HIGH - COLOR_LOW)),
-    firstForecast = hours.findIndex(r => !r.known);
-  let svg = `<svg width="${width}" height="${height}" role="img" aria-label="Elpris time for time"><rect x="${x(best.i) - 1}" y="${plotTop}" width="${count * barWidth + 2}" height="${plotBottom - plotTop}" rx="5" fill="var(--ink)" opacity=".13"/>${gridLines}`;
-  // Én søjle pr. time, en tynd streg for usikkerheden og klokkeslæt hver 6. time
+  const firstForecast = hours.findIndex(r => !r.known);
+  let svg = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="img" aria-label="Elpris time for time"><rect x="${x(best.i) - 1}" y="${plotTop}" width="${count * barWidth + 2}" height="${plotBottom - plotTop}" rx="5" fill="var(--ink)" opacity=".13"/>${gridLines}`;
+  // Klokkeslæt hver 6. time og dagen under midnat
   hours.forEach((r, i) => {
-    const q = hourOf(r.t),
-      a = y(Math.max(r.p, 0)),
-      z = y(Math.min(r.p, 0));
+    const q = hourOf(r.t);
     if (q == 0) svg += `<line x1="${x(i)}" x2="${x(i)}" y1="${plotTop}" y2="${height - 4}" stroke="var(--line)"/>`;
-    svg += `<rect data-i="${i}" x="${x(i) + 1}" y="${a}" width="${barWidth - 2}" height="${Math.max(z - a, 1)}" rx="2" fill="${barColor(r)}"/>`;
-    if (!r.known)
-      svg += `<line x1="${x(i + 0.5)}" x2="${x(i + 0.5)}" y1="${y(r.hi)}" y2="${y(r.lo)}" stroke="var(--ink)" stroke-width="1.5" opacity=".5"/>`;
-    if (q % 6 == 0)
+    if (q % every == 0 && every < 24)
       svg += `<line x1="${x(i)}" x2="${x(i)}" y1="${plotBottom}" y2="${plotBottom + 5}" stroke="var(--mut)"/><text x="${x(i)}" y="${plotBottom + 19}" text-anchor="${q ? 'middle' : 'start'}" dx="${q ? 0 : 3}">${hourText(r.t)}</text>`;
-    if (q == 0 || (i == 0 && q < 17)) {
-      svg += `<text class="d" x="${x(i) + 3}" y="${plotBottom + 40}">${capitalize(relativeDay(r.t))} ${dayMonth(r.t)}</text>`;
+    if (q == 0 || (i == 0 && (24 - q) * barWidth > 70)) {
+      svg += `<text class="d" x="${x(i) + 3}" y="${plotBottom + 40}">${dayWidth < 90 ? `${capitalize(weekday(r.t, 'short'))}${dayWidth < 60 ? '' : ' ' + dayMonth(r.t).split('/')[0]}` : `${capitalize(relativeDay(r.t))} ${dayMonth(r.t)}`}</text>`;
     }
   });
-  if (hourOf(hours[0].t) >= 17 && hourOf(hours[0].t) < 20)
+  if (barWidth == 10 && hourOf(hours[0].t) >= 17 && hourOf(hours[0].t) < 20)
     svg += `<text class="d" x="${x(0)}" y="${plotBottom + 40}">I dag</text>`;
+  // Kurven er i stil med ikonet: den lyser, skifter farve med prisen og har et lyn over det billigste.
+  // Usikkerheden er en blød flade, der begynder ved den sidst kendte pris
+  const at = (list, k, from = 0) => list.map((r, i) => [x(from + i + 0.5), y(r[k])]),
+    start = p => `M${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`,
+    points = at(hours, 'p'),
+    line = start(points) + curvePath(points),
+    bestPoints = points.slice(best.i, best.i + count),
+    [bx, by] = bestPoints.reduce((a, b) => (b[1] > a[1] ? b : a)),
+    stops = [[3.6, 'light-dark(#c92a20,#ff6152)'], [2.6, 'light-dark(#e07712,#ff9e4d)'], [1.4, 'light-dark(#d8a200,#ffdb52)'], [0.5, 'light-dark(#1a9850,#73e08c)']],
+    gradient = (id, o) =>
+      `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${y(3.6)}" y2="${y(0.5)}">${stops.map(([v, c]) => `<stop offset="${(3.6 - v) / 3.1}" style="stop-color:${c};stop-opacity:${o}"/>`).join('')}</linearGradient>`;
+  svg += `<defs>${gradient('cl', 1)}${gradient('cb', 0.24)}<filter id="cg" filterUnits="userSpaceOnUse" x="0" y="0" width="${width}" height="${height}"><feGaussianBlur stdDeviation="5"/></filter></defs>`;
+  if (firstForecast >= 0) {
+    const from = Math.max(0, firstForecast - 1),
+      hi = at(hours.slice(from), 'hi', from),
+      lo = at(hours.slice(from), 'lo', from).reverse();
+    svg += `<path d="${start(hi)}${curvePath(hi)}L${lo[0].join(' ')}${curvePath(lo)}Z" fill="url(#cb)"/>`;
+  }
+  svg +=
+    `<path d="${line}" fill="none" stroke="url(#cl)" stroke-width="${thick * 2}" filter="url(#cg)" opacity=".75"/>` +
+    `<path d="${line}" fill="none" stroke="url(#cl)" stroke-width="${thick}" stroke-linecap="round"/>` +
+    `<path d="${start(bestPoints)}${curvePath(bestPoints)}" fill="none" stroke="var(--ink)" stroke-width="${thick}" stroke-linecap="round"/>` +
+    `<circle cx="${bx}" cy="${by}" r="8" fill="#73e08c" opacity=".35"/><circle cx="${bx}" cy="${by}" r="4" fill="var(--ink)"/>` +
+    `<path transform="translate(${bx} ${Math.max(plotTop + 10, by - 25)})" d="M2-11-6 2h5L-2 11 6-3H1L3-11z" fill="light-dark(#e0a800,#ffe14d)"/>`;
   // Stiplet linje, hvor de kendte priser slutter, og prognosen begynder
   if (firstForecast > 0)
     svg += `<line x1="${x(firstForecast)}" x2="${x(firstForecast)}" y1="2" y2="${plotBottom}" stroke="var(--mut)" stroke-dasharray="3 3"/><text x="${x(firstForecast) + 5}" y="12">Prognose</text>`;
@@ -1261,7 +1301,6 @@ function draw() {
       v = Math.max(plotTop + 16, y(Math.max(...hours.slice(a, b + 1).map(r => r.hi))) - 5);
     svg += `<g role="img" aria-label="Risiko for meget høje priser"><path d="M${c} ${v - 15}l9 15h-18z" fill="#f5b301" stroke="#f5b301" stroke-width="2" stroke-linejoin="round"/><path d="M${c} ${v - 10}v5m0 2.6v.1" stroke="#1a1a19" stroke-width="2" stroke-linecap="round"/></g>`;
   });
-  svg += `<rect x="${x(best.i)}" y="${plotBottom + 1}" width="${count * barWidth}" height="4" rx="2" fill="var(--win)"/>`;
   // Markering af den time, man trykker på (skjult fra start)
   svg += `<rect id="cur" pointer-events="none" y="${plotTop}" width="${barWidth}" height="${plotBottom - plotTop}" fill="var(--ink)" opacity=".16" visibility="hidden"/></svg>`;
   $('sc').innerHTML = svg;
@@ -1331,6 +1370,11 @@ function draw() {
   });
   const scrollToHour = i =>
     $('sc').scrollTo({ left: Math.max(0, x(i) - axisWidth - 60), behavior: firstDraw ? 'auto' : 'smooth' });
+  // Kurven viser det tidspunkt, der er foreslået øverst. Den ruller kun, når forslaget er nyt, eller efter et knib
+  if (keepPlace) $('sc').scrollLeft = x(keepPlace[0]) - keepPlace[1];
+  else if (shownBest != best.s) scrollToHour(best.i);
+  keepPlace = null;
+  shownBest = best.s;
   $('days').innerHTML = Object.values(bestPerDay)
     .map(
       w =>
@@ -2030,6 +2074,48 @@ const loadData = () =>
 
 // ==================== 9. "Bag om prognosen" ====================
 // Udfylder de tekster og tabeller, der skifter. De faste tekster står i HTML-delen.
+// Knib på grafen: sammen for at se hele ugen, fra hinanden for at komme tæt på.
+// Undervejs strækkes tegningen bare. Den tegnes rigtigt om, når fingrene slippes
+{
+  const sc = $('sc'),
+    axis = 44;
+  let pinch = null;
+  const gap = e => Math.abs(e.touches[0].clientX - e.touches[1].clientX) + Math.abs(e.touches[0].clientY - e.touches[1].clientY);
+  sc.addEventListener(
+    'touchstart',
+    e => {
+      const svg = sc.firstChild;
+      if (e.touches.length != 2 || !svg) return;
+      const place = (e.touches[0].clientX + e.touches[1].clientX) / 2 - sc.getBoundingClientRect().left,
+        full = +svg.getAttribute('width');
+      pinch = { svg, gap: gap(e), place, full, at: sc.scrollLeft + place, from: hourWidth, to: hourWidth };
+      // Smallest: hele ugen fylder præcis grafens bredde
+      pinch.least = Math.min(10, (sc.clientWidth - axis - 16) / ((full - axis - 16) / hourWidth));
+    },
+    { passive: true },
+  );
+  sc.addEventListener(
+    'touchmove',
+    e => {
+      if (!pinch || e.touches.length != 2) return;
+      e.preventDefault();
+      pinch.to = Math.min(18, Math.max(pinch.least, (pinch.from * gap(e)) / pinch.gap));
+      const k = pinch.to / pinch.from;
+      pinch.svg.style.width = `${pinch.full * k}px`;
+      sc.scrollLeft = pinch.at * k - pinch.place;
+    },
+    { passive: false },
+  );
+  const stop = () => {
+    if (!pinch) return;
+    keepPlace = [(pinch.at - axis) / pinch.from, pinch.place];
+    hourWidth = pinch.to;
+    pinch = null;
+    draw();
+  };
+  sc.addEventListener('touchend', stop);
+  sc.addEventListener('touchcancel', stop);
+}
 function drawInfo() {
   const areaData = data.areas[place.area],
     firstForecastRow = areaData.nx || areaData.rows.find(r => !r[4]),
