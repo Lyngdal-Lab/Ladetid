@@ -118,11 +118,12 @@ struct ReviewView: View {
             let share = Double(r.hit) / Double(max(1, r.n))
             // Dommen ser både på fejlen, målt mod det typiske så langt frem, og på, om timerne lå inden for usikkerheden. 2 dage før er det første døgn med prognose
             let typical = typicalError(place.area)[max(0, min(6, daysBefore(r) - 2))]
+            let score = timing(rows(r))
             let good = share >= 0.8 && r.mae <= typical * 1.25, fair = share >= 0.5 && r.mae <= typical * 2
             VStack(alignment: .leading, spacing: 3) {
-                Label(good ? "God prognose" : fair ? "Nogenlunde prognose" : "Den ramte ved siden af",
-                      systemImage: good ? "checkmark.circle.fill" : fair ? "circle.lefthalf.filled" : "xmark.circle.fill")
-                    .labelStyle(Tight()).font(.title3.weight(.semibold)).foregroundStyle(good ? .green : fair ? .yellow : .orange)
+                // Appen skal først og fremmest finde tidspunktet, så det får sin egen dom
+                verdict("Tidspunktet", score.extra <= 5, score.extra <= 15)
+                verdict("Prisen", good, fair)
                 Text("\(dayNameLong(day, from: now).capFirst) \(longDate(day))" + (date(r.issue).map { ", forudsagt \(longDate($0))" } ?? "")).font(.subheadline).foregroundStyle(.secondary)
             }
             .listRowSeparator(.hidden)
@@ -151,7 +152,10 @@ struct ReviewView: View {
                 key(.white, "Rigtig pris"); key(.green, "Prognose"); key(.green.opacity(0.3), "Usikkerhed")
             }
             .font(.caption).foregroundStyle(.secondary)
-            Text("Den ramte i snit \(Int((r.mae * 100).rounded())) øre/kWh ved siden af" + (abs(r.bias) >= 0.05 ? " og var mest for \(r.bias > 0 ? "høj" : "lav")" : "") + ". \(r.hit) af \(r.n) timer lå inden for usikkerheden.")
+            VStack(alignment: .leading, spacing: 8) {
+                Text(score.extra < 1 ? "Den fandt døgnets \(score.n) billigste timer." : "De \(score.n) timer, den valgte, kostede \(score.extra) øre/kWh mere end døgnets billigste.")
+                Text("Prisen var i snit \(Int((r.mae * 100).rounded())) øre/kWh ved siden af" + (abs(r.bias) >= 0.05 ? ", mest for \(r.bias > 0 ? "høj" : "lav")" : "") + ". For de \(score.n) billigste timer var det \(score.low) øre og for de \(score.n) dyreste \(score.high) øre.")
+            }
             // Ét samlet tal i stedet for en liste, som ingen har brug for at læse
             if reviews.count >= 3 {
                 let mean = reviews.map(\.mae).reduce(0, +) / Double(reviews.count), hit = reviews.map(\.hit).reduce(0, +), n = max(1, reviews.map(\.n).reduce(0, +))
@@ -161,6 +165,20 @@ struct ReviewView: View {
         } else {
             Text("Den første måling kommer, når de rigtige priser for et døgn med prognose bliver offentliggjort.")
         }
+    }
+    func verdict(_ what: String, _ good: Bool, _ fair: Bool) -> some View {
+        Label("\(what) ramte \(good ? "godt" : fair ? "nogenlunde" : "ved siden af")", systemImage: good ? "checkmark.circle.fill" : fair ? "circle.lefthalf.filled" : "xmark.circle.fill")
+            .labelStyle(Tight()).font(.title3.weight(.semibold)).foregroundStyle(good ? .green : fair ? .yellow : .orange)
+    }
+    /// Hvor godt fandt prognosen de billigste timer i træk? extra = øre/kWh mere end de billigste. low og high = fejlen i de billigste og dyreste timer
+    func timing(_ h: [Row]) -> (n: Int, extra: Int, low: Int, high: Int) {
+        let n = min(max(1, place.hours), max(1, h.count - 1))
+        guard h.count > n else { return (n, 0, 0, 0) }
+        func mean(_ i: Int, _ k: KeyPath<Row, Double>) -> Double { h[i..<i + n].map { $0[keyPath: k] }.reduce(0, +) / Double(n) }
+        let starts = 0...(h.count - n), chosen = starts.min { mean($0, \.guess) < mean($1, \.guess) }!
+        let sorted = h.sorted { $0.real < $1.real }
+        func miss(_ x: some Sequence<Row>) -> Int { Int((x.map { abs($0.guess - $0.real) }.reduce(0, +) / Double(n) * 100).rounded()) }
+        return (n, Int(((mean(chosen, \.real) - starts.map { mean($0, \.real) }.min()!) * 100).rounded()), miss(sorted.prefix(n)), miss(sorted.suffix(n)))
     }
     /// Priserne time for time med tarif og afgifter
     func rows(_ r: Forecast.Review) -> [Row] {
@@ -296,6 +314,8 @@ struct Sources: View {
         ("ECMWF", "De 51 vejrudsigter, hentet hos Open-Meteo og dynamical.org. CC BY 4.0", "https://dynamical.org"),
         ("Energy-Charts.info", "Strøm fra vind, sol og kraftværker samt forbrug. CC BY 4.0", "https://www.energy-charts.info"),
         ("EDF", "Fransk atomkraft ude af drift. Licence Ouverte", "https://www.edf.fr"),
+        ("MET Norway", "Vejrudsigt i reserve, omregnet af Ladetid. CC BY 4.0", "https://api.met.no"),
+        ("ENTSO-E", "Meldinger om afbrudte kabler. CC BY 4.0", "https://transparency.entsoe.eu"),
         ("Instrat", "CO₂-pris. CC BY 4.0", "https://energy.instrat.pl"),
         ("Green Power Denmark", "Netselskab ud fra adresse (elnet.dk)", "https://elnet.dk"),
     ]
