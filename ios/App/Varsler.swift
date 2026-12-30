@@ -27,12 +27,14 @@ enum Alerts {
         var sent = (box.dictionary(forKey: sentKey) as? [String: Double] ?? [:]).filter { $0.value > now.timeIntervalSince1970 - 8 * 86400 }
         let already = Set(sent.filter { $0.value <= now.timeIntervalSince1970 }.keys)
         sent = sent.filter { already.contains($0.key) }
-        for (i, n) in upcoming(f, list, now: now).enumerated() where !already.contains(n.id) {
+        var test = false
+        #if DEBUG
+        test = Demo.has("-varsel-nu")  // prøven skal kunne se et rigtigt varsel efter 15 sekunder
+        #endif
+        for (i, n) in upcoming(f, list, now: now).enumerated() where test || !already.contains(n.id) {
             var wait = n.fire.timeIntervalSince(now)
             if wait <= 0 { wait = background && (8..<22).contains(dk.component(.hour, from: now)) ? 5 : 0 }
-            #if DEBUG
-            if i == 0, Demo.has("-varsel-nu") { wait = 15 }  // prøven skal kunne se et rigtigt varsel
-            #endif
+            if test, i == 0 { wait = 15 }
             sent[n.id] = now.timeIntervalSince1970 + wait
             guard wait > 0 else { continue }  // appen er åben, og rådet står på forsiden
             let c = UNMutableNotificationContent()
