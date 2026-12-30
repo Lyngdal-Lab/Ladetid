@@ -32,4 +32,4 @@ for x in (maybe(f"reviewSubmissions?filter[app]={a}&filter[platform]=IOS&limit=5
     print("TJEK indsendelse:", x["attributes"].get("state"), x["attributes"].get("submittedDate"), [i["attributes"].get("state") for i in items])
 # Kør med [status] i beskeden
 # læst 28.12.1250
-# Læst 30. december kl. 17.18
+# Læst 30. december kl. 19.00

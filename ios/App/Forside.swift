@@ -535,7 +535,7 @@ struct DeadlineSheet: View {
                     Text("Når som helst").tag(Date?.none)
                     ForEach(days, id: \.self) { Text(dayNameLong($0, from: s.date).capFirst).tag(Date?.some($0)) }
                 }
-                Picker("Klokkeslæt", selection: Binding(get: { clock }, set: { clock = $0; if let d = deadline { set(dk.startOfDay(for: d), $0) } })) {
+                Picker("Klokkeslæt", selection: Binding(get: { deadline.map { dk.component(.hour, from: $0) } ?? clock }, set: { clock = $0; if let d = deadline { set(dk.startOfDay(for: d), $0) } })) {
                     ForEach(0..<24, id: \.self) { Text("kl. \(two($0))").tag($0) }
                 }
                 .disabled(deadline == nil).opacity(deadline == nil ? 0.3 : 1)
@@ -549,11 +549,14 @@ struct DeadlineSheet: View {
         .preferredColorScheme(.dark)
     }
 
-    /// Er klokkeslættet passeret i dag, bliver det dagen efter. Rækker prognosen ikke så langt, bliver det den sidste dag, den kan
+    /// Dagen, man har valgt, bliver altid stående. Er klokkeslættet passeret i dag, vælges det første, bilen kan nå, og rækker prognosen
+    /// ikke så langt, den sidste time. clock husker det, man selv valgte, til de andre dage
     func set(_ day: Date?, _ hour: Int) {
         guard let day else { deadline = nil; return }
-        let times = s.hours.dropFirst().map(\.start).filter { dk.component(.hour, from: $0) == hour }
-        deadline = times.first { $0 >= day } ?? times.last
+        let times = s.hours.dropFirst().map(\.start).filter { dk.isDate($0, inSameDayAs: day) }
+        let ready = s.date.addingTimeInterval(Double(s.place.hours) * 3600)
+        deadline = times.first { dk.component(.hour, from: $0) == hour }
+            ?? (dk.isDate(day, inSameDayAs: s.date) ? times.first { $0 >= ready } : nil) ?? times.last
     }
 }
 

@@ -89,7 +89,7 @@ final class Tryk: XCTestCase {
         for h in ["kl. 05", "kl. 07"] {
             wheels.element(boundBy: 0).adjust(toPickerWheelValue: "I morgen"); sleep(1)
             wheels.element(boundBy: 1).adjust(toPickerWheelValue: h); sleep(2)
-            print("RESULTAT råd ved \(h): \(advice.label)"); if h == "kl. 05" { shot("b4b-klokkeslaet") }
+            print("RESULTAT råd ved \(h): \(advice.label)"); XCTAssert(advice.label.contains("i morgen"), "Dagen hoppede"); if h == "kl. 05" { shot("b4b-klokkeslaet") }
         }
         app.buttons["frist-ok"].firstMatch.tap(); sleep(3); shot("b4-frist-valgt"); print("RESULTAT frist: \(menu.label)")
         XCTAssert(menu.label.contains("I morgen kl. 07"), "Fristen blev \(menu.label)")
@@ -99,7 +99,7 @@ final class Tryk: XCTestCase {
         app.buttons["Færre timer"].firstMatch.tap(); sleep(2)
         // Bedste periode hver dag. Et tryk skal rulle op til grafen
         for _ in 0..<3 where !menu.isHittable { app.swipeDown(); sleep(2) }
-        menu.tap(); sleep(2); app.buttons["Når som helst i ugen"].firstMatch.tap(); sleep(3)
+        menu.tap(); sleep(2); app.pickerWheels.element(boundBy: 0).adjust(toPickerWheelValue: "Når som helst"); sleep(1); app.buttons["frist-ok"].firstMatch.tap(); sleep(3)
         let daily = app.buttons["bedst-3"].firstMatch
         for _ in 0..<4 where !daily.isHittable { app.swipeUp(velocity: .slow); sleep(3) }
         XCTAssert(daily.exists, "Ingen bedste periode for dag 4"); shot("b8-hver-dag")
