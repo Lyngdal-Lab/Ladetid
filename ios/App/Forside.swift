@@ -236,6 +236,7 @@ struct BestCard: View {
     let s: Snapshot
     @Binding var hours: Int
     @Binding var deadline: Date?
+    @State var picking = false  // er arket med fristen åbent?
     @AppStorage("fristtime") var clock = 7  // klokkeslættet i "Færdig senest"
 
     /// Er forklaringen af usikkerheden foldet ud?
@@ -304,20 +305,9 @@ struct BestCard: View {
             }
             Divider().overlay(.white.opacity(0.2))
             HStack {
-                Text("Færdig senest").font(.body.weight(.medium))
-                Spacer()
-                // Hver dag i ugen på det valgte klokkeslæt, som på websiden
-                Menu {
-                    Button("Når som helst i ugen") { deadline = nil }
-                    ForEach(s.hours.dropFirst().filter { $0.hour == clock }) { h in
-                        Button("\(dayNameLong(h.start, from: s.date).capFirst) kl. \(two(clock))") { deadline = h.start }
-                    }
-                    Divider()
-                    Picker("Andet klokkeslæt", selection: Binding(get: { clock }, set: move)) {
-                        ForEach(0..<24, id: \.self) { Text("kl. \(two($0))").tag($0) }
-                    }
-                    .pickerStyle(.menu)
-                } label: {
+                Text("Færdig senest").font(.body.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8)
+                Spacer(minLength: 8)
+                Button { picking = true } label: {
                     HStack(spacing: 6) {
                         Text(deadline.map { "\(dayNameLong($0, from: s.date).capFirst) kl. \(two(dk.component(.hour, from: $0)))" } ?? "Når som helst")
                         Image(systemName: "chevron.down").font(.caption.weight(.bold))
@@ -325,17 +315,12 @@ struct BestCard: View {
                     .font(.subheadline.weight(.semibold)).foregroundStyle(ink).lineLimit(1).fixedSize()
                     .padding(.horizontal, 14).frame(minHeight: 36).background(.white.opacity(0.92), in: Capsule())
                 }
+                .buttonStyle(.plain)
+                .sheet(isPresented: $picking) { DeadlineSheet(s: s, deadline: $deadline, clock: $clock) }
                 .accessibilityIdentifier("frist")
             }
         }
         .sensoryFeedback(.selection, trigger: hours)
-    }
-
-    /// Et nyt klokkeslæt gælder den valgte dag. Er der ingen frist, eller er tidspunktet passeret, bliver det den næste gang, klokken er så mange
-    func move(_ hour: Int) {
-        clock = hour
-        let next = s.hours.dropFirst().filter { $0.hour == hour }.map(\.start)
-        deadline = next.first { t in deadline.map { t >= dk.startOfDay(for: $0) } ?? true } ?? next.last
     }
 
     /// Mørk skrift på de hvide knapper. Hvidt er kun brugt til det, man kan trykke på
@@ -524,6 +509,54 @@ struct GraphCard: View {
 }
 
 /// Hele ugen på én gang, som på hjemmesiden: en række pr. dag og et felt pr. time. Den stiplede streg er der, hvor prognosen begynder
+/// "Færdig senest": ét hjul til dagen og ét til klokkeslættet, som i iPhones ur. Rådet øverst følger med, mens man drejer
+struct DeadlineSheet: View {
+    let s: Snapshot
+    @Binding var deadline: Date?
+    @Binding var clock: Int
+    @Environment(\.dismiss) var dismiss
+
+    var body: some View {
+        let days = Set(s.hours.dropFirst().map { dk.startOfDay(for: $0.start) }).sorted()
+        VStack(spacing: 6) {
+            Text("Færdig senest").font(.headline).padding(.top, 22)
+            VStack(spacing: 2) {
+                if let b = s.best {
+                    Text("\(s.place.hasCar ? "Lad" : "Billigst") \(dayNameLong(b.start, from: s.date)) kl. \(b.span)").font(.title3.weight(.semibold))
+                    Text("\(b.known ? "" : "ca. ")" + (s.place.hasCar ? "\(whole(b.price * Double(s.place.hours) * s.place.kw)) kr, " : "") + "\(kr(b.price)) kr/kWh").font(.subheadline).foregroundStyle(.secondary)
+                } else {
+                    Text("Kan ikke nås").font(.title3.weight(.semibold))
+                    Text("Vælg et senere tidspunkt eller færre timer.").font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
+            .lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(.green).accessibilityElement(children: .combine).accessibilityIdentifier("frist-raad")
+            HStack(spacing: 0) {
+                Picker("Dag", selection: Binding(get: { deadline.map { dk.startOfDay(for: $0) } }, set: { set($0, clock) })) {
+                    Text("Når som helst").tag(Date?.none)
+                    ForEach(days, id: \.self) { Text(dayNameLong($0, from: s.date).capFirst).tag(Date?.some($0)) }
+                }
+                Picker("Klokkeslæt", selection: Binding(get: { clock }, set: { clock = $0; if let d = deadline { set(dk.startOfDay(for: d), $0) } })) {
+                    ForEach(0..<24, id: \.self) { Text("kl. \(two($0))").tag($0) }
+                }
+                .disabled(deadline == nil).opacity(deadline == nil ? 0.3 : 1)
+            }
+            .pickerStyle(.wheel).lineLimit(1).minimumScaleFactor(0.8)
+            Button { dismiss() } label: { Text("OK").font(.headline).frame(maxWidth: .infinity, minHeight: 34) }
+                .buttonStyle(.borderedProminent).tint(.green).accessibilityIdentifier("frist-ok")
+        }
+        .padding(.horizontal, 20).padding(.bottom, 12)
+        .presentationDetents([.height(430)]).presentationDragIndicator(.visible)
+        .preferredColorScheme(.dark)
+    }
+
+    /// Er klokkeslættet passeret i dag, bliver det dagen efter. Rækker prognosen ikke så langt, bliver det den sidste dag, den kan
+    func set(_ day: Date?, _ hour: Int) {
+        guard let day else { deadline = nil; return }
+        let times = s.hours.dropFirst().map(\.start).filter { dk.component(.hour, from: $0) == hour }
+        deadline = times.first { $0 >= day } ?? times.last
+    }
+}
+
 let CHOSEN = Color(red: 0.05, green: 0.10, blue: 0.22)  // den valgte time i ugen
 
 struct WeekGrid: View {

@@ -85,14 +85,14 @@ final class Tryk: XCTestCase {
         let menu = app.buttons["frist"].firstMatch
         XCTAssert(menu.isHittable, "Bedste tidspunkt er ikke synligt uden at rulle")
         menu.tap(); sleep(2); shot("b3-frist")
-        app.buttons["I morgen kl. 07"].firstMatch.tap(); sleep(3); shot("b4-frist-valgt")
-        // Et andet klokkeslæt gælder samme dag, og bagefter tilbage til kl. 07
+        let wheels = app.pickerWheels, advice = app.descendants(matching: .any)["frist-raad"].firstMatch
         for h in ["kl. 05", "kl. 07"] {
-            menu.tap(); sleep(2); app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Andet klokkeslæt'")).firstMatch.tap(); sleep(2)
-            if h == "kl. 05" { shot("b4b-klokkeslaet") }
-            app.buttons[h].firstMatch.tap(); sleep(3); print("RESULTAT frist: \(menu.label)")
-            XCTAssert(menu.label.contains("I morgen " + h), "Fristen blev \(menu.label)")
+            wheels.element(boundBy: 0).adjust(toPickerWheelValue: "I morgen"); sleep(1)
+            wheels.element(boundBy: 1).adjust(toPickerWheelValue: h); sleep(2)
+            print("RESULTAT råd ved \(h): \(advice.label)"); if h == "kl. 05" { shot("b4b-klokkeslaet") }
         }
+        app.buttons["frist-ok"].firstMatch.tap(); sleep(3); shot("b4-frist-valgt"); print("RESULTAT frist: \(menu.label)")
+        XCTAssert(menu.label.contains("I morgen kl. 07"), "Fristen blev \(menu.label)")
         let before = app.buttons["Flere timer"].firstMatch.value as? String ?? ""
         app.buttons["Flere timer"].firstMatch.tap(); sleep(2); shot("b1-flere-timer")
         XCTAssert(app.buttons["Flere timer"].firstMatch.value as? String != before, "Plus ændrede ikke antal timer")
@@ -255,6 +255,7 @@ final class Tryk: XCTestCase {
         sleep(5); shot("k1-stor")
         let unsure = app.buttons["usikkerhed"].firstMatch
         if unsure.exists { unsure.tap(); sleep(2); shot("k2-stor-usikkerhed") }
+        app.buttons["frist"].firstMatch.tap(); sleep(3); shot("k2b-stor-frist"); app.buttons["frist-ok"].firstMatch.tap(); sleep(2)
         app.swipeUp(); sleep(3); shot("k3-stor-ned")
         // Ingen linjer må knække i "Hvor god er den?"
         app.terminate(); app.launchArguments += ["-om"]; app.launch()
