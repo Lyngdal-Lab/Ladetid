@@ -27,3 +27,4 @@ if not ask("GET", f"reviewSubmissions/{s}/items")["data"]:
 r = ask("PATCH", f"reviewSubmissions/{s}", json={"data": {"type": "reviewSubmissions", "id": s, "attributes": {"submitted": True}}})
 print("SENDT:", r["data"]["attributes"].get("state"), r["data"]["attributes"].get("submittedDate"))
 # Sendt efter Rasmus' ja: version 1.1, 30.12.2026
+# Sendt efter Rasmus' ønske i stedet for 1.1: version 1.2, 30.12.2026
