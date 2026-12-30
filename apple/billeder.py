@@ -1,4 +1,4 @@
-"""Lægger skærmbillederne fra apple/billeder ind som kladde i App Store Connect og vælger den nyeste udgave af appen. Sender intet til kontrol."""
+"""Lægger skærmbillederne fra apple/billeder ind som kladde i App Store Connect. Sender intet til kontrol. Udgaven vælges af kladde.py."""
 import hashlib, time
 from pathlib import Path
 import requests
@@ -30,17 +30,13 @@ for prefix, kind in SIZES.items():
                              data=data[o["offset"]:o["offset"] + o["length"]], timeout=120).raise_for_status()
         ask("PATCH", f"appScreenshots/{s['id']}", json={"data": {"type": "appScreenshots", "id": s["id"], "attributes": {"uploaded": True, "sourceFileChecksum": md5}}})
 
-# Rækkefølgen i App Store følger tallet i filnavnet (1-5)
+# Rækkefølgen i App Store følger tallet i filnavnet (1-6)
 for kind in SIZES.values():
     pics = sorted(ask("GET", f"appScreenshotSets/{sets[kind]}/appScreenshots")["data"], key=lambda x: x["attributes"]["fileName"])
     ask("PATCH", f"appScreenshotSets/{sets[kind]}/relationships/appScreenshots", json={"data": [{"type": "appScreenshots", "id": x["id"]} for x in pics]})
 
-build = next(b for b in ask("GET", f"builds?filter[app]={app}&sort=-uploadedDate&limit=1")["data"])
-ask("PATCH", f"appStoreVersions/{version['id']}", json={"data": {"type": "appStoreVersions", "id": version["id"], "relationships": {"build": {"data": {"type": "builds", "id": build["id"]}}}}})
-print("Udgave valgt:", build["attributes"]["version"])
 time.sleep(45)
 for kind in SIZES.values():
     print(kind, [(s["attributes"]["fileName"], s["attributes"]["assetDeliveryState"]["state"], s["attributes"]["assetDeliveryState"].get("errors")) for s in ask("GET", f"appScreenshotSets/{sets[kind]}/appScreenshots")["data"]])
 t = ask("GET", f"appStoreVersionLocalizations/{text}")["data"]["attributes"]
 print("Tekst hos Apple:", t["description"][:60], "| eftermiddag:", "i løbet af eftermiddagen" in t["description"], "|", len(t["keywords"].encode()))
-print("TestFlight-udgave:", build["attributes"]["version"], build["attributes"]["processingState"])
