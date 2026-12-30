@@ -953,7 +953,8 @@ let data,
   deadline = 0,
   deadlineHour = 7, // klokkeslættet i "Færdig senest"
   firstDraw = true,
-  hourWidth = 10, // en times bredde i grafen. Ændres ved at knibe
+  hourWidth = 0, // en times bredde i grafen, når man har zoomet. 0 er hele ugen på én gang
+  shownWidth = 10, // bredden, grafen sidst er tegnet med
   shownBest = 0, // starten på den ladetid, grafen sidst er rullet hen til
   keepPlace = null; // [timens nummer, dens plads på skærmen], når grafen er tegnet om efter et knib
 // Hent valgene fra telefonen. "ladetid2" er formatet fra før, man kunne have flere steder.
@@ -1227,7 +1228,8 @@ function draw() {
   // Den er bygget som SVG-tekst. x(i) og y(pris) giver pladsen på tegningen.
   // riskBlocks er sammenhængende perioder med risiko for over 4 kr. De får hver én trekant.
   // Når ugen er knebet sammen, er der færre klokkeslæt og kortere navne på dagene
-  const barWidth = hourWidth,
+  // Grafen begynder altid med hele ugen. $("sc") har ingen bredde, mens den er skjult, og så gættes der på en telefon
+  const barWidth = (shownWidth = Math.max((($('sc').clientWidth || 340) - 60) / hours.length, hourWidth)),
     every = barWidth >= 5 ? 6 : barWidth >= 3 ? 12 : 24,
     dayWidth = 24 * barWidth,
     thick = barWidth < 5 ? 2.4 : 3.4,
@@ -1333,7 +1335,7 @@ function draw() {
   chart.onpointermove = e => {
     if (e.pointerType == 'mouse') showAt(e);
   };
-  $('read').innerHTML = '<b>Tryk på en time</b><span>for at se prisen og usikkerheden.</span>';
+  $('read').innerHTML = '<b>Tryk på en time</b><span>for at se prisen. Zoom ind med to fingre.</span>';
   // --- "7 dage": et felt pr. time, en række pr. dag ---
   const ps = hours.map(r => r.p),
     lo = Math.min(...ps),
@@ -2088,9 +2090,9 @@ const loadData = () =>
       if (e.touches.length != 2 || !svg) return;
       const place = (e.touches[0].clientX + e.touches[1].clientX) / 2 - sc.getBoundingClientRect().left,
         full = +svg.getAttribute('width');
-      pinch = { svg, gap: gap(e), place, full, at: sc.scrollLeft + place, from: hourWidth, to: hourWidth };
-      // Smallest: hele ugen fylder præcis grafens bredde
-      pinch.least = Math.min(10, (sc.clientWidth - axis - 16) / ((full - axis - 16) / hourWidth));
+      pinch = { svg, gap: gap(e), place, full, at: sc.scrollLeft + place, from: shownWidth, to: shownWidth };
+      // Mindst: hele ugen fylder præcis grafens bredde
+      pinch.least = (sc.clientWidth - axis - 16) / ((full - axis - 16) / shownWidth);
     },
     { passive: true },
   );
@@ -2109,12 +2111,32 @@ const loadData = () =>
   const stop = () => {
     if (!pinch) return;
     keepPlace = [(pinch.at - axis) / pinch.from, pinch.place];
-    hourWidth = pinch.to;
+    hourWidth = pinch.to > pinch.least * 1.03 ? pinch.to : 0;
     pinch = null;
     draw();
   };
   sc.addEventListener('touchend', stop);
   sc.addEventListener('touchcancel', stop);
+  // På computer: to fingre på pladen, eller Ctrl og musens hjul
+  sc.addEventListener(
+    'wheel',
+    e => {
+      if (!e.ctrlKey || !data) return;
+      e.preventDefault();
+      const spot = e.clientX - sc.getBoundingClientRect().left;
+      keepPlace = [(sc.scrollLeft + spot - axis) / shownWidth, spot];
+      hourWidth = Math.min(18, shownWidth * Math.exp(-Math.max(-40, Math.min(40, e.deltaY)) / 100));
+      draw();
+    },
+    { passive: false },
+  );
+  // Hele ugen skal også passe, når telefonen vendes
+  let seen = innerWidth;
+  addEventListener('resize', () => {
+    if (innerWidth == seen || !data) return;
+    seen = innerWidth;
+    draw();
+  });
 }
 function drawInfo() {
   const areaData = data.areas[place.area],
