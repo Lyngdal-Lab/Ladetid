@@ -855,6 +855,10 @@ th + th {
 <p><b>Se alt.</b> Den regner ikke med kabler, der er ude af drift, eller stop på danske, tyske og svenske kraftværker. Noget af det kan du se under "Hvad påvirker prisen lige nu?". Den læser heller ikke nyheder.</p>
 <p><b>Kende din regning.</b> Elselskabets tillæg er kun med, hvis du selv skriver det ind, og abonnementer er ikke med.</p>
 <p>Brug prognosen til at finde de billige timer, og tjek de rigtige priser om eftermiddagen, før du lader.</p></details>
+<details class="sec tx" id="hvorfor"><summary>Hvorfor Ladetid?</summary>
+<p>Jeg hedder Rasmus, og Ladetid er mit hobbyprojekt. Jeg savnede en app uden reklamer, hvor jeg kunne se elprisen både nu og de næste dage, så jeg kunne bruge strømmen, når den er billig, blandt andet til at lade elbilen.</p>
+<p>Jeg er civilingeniør og nyder at nørde data og sammenhænge, og jeg interesserer mig for maskinlæring og AI. Derfor byggede jeg min egen prognose. Den har efterhånden taget en del timer, og jeg synes, det er skægt, hvis andre også kan få glæde af den.</p>
+<p>Mangler du noget, eller har du fundet en fejl, så skriv til <a href="mailto:ladetid@outlook.dk">ladetid@outlook.dk</a>.</p></details>
 <p class="m" style="padding:14px 4px 0;font-size:13px"><span id="inc"></span> Data: Energinet (Energi Data Service), <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>, EDF og <a href="https://www.energy-charts.info/">Energy-Charts.info</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.da">CC BY 4.0</a>). Data er regnet om til en prisprognose. CO₂-pris fra Instrat. De nyeste elpriser kan komme fra Elprisen lige nu.dk. Netselskab ud fra adresse: Green Power Denmark (elnet.dk).</p>
 <p class="m" style="padding:10px 4px 0;font-size:13px"><b>Forbehold:</b> Ladetid er et privat hobbyprojekt. Prognosen er et bud og kan ramme helt forkert, og også de kendte priser og tariffer kan indeholde fejl. Din regning fra elselskabet er den, der gælder. Du bruger appen på eget ansvar.</p>
 </main><script>
@@ -999,6 +1003,7 @@ const colorFor = v => {
 let reviewIndex = 0; // 0 = den nyeste prognose
 function drawReview() {
   const reviews = data.areas[place.area].review || [],
+    sum = (list, key) => list.reduce((total, r) => total + r[key], 0),
     newest = reviews[reviews.length - 1],
     all = newest ? [newest, ...(newest.earlier || [])] : [],
     latest = all[(reviewIndex = Math.max(0, Math.min(reviewIndex, all.length - 1)))];
@@ -1072,15 +1077,9 @@ function drawReview() {
     }<div id="rvChart">${svg}</div><div class="key" style="margin-top:4px"><span><i style="background:var(--ink)"></i>Rigtig pris</span><span><i style="background:var(--c)"></i>Prognose</span><span><i style="background:var(--c2)"></i>Usikkerhed</span></div>
  <p style="margin:12px 0 0">Prognosen ramte i gennemsnit <b>${kr(latest.mae)} kr/kWh</b> ved siden af${Math.abs(latest.bias) >= 0.05 ? ` og var mest for ${latest.bias > 0 ? 'høj' : 'lav'}` : ''}. ${latest.hit} af ${latest.n} timer lå inden for usikkerheden.</p>
  <p style="margin:8px 0 0">${extraOre < 1 ? `Den fandt døgnets billigste ${count} timer.` : `Dens valg af ${count} timer kostede ${extraOre} øre/kWh mere end døgnets billigste.`}</p>` +
-    (reviews.length > 1
-      ? `<table><tr><th>Døgn</th><th>Inden for usikkerheden</th><th>Fejl, kr/kWh</th></tr>${reviews
-          .slice(0, -1)
-          .reverse()
-          .map(
-            z =>
-              `<tr><td>${dayMonth(Date.parse(z.d + 'T12:00Z'))}</td><td>${z.hit} af ${z.n} timer</td><td>${kr(z.mae)}</td></tr>`,
-          )
-          .join('')}</table>`
+    // Ét samlet tal i stedet for en liste med alle døgn
+    (reviews.length > 2
+      ? `<p class="m" style="margin:8px 0 0">Over de seneste ${reviews.length} døgn: ${kr(sum(reviews, 'mae') / reviews.length)} kr/kWh i snit, og ${Math.round((sum(reviews, 'hit') / sum(reviews, 'n')) * 100)} % af timerne lå inden for usikkerheden. Målt på prognoser lavet to dage før.</p>`
       : '');
   // Bladr med pilene, eller stryg hen over grafen: til højre for tidligere prognoser, til venstre for senere
   const flip = k => {
