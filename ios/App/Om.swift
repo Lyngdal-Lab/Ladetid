@@ -115,10 +115,13 @@ struct ReviewView: View {
             let every = all.flatMap(rows)  // samme akse for alle, så grafen ikke hopper
             let low = min(0, every.map { min($0.lo, $0.real) }.min() ?? 0), high = max(0.5, (every.map { max($0.hi, $0.real) }.max() ?? 1) * 1.05)
             let share = Double(r.hit) / Double(max(1, r.n))
+            // Dommen ser både på fejlen, målt mod det typiske så langt frem, og på, om timerne lå inden for usikkerheden. 2 dage før er det første døgn med prognose
+            let typical = TYPICAL_ERROR[max(0, min(6, daysBefore(r) - 2))]
+            let good = share >= 0.8 && r.mae <= typical * 1.25, fair = share >= 0.5 && r.mae <= typical * 2
             VStack(alignment: .leading, spacing: 3) {
-                Label(share >= 0.8 ? "God prognose" : share >= 0.5 ? "Nogenlunde prognose" : "Den ramte ved siden af",
-                      systemImage: share >= 0.8 ? "checkmark.circle.fill" : share >= 0.5 ? "circle.lefthalf.filled" : "xmark.circle.fill")
-                    .labelStyle(Tight()).font(.title3.weight(.semibold)).foregroundStyle(share >= 0.8 ? .green : share >= 0.5 ? .yellow : .orange)
+                Label(good ? "God prognose" : fair ? "Nogenlunde prognose" : "Den ramte ved siden af",
+                      systemImage: good ? "checkmark.circle.fill" : fair ? "circle.lefthalf.filled" : "xmark.circle.fill")
+                    .labelStyle(Tight()).font(.title3.weight(.semibold)).foregroundStyle(good ? .green : fair ? .yellow : .orange)
                 Text("\(dayNameLong(day, from: now).capFirst) \(longDate(day))" + (date(r.issue).map { ", forudsagt \(longDate($0))" } ?? "")).font(.subheadline).foregroundStyle(.secondary)
             }
             .listRowSeparator(.hidden)

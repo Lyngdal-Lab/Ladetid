@@ -22,6 +22,7 @@ struct Forecast: Decodable {
         let rows: [[Double]]  // [tid, spot, lav, høj, kendt, lidt vind] uden moms
         var review: [Review] = []
         var active: [String] = []  // de kilder, modellen bruger lige nu
+        var earlier: [[Double]] = []  // dagens timer før den første række: [tid, spot]
     }
     /// Et døgn, hvor de rigtige priser er kommet. rows findes kun for det nyeste: [tid, prognose, lav, høj, rigtig pris]
     /// earlier er de tidligere prognoser for samme døgn, nyeste først
@@ -78,12 +79,13 @@ extension Forecast.Status {
     }
 }
 extension Forecast.Area {
-    enum Key: String, CodingKey { case rows, review, learning }
+    enum Key: String, CodingKey { case rows, review, learning, earlier }
     struct Learning: Decodable { let active: [String] }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: Key.self)
         self.init(rows: try c.decode([[Double]].self, forKey: .rows), review: (try? c.decode([Forecast.Review].self, forKey: .review)) ?? [],
-                  active: (try? c.decode(Learning.self, forKey: .learning).active) ?? [])
+                  active: (try? c.decode(Learning.self, forKey: .learning).active) ?? [],
+                  earlier: (try? c.decode([[Double]].self, forKey: .earlier)) ?? [])
     }
 }
 
@@ -194,7 +196,12 @@ struct Snapshot {
                 return Day(start: d, price: p.reduce(0, +) / Double(p.count), low: p.min()!, high: p.max()!, known: h.allSatisfy(\.known), risk: h.contains(where: \.risk))
             }
             .sorted { $0.start < $1.start }
-        let today = all.filter { dk.isDate($0.start, inSameDayAs: first.start) }.map(\.price)
+        // Hele døgnet, også de timer, der var gået, da prognosen blev lavet
+        let passed = (f.areas[place.area]?.earlier ?? []).filter { $0.count > 1 }.compactMap { r -> (Date, Double)? in
+            let t = Date(timeIntervalSince1970: r[0])
+            return f.addition(place, at: t).map { (t, r[1] * 1.25 + $0) }
+        }
+        let today = (passed + all.map { ($0.start, $0.price) }).filter { dk.isDate($0.0, inSameDayAs: first.start) }.map(\.1)
         high = today.max()!; low = today.min()!
 
         let n = max(1, place.hours)

@@ -86,6 +86,13 @@ final class Tryk: XCTestCase {
         XCTAssert(menu.isHittable, "Bedste tidspunkt er ikke synligt uden at rulle")
         menu.tap(); sleep(2); shot("b3-frist")
         app.buttons["I morgen kl. 07"].firstMatch.tap(); sleep(3); shot("b4-frist-valgt")
+        // Et andet klokkeslæt gælder samme dag, og bagefter tilbage til kl. 07
+        for h in ["kl. 05", "kl. 07"] {
+            menu.tap(); sleep(2); app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Andet klokkeslæt'")).firstMatch.tap(); sleep(2)
+            if h == "kl. 05" { shot("b4b-klokkeslaet") }
+            app.buttons[h].firstMatch.tap(); sleep(3); print("RESULTAT frist: \(menu.label)")
+            XCTAssert(menu.label.contains("I morgen " + h), "Fristen blev \(menu.label)")
+        }
         let before = app.buttons["Flere timer"].firstMatch.value as? String ?? ""
         app.buttons["Flere timer"].firstMatch.tap(); sleep(2); shot("b1-flere-timer")
         XCTAssert(app.buttons["Flere timer"].firstMatch.value as? String != before, "Plus ændrede ikke antal timer")
@@ -174,10 +181,10 @@ final class Tryk: XCTestCase {
         // Billigst i nat kl. 02-06: varslet skal komme kl. 20 aftenen før
         var n = plan(at(0, 12)) { (26..<30).contains($0) ? 0.5 : 2 }
         XCTAssertEqual(n.map(\.fire), [at(0, 20)]); XCTAssertEqual(n.first?.title, "Lad bilen i nat kl. 02–06")
-        XCTAssertEqual(n.first?.body, "Ugens billigste tidspunkt: 0,50 kr/kWh, i alt 22 kr for 44 kWh.")
+        XCTAssertEqual(n.first?.body, "0,50 kr/kWh, i alt 22 kr for 44 kWh. Ugens billigste tidspunkt.")
         // Billigst midt på dagen: en time før. Dagen er kun forudsagt, og det skal stå der
         n = plan(at(0, 12)) { (84..<88).contains($0) ? 0.5 : 2 }
-        XCTAssertEqual(n.map(\.fire), [at(3, 11)]); XCTAssertEqual(n.first?.title, "Lad bilen i dag kl. 12–16"); XCTAssert(n.first!.body.contains("prognose fra 30/12"))
+        XCTAssertEqual(n.map(\.fire), [at(3, 11)]); XCTAssertEqual(n.first?.title, "Lad bilen i dag kl. 12–16"); XCTAssert(n.first!.body.hasPrefix("Prognose: ca. 0,50 kr/kWh")); XCTAssert(n.first!.body.contains("Lavet 30/12"))
         // Begynder kl. 23 og kl. 08: begge ligger for sent eller tidligt til en time før
         XCTAssertEqual(noticeTime(at(1, 23)), at(1, 20)); XCTAssertEqual(noticeTime(at(1, 8)), at(0, 20)); XCTAssertEqual(noticeTime(at(1, 9)), at(1, 8)); XCTAssertEqual(noticeTime(at(1, 21)), at(1, 20))
         // Er de billigste timer i gang, kommer der intet varsel
@@ -189,6 +196,12 @@ final class Tryk: XCTestCase {
         // Under grænsen, slået fra, og alt dyrt
         XCTAssertEqual(plan(at(0, 12), { _ in 2.9 }, good: false, high: true), []); XCTAssertEqual(plan(at(0, 12), { _ in 4 }, good: false), [])
         XCTAssertEqual(Set(plan(at(0, 12), { _ in 4 }, good: false, high: true).map(\.id)).count, 6)
+        // Døgnets laveste pris skal være med, også når den lå før den første række
+        var f = forecast { $0 < 2 ? 0.3 : 2 }
+        let early = Array(f.areas["DK1"]!.rows.prefix(9)), rest = Array(f.areas["DK1"]!.rows.dropFirst(9))
+        f = Forecast(updated: "", areas: ["DK1": .init(rows: rest, earlier: early.map { [$0[0], $0[1]] })], fees: f.fees, grids: f.grids)
+        XCTAssertEqual(Snapshot(f, place: Place(), at: at(0, 12))!.low, 0.3, accuracy: 0.001)
+        XCTAssertEqual(Snapshot(f, place: Place(), at: at(1, 12))!.low, 2, accuracy: 0.001)
         print("RESULTAT varselplan: færdig")
     }
 

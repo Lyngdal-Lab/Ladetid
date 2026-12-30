@@ -236,6 +236,7 @@ struct BestCard: View {
     let s: Snapshot
     @Binding var hours: Int
     @Binding var deadline: Date?
+    @AppStorage("fristtime") var clock = 7  // klokkeslættet i "Færdig senest"
 
     /// Er forklaringen af usikkerheden foldet ud?
     @State var open = false
@@ -305,15 +306,20 @@ struct BestCard: View {
             HStack {
                 Text("Færdig senest").font(.body.weight(.medium))
                 Spacer()
-                // Hver morgen kl. 07 i ugen, som på websiden
+                // Hver dag i ugen på det valgte klokkeslæt, som på websiden
                 Menu {
                     Button("Når som helst i ugen") { deadline = nil }
-                    ForEach(s.hours.dropFirst().filter { $0.hour == 7 }) { h in
-                        Button("\(dayNameLong(h.start, from: s.date).capFirst) kl. 07") { deadline = h.start }
+                    ForEach(s.hours.dropFirst().filter { $0.hour == clock }) { h in
+                        Button("\(dayNameLong(h.start, from: s.date).capFirst) kl. \(two(clock))") { deadline = h.start }
                     }
+                    Divider()
+                    Picker("Andet klokkeslæt", selection: Binding(get: { clock }, set: move)) {
+                        ForEach(0..<24, id: \.self) { Text("kl. \(two($0))").tag($0) }
+                    }
+                    .pickerStyle(.menu)
                 } label: {
                     HStack(spacing: 6) {
-                        Text(deadline.map { "\(dayNameLong($0, from: s.date).capFirst) kl. 07" } ?? "Når som helst")
+                        Text(deadline.map { "\(dayNameLong($0, from: s.date).capFirst) kl. \(two(dk.component(.hour, from: $0)))" } ?? "Når som helst")
                         Image(systemName: "chevron.down").font(.caption.weight(.bold))
                     }
                     .font(.subheadline.weight(.semibold)).foregroundStyle(ink).lineLimit(1).fixedSize()
@@ -323,6 +329,13 @@ struct BestCard: View {
             }
         }
         .sensoryFeedback(.selection, trigger: hours)
+    }
+
+    /// Et nyt klokkeslæt gælder den valgte dag. Er der ingen frist, eller er tidspunktet passeret, bliver det den næste gang, klokken er så mange
+    func move(_ hour: Int) {
+        clock = hour
+        let next = s.hours.dropFirst().filter { $0.hour == hour }.map(\.start)
+        deadline = next.first { t in deadline.map { t >= dk.startOfDay(for: $0) } ?? true } ?? next.last
     }
 
     /// Mørk skrift på de hvide knapper. Hvidt er kun brugt til det, man kan trykke på
@@ -417,6 +430,9 @@ struct GraphCard: View {
                 key(s.place.hasCar ? "Bedste ladetid" : "Billigst") {
                     RoundedRectangle(cornerRadius: 3).fill(.white.opacity(week ? 0 : 0.3)).stroke(.white, lineWidth: week ? 1.5 : 0).frame(width: week ? 9 : 14, height: 12)
                 }
+                if week, hour != nil || !chosen.isEmpty {
+                    key("Valgt") { RoundedRectangle(cornerRadius: 3).fill(barColor(1.4)).stroke(CHOSEN, lineWidth: 2).frame(width: 9, height: 12) }
+                }
             }
             .font(.caption).lineLimit(1).dynamicTypeSize(...DynamicTypeSize.large).accessibilityHidden(true)  // samme størrelse på alle tre, så de kan stå på én linje
             if let warning {
@@ -508,6 +524,8 @@ struct GraphCard: View {
 }
 
 /// Hele ugen på én gang, som på hjemmesiden: en række pr. dag og et felt pr. time. Den stiplede streg er der, hvor prognosen begynder
+let CHOSEN = Color(red: 0.05, green: 0.10, blue: 0.22)  // den valgte time i ugen
+
 struct WeekGrid: View {
     let s: Snapshot, hour: Hour?, chosen: [Hour]
     let pick: (Date) -> Void
@@ -542,8 +560,9 @@ struct WeekGrid: View {
                 c.fill(box, with: .color(barColor(h.price)))
                 let best = s.best.map { $0.start <= h.start && h.start < $0.end } ?? false
                 let marked = h.id == hour?.id || chosen.contains { $0.id == h.id }
-                // Det, man selv har valgt, står tydeligst. Så længe er rammen om bedste periode svagere
-                if marked || best { c.stroke(box, with: .color(.white.opacity(marked || (hour == nil && chosen.isEmpty) ? 1 : 0.55)), lineWidth: marked ? 2.5 : 1.8) }
+                // Hvid ramme er altid rådet. Det, man selv har valgt, får en mørk ramme, så de to ikke kan forveksles
+                if best { c.stroke(box, with: .color(.white), lineWidth: 1.8) }
+                if marked { c.stroke(Path(roundedRect: box.boundingRect.insetBy(dx: best ? 2 : 0.8, dy: best ? 2 : 0.8), cornerRadius: 2), with: .color(CHOSEN), lineWidth: 2.4) }
                 if h.risk { c.draw(Text(Image(systemName: "exclamationmark.triangle.fill")).font(.system(size: 9)).foregroundStyle(.white), at: CGPoint(x: label + (CGFloat(h.hour) + 0.5) * w, y: top + row / 2)) }
             }
         }

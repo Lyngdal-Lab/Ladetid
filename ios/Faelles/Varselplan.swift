@@ -24,14 +24,15 @@ func notices(_ f: Forecast, place: Place, good: Bool, high: Bool, limit: Double,
         let night = dk.component(.hour, from: start) < 6 || dk.component(.hour, from: start) >= 22
         return (night ? "i nat" : dk.isDate(start, inSameDayAs: fire) ? "i dag" : "i morgen") + " kl. " + span
     }
-    let unsure = " Det er en prognose fra \(dk.component(.day, from: now))/\(dk.component(.month, from: now)). Åbn appen for de nyeste priser."
+    // "Prognose" står først, for telefonen klipper slutningen af
+    let unsure = " Lavet \(dk.component(.day, from: now))/\(dk.component(.month, from: now)), så åbn appen for de nyeste priser."
 
     if good, let b = s.best, b.start > now {
         let ca = b.known ? "" : "ca. ", kwh = Double(place.hours) * place.kw
         let cost = place.hasCar ? ", i alt \(ca)\(Int((b.price * kwh).rounded())) kr for \(Int(kwh.rounded())) kWh" : ""
         out.append(Notice(id: "lad-\(Int(b.start.timeIntervalSince1970))", fire: noticeTime(b.start),
                           title: (place.hasCar ? "Lad bilen " : "Billig strøm ") + when(b.start, b.end),
-                          body: "Ugens billigste tidspunkt: \(ca)\(kr(b.price)) kr/kWh\(cost)." + (b.known ? "" : unsure)))
+                          body: (b.known ? "" : "Prognose: ") + "\(ca)\(kr(b.price)) kr/kWh\(cost). Ugens billigste tidspunkt." + (b.known ? "" : unsure)))
     }
     if high {
         for (_, day) in Dictionary(grouping: s.hours, by: { dk.startOfDay(for: $0.start) }) {
@@ -45,7 +46,7 @@ func notices(_ f: Forecast, place: Place, good: Bool, high: Bool, limit: Double,
             let known = h[a...z].allSatisfy(\.known)
             out.append(Notice(id: "dyr-\(Int(h[a].start.timeIntervalSince1970))", fire: noticeTime(h[a].start),
                               title: "Dyr strøm " + when(h[a].start, h[z].start.addingTimeInterval(3600)),
-                              body: "Op til \(known ? "" : "ca. ")\(kr(h[top].price)) kr/kWh. Vent med det, der kan vente." + (known ? "" : unsure)))
+                              body: "\(known ? "Op til " : "Prognose: op til ca. ")\(kr(h[top].price)) kr/kWh. Vent med det, der kan vente." + (known ? "" : unsure)))
         }
     }
     return out.sorted { $0.fire < $1.fire }
