@@ -350,7 +350,13 @@ struct GraphCard: View {
     @AppStorage("ugevisning") var week = false
 
     // Mål i punkter. bar er bredden af en time. Kurven ligger mellem top og bottom, og derunder er der klokkeslæt og dage
-    let bar: CGFloat = 11, top: CGFloat = 24, bottom: CGFloat = 178, height: CGFloat = 234
+    // Knib sammen for at se hele ugen, og spred fingrene for at komme tæt på. Bredden huskes
+    @AppStorage("timebredde") var saved = 11.0
+    @State var pinch: (bar: CGFloat, hour: Int, place: CGFloat)?  // ved knibets begyndelse: bredden, timen under fingrene og dens plads på skærmen
+    @State var spot = Spot()
+    final class Spot { var left: CGFloat = 0, width: CGFloat = 300 }  // hvor langt der er rullet. En klasse, så rulning ikke tegner alt forfra
+    var bar: CGFloat { min(18, max(spot.width / CGFloat(max(1, s.hours.count)), CGFloat(saved))) }
+    let top: CGFloat = 24, bottom: CGFloat = 178, height: CGFloat = 234
 
     var body: some View {
         let chosen = focus.map { f in s.hours.filter { $0.start >= f.start && $0.start < f.end } } ?? []
@@ -394,19 +400,38 @@ struct GraphCard: View {
                                 .frame(width: CGFloat(s.hours.count) * bar, height: height)
                                 // Usynlige mærker, ét pr. time, så grafen kan rulle hen til en periode
                                 .background { HStack(spacing: 0) { ForEach(s.hours) { h in Color.clear.frame(width: bar).id(h.id) } } }
+                                .background {
+                                    GeometryReader { g in
+                                        let left = g.frame(in: .named("rul")).minX
+                                        Color.clear.onAppear { spot.left = left }.onChange(of: left) { _, v in spot.left = v }
+                                    }
+                                }
                                 .contentShape(Rectangle())
+                                .simultaneousGesture(MagnifyGesture(minimumScaleDelta: 0.02)
+                                    .onChanged { g in
+                                        if pinch == nil {
+                                            let i = min(max(0, Int(g.startLocation.x / bar)), s.hours.count - 1)
+                                            pinch = (bar, i, min(1, max(0, (g.startLocation.x + spot.left) / spot.width)))
+                                        }
+                                        guard let p = pinch else { return }
+                                        saved = Double(min(18, max(spot.width / CGFloat(s.hours.count), p.bar * g.magnification)))
+                                        scroll.scrollTo(s.hours[p.hour].id, anchor: UnitPoint(x: p.place, y: 0))  // timen bliver under fingrene
+                                    }
+                                    .onEnded { _ in pinch = nil })
                                 .onTapGesture { p in
                                     focus = nil
                                     picked = s.hours[min(max(0, Int(p.x / bar)), s.hours.count - 1)].start
                                 }
                         }
+                        .coordinateSpace(.named("rul"))
+                        .background { GeometryReader { g in Color.clear.onAppear { spot.width = g.size.width }.onChange(of: g.size.width) { _, v in spot.width = v } } }
                         .onChange(of: focus?.id) { withAnimation { jump(scroll, chosen) } }
                         .onChange(of: s.best?.start) { withAnimation { jump(scroll, advice) } }
                         .onChange(of: s.place.hours) { withAnimation { jump(scroll, advice) } }
                         .onAppear { jump(scroll, chosen.isEmpty ? hour.map { [$0] } ?? advice : chosen) }
                     }
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Graf over elprisen time for time").accessibilityIdentifier("graf")
+                    .accessibilityLabel("Graf over elprisen time for time").accessibilityHint("Knib for at se hele ugen").accessibilityIdentifier("graf")
                 }
             }
             HStack(spacing: 12) {
@@ -471,17 +496,19 @@ struct GraphCard: View {
             let n = s.hours.filter { $0.start >= b.start && $0.start < b.end }.count
             c.fill(Path(roundedRect: CGRect(x: x(i), y: top, width: CGFloat(n) * bar, height: bottom - top), cornerRadius: 5), with: .color(.white.opacity(0.14)))
         }
+        // Jo smallere timerne er, jo færre tekster er der plads til
+        let every = [6, 12].first { CGFloat($0) * bar >= 30 }, day = 24 * bar, thick: CGFloat = bar < 5 ? 2.4 : 3.4
         for (i, h) in s.hours.enumerated() {
             if h.id == hour?.id { c.fill(Path(CGRect(x: x(i), y: top, width: bar, height: bottom - top)), with: .color(.white.opacity(0.35))) }
             // Klokkeslæt hver sjette time, og dagen under midnat
-            if h.hour % 6 == 0 {
+            if let every, h.hour % every == 0 {
                 line(x(i), bottom, x(i), bottom + 5, 0.5)
                 text(two(h.hour), h.hour == 0 ? x(i) + 3 : x(i), bottom + 14, anchor: h.hour == 0 || i == 0 ? .leading : .center)
             }
             if h.hour == 0 { line(x(i), top, x(i), height, 0.2) }
-            if h.hour == 0 || (i == 0 && h.hour < 16) {
-                text(dayNameLong(h.start, from: s.date).capFirst, x(i) + 3, bottom + 31, bold: true, opacity: 1)
-                text(h.known ? "Kendt pris" : "Prognose", x(i) + 3, bottom + 46)
+            if h.hour == 0 || (i == 0 && CGFloat(24 - h.hour) * bar > 88) {
+                text(day < 80 ? dayName(h.start, from: s.date, short: true).capFirst : dayNameLong(h.start, from: s.date).capFirst, x(i) + 3, bottom + 31, bold: true, opacity: 1)
+                if day >= 70 { text(h.known ? "Kendt pris" : "Prognose", x(i) + 3, bottom + 46) }
             }
         }
         // Kurven går gennem midten af hver time. Farven følger højden, altså prisen
@@ -503,9 +530,9 @@ struct GraphCard: View {
         let path = curve([CGPoint(x: 0, y: all[0].y)] + all + [CGPoint(x: size.width, y: all.last!.y)])
         c.drawLayer { g in
             g.addFilter(.blur(radius: 5))
-            g.stroke(path, with: colors(0.8), lineWidth: 7)
+            g.stroke(path, with: colors(0.8), lineWidth: thick * 2)
         }
-        c.stroke(path, with: colors(1), style: StrokeStyle(lineWidth: 3.4, lineCap: .round, lineJoin: .round))
+        c.stroke(path, with: colors(1), style: StrokeStyle(lineWidth: thick, lineCap: .round, lineJoin: .round))
         func dot(_ p: CGPoint) {
             c.fill(Path(ellipseIn: CGRect(x: p.x - 8, y: p.y - 8, width: 16, height: 16)), with: .color(barColor(0.5).opacity(0.35)))
             c.fill(Path(ellipseIn: CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8)), with: .color(.white))
@@ -513,7 +540,7 @@ struct GraphCard: View {
         // De bedste timer er hvide, og lynet står over den billigste
         if let b = s.best, let i = s.hours.firstIndex(where: { $0.start >= b.start }) {
             let r = i..<(s.hours.firstIndex { $0.start >= b.end } ?? s.hours.count)
-            c.stroke(curve(points(r, \.price)), with: .color(.white), style: StrokeStyle(lineWidth: 3.4, lineCap: .round))
+            c.stroke(curve(points(r, \.price)), with: .color(.white), style: StrokeStyle(lineWidth: thick, lineCap: .round))
             let p = all[r.min { s.hours[$0].price < s.hours[$1].price }!]
             dot(p)
             c.draw(Text(Image(systemName: "bolt.fill")).font(.system(size: 19)).foregroundStyle(BOLT), at: CGPoint(x: p.x, y: max(top + 10, p.y - 25)))

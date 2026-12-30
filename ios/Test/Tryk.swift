@@ -125,6 +125,10 @@ final class Tryk: XCTestCase {
         daily.tap(); sleep(4); shot("h3-uge-periode")
         for _ in 0..<3 where !app.buttons["Graf"].firstMatch.isHittable { app.swipeDown(velocity: .slow); sleep(2) }
         app.buttons["Graf"].firstMatch.tap(); sleep(3); shot("h4-graf-igen")
+        // Knib: hele ugen skal kunne ses på én gang, og bagefter tæt på igen
+        for _ in 0..<3 where !graph.isHittable { app.swipeDown(velocity: .slow); sleep(2) }
+        graph.pinch(withScale: 0.15, velocity: -1.5); sleep(3); shot("h5-knebet-ud"); print("RESULTAT bredde hele ugen: \(graph.frame.width)")
+        graph.pinch(withScale: 6, velocity: 3); sleep(3); shot("h6-knebet-ind"); print("RESULTAT bredde tæt på: \(graph.frame.width)")
         print("RESULTAT forside: færdig")
     }
 
