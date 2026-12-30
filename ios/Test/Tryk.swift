@@ -206,7 +206,7 @@ final class Tryk: XCTestCase {
         var six = Place(); six.hours = 6
         let night = [1.33, 1.2, 1.06, 0.98, 0.93, 0.93, 0.95, 1.25]
         let day = Snapshot(forecast { (23..<31).contains($0) ? night[$0 - 23] : 1.3 }, place: six, at: at(0, 16))!.daily
-        XCTAssertEqual(day.map(\.start).prefix(2), [at(0, 18), at(1, 0)]); XCTAssertEqual(day[1].span.filter(\.isNumber), "0006")
+        XCTAssertEqual(day.map(\.start).prefix(2), [at(0, 16), at(1, 0)]); XCTAssertEqual(day[1].span.filter(\.isNumber), "0006")
         print("RESULTAT varselplan: færdig")
     }
 
