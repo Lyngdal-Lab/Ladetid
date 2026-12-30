@@ -74,3 +74,4 @@ w = ask("GET", f"appStoreVersions/{version}?include=build")
 n = ask("GET", f"appStoreVersions/{version}/appStoreReviewDetail")["data"]["attributes"]["notes"]
 print("TJEK:", w["data"]["attributes"]["versionString"], w["data"]["attributes"]["appStoreState"], w["data"]["attributes"]["releaseType"],
       "| build", [x["attributes"]["version"] for x in w.get("included", [])], "| noter ens:", n.strip() == parts["Besked til Apples kontrol"], len(n), "tegn")
+# Version 1.2 lagt i kladden 30.12.2026
