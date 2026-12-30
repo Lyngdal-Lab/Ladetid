@@ -182,10 +182,11 @@ final class Tryk: XCTestCase {
             print("RESULTAT nyhed \(name): \(t.exists ? t.label : "MANGLER")")
         }
         shot("c2b-nyheder"); app.swipeDown(velocity: .slow); sleep(2); shot("c2c-nyheder")
-        app.swipeUp(); sleep(3); app.swipeUp(); sleep(3); shot("c3-om")
-        XCTAssert(app.descendants(matching: .any)["Privatlivspolitik"].firstMatch.exists, "Mangler link til privatlivspolitikken")
         for (k, name) in ["Sådan bliver prisen forudsagt", "Det kan den ikke", "Kilder og licenser", "Privatlivspolitik", "Hjælp og kontakt"].enumerated() {
             let b = app.buttons[name].firstMatch
+            // Rækker uden for skærmen findes ikke endnu, så der rulles først ned og derefter op
+            for _ in 0..<4 where !(b.exists && b.isHittable) { app.swipeUp(velocity: .slow); sleep(2) }
+            for _ in 0..<6 where !(b.exists && b.isHittable) { app.swipeDown(velocity: .slow); sleep(2) }
             XCTAssert(b.waitForExistence(timeout: 20), "Mangler " + name)
             b.tap(); sleep(4); shot("c\(k + 4)-side")
             app.navigationBars.buttons.firstMatch.tap(); sleep(3)
