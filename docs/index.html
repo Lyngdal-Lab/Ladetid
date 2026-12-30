@@ -674,6 +674,12 @@ svg .d {
   white-space: nowrap;
 }
 
+/* Nyheder, der kan foldes ud */
+.fact { border-bottom: 1px solid var(--line, #8883); }
+.fact:last-child { border: 0; }
+.fact summary { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; font-size: inherit; font-weight: 400; }
+.fact summary span { text-align: right; margin-left: auto; white-space: nowrap; }
+.fact p { margin: 0 0 10px; }
 /* Bedste periode hver dag */
 .day {
   all: unset;
@@ -2056,8 +2062,9 @@ function drawInfo() {
   // "Hvad påvirker prisen lige nu?": et afsnit pr. emne med tallet, hvor nyt det er, og om prognosen bruger det.
   // Tallene ligger i status i data.json. Mangler en kilde, vises afsnittet ikke
   const day = d => new Date(d + 'T12:00').toLocaleDateString('da-DK', { day: 'numeric', month: 'long' }),
-    fact = (title, text, small) =>
-      `<p style="margin:0 0 10px"><b>${title}:</b> ${text} <span class="m">${small}</span></p>`,
+    // Kun overskriften og det vigtigste tal. Resten foldes ud med et tryk
+    fact = (title, short, text, small) =>
+      `<details class="fact"><summary><b>${title}</b><span class="m">${short}</span></summary><p>${text}</p><p class="m">${small}</p></details>`,
     from = d => (d ? `Fra ${day(d)}. ` : ''),
     // Listen kommer fra limited_cables() i forecast.py og er tom, når ingen kabler ser ud til at mangle kapacitet
     cableText = c => {
@@ -2077,11 +2084,12 @@ function drawInfo() {
     };
   $('fac').innerHTML =
     (windDays.length
-      ? fact('Vind i Danmark', windText(), `Normalt ca. ${status.wind.normal} %. Meget vind giver som regel lave priser. Bruges i prognosen.`)
+      ? fact('Vind i Danmark', `${windDays[0][1]} % ${windName(windDays[0][0])}`, windText(), `Normalt ca. ${status.wind.normal} %. Meget vind giver som regel lave priser. Bruges i prognosen.`)
       : '') +
     (status.cables
       ? fact(
           'Kabler til udlandet',
+          status.cables.length ? 'Begrænset' : 'I orden',
           status.cables.map(cableText).join(' ') || 'Ingen tydelige begrænsninger.',
           (status.cables.length
             ? 'Så er der mindre plads til at sælge strøm, når det blæser, og til at købe, når det er stille. '
@@ -2091,15 +2099,17 @@ function drawInfo() {
     (status.nuclear_out_gw != null
       ? fact(
           `Fransk atomkraft ude af drift ${forecastDay}`,
+          `${oneDecimal(status.nuclear_out_gw)} GW`,
           `${oneDecimal(status.nuclear_out_gw)} GW.`,
           `${from(status.nuclear_day)}${usedText('Fransk atomkraft ude af drift')}`,
         )
       : '') +
     // Nyheder om svenske og tyske kraftværker. Teksterne laves i plant_news() i forecast.py
-    (status.news || []).map(n => fact(n.title, n.text, n.small)).join('') +
+    (status.news || []).map(n => fact(n.title, n.short || '', n.text, n.small)).join('') +
     (status.gas != null
       ? fact(
           'Gas og CO₂',
+          `${oneDecimal(status.gas)} €/MWh`,
           `${oneDecimal(status.gas)} €/MWh og ${oneDecimal(status.co2)} €/ton.`,
           `${status.gas_day ? `Gas fra ${day(status.gas_day)}, CO₂ fra ${day(status.co2_day)}. ` : ''}${usedText('Gas- og CO2-priser')}`,
         )
