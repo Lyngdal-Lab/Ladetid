@@ -124,7 +124,6 @@ struct PlacePage: View {
                         BestCard(s: s, hours: $place.hours, deadline: $deadline)
                         GraphCard(s: s, focus: $focus).id("grafkort")
                         DailyCard(s: s) { show(Focus(start: $0.start, end: $0.end), scroll) }
-                        WeekCard(s: s) { show(Focus(start: $0.start, end: dk.date(byAdding: .day, value: 1, to: $0.start)!, day: true), scroll) }
                         links(s)
                     }
                     .padding(.horizontal, 16).padding(.bottom, 24)
@@ -215,11 +214,10 @@ struct Card<Content: View>: View {
     }
 }
 
-/// En periode, der er valgt i en af tabellerne. Et nyt id hver gang, så et ekstra tryk på samme dag også ruller derhen
+/// En periode, der er valgt i tabellen "Bedste periode hver dag". Et nyt id hver gang, så et ekstra tryk på samme dag også ruller derhen
 struct Focus: Equatable {
     let id = UUID()
     let start: Date, end: Date
-    var day = false  // en hel dag fra "De næste dage"
 }
 
 extension Place {
@@ -338,7 +336,7 @@ struct GraphCard: View {
             Picker("Visning", selection: $week) { Text("Graf").tag(false); Text("7 dage").tag(true) }.pickerStyle(.segmented)
             VStack(alignment: .leading, spacing: 1) {
                 if !chosen.isEmpty {
-                    Text(focusPrice(chosen)).font(.title3.weight(.semibold))
+                    Text("\(kr(mean(chosen, \.price))) kr/kWh").font(.title3.weight(.semibold))
                     Text(focusText(chosen)).font(.footnote).opacity(0.75)
                 } else if let h = hour {
                     Text("\(kr(h.price)) kr/kWh").font(.title3.weight(.semibold))
@@ -407,15 +405,9 @@ struct GraphCard: View {
         if b.isEmpty { return nil }
         return "Risiko for over 4 kr " + b.prefix(2).joined(separator: " og ") + (b.count > 2 ? " og senere på ugen" : "") + ". Cirka hver anden advarsel holder stik."
     }
-    /// En hel dag vises med billigste og dyreste time, en periode med gennemsnittet
-    func focusPrice(_ h: [Hour]) -> String {
-        if focus?.day == true { return "\(kr(h.map(\.price).min()!))–\(kr(h.map(\.price).max()!)) kr/kWh" }
-        return "\(kr(mean(h, \.price))) kr/kWh"
-    }
-    /// Teksten over grafen, når en periode er valgt i en af tabellerne
+    /// Teksten over grafen, når en periode er valgt i tabellen
     func focusText(_ h: [Hour]) -> String {
         let name = dayNameLong(h[0].start, from: s.date).capFirst, end = (h.last!.hour + 1) % 24
-        if focus?.day == true { return "\(name), billigste og dyreste time, " + (h.allSatisfy(\.known) ? "kendt pris" : "prognose") }
         return "\(name) kl. \(two(h[0].hour))–\(two(end)), " + (h.allSatisfy(\.known) ? "kendt pris" : "prognose, sandsynligvis \(kr(mean(h, \.lo)))–\(kr(mean(h, \.hi)))")
     }
     func mean(_ h: [Hour], _ k: KeyPath<Hour, Double>) -> Double { h.map { $0[keyPath: k] }.reduce(0, +) / Double(h.count) }
@@ -594,44 +586,6 @@ struct DailyCard: View {
     func detail(_ w: Window, _ kwh: Double) -> String {
         guard s.place.hasCar else { return w.known ? "kendt pris" : "\(kr(w.lo))–\(kr(w.hi))" }
         return w.known ? "\(whole(w.price * kwh)) kr i alt" : "ca. \(whole(w.price * kwh)) kr (\(whole(w.lo * kwh))–\(whole(w.hi * kwh)))"
-    }
-}
-
-/// Ugens dage med dagens billigste og dyreste time, som i en vejrapp. Et tryk på en dag viser den i grafen
-struct WeekCard: View {
-    let s: Snapshot
-    let open: (Day) -> Void
-    var body: some View {
-        let low = s.days.map(\.low).min()!, high = max(s.days.map(\.high).max()!, low + 0.01)
-        Card(title: "De næste dage", symbol: "calendar") {
-            Text("Dagens billigste og dyreste time i kr/kWh. Tryk på en dag for at se den i grafen.").font(.footnote).opacity(0.7)
-            VStack(spacing: 0) {
-                ForEach(s.days) { d in
-                    let best = s.best.map { dk.isDate($0.start, inSameDayAs: d.start) } ?? false
-                    Separator(known: d.known, first: d.id == s.days[0].id, change: d.id == s.days.first { !$0.known }?.id)
-                    Button { open(d) } label: { HStack(spacing: 10) {
-                        Text(dayName(d.start, from: s.date, short: true).capFirst).font(.body.weight(.semibold)).frame(width: 52, alignment: .leading)
-                        Image(systemName: best ? s.place.bestSymbol : d.risk ? "exclamationmark.triangle.fill" : Level(d.price).symbol)
-                            .foregroundStyle(best ? .white : d.risk ? .yellow : Level(d.price).color).frame(width: 24)
-                        Text(kr(d.low)).opacity(0.75).frame(width: 46, alignment: .trailing)
-                        GeometryReader { g in
-                            let a = (d.low - low) / (high - low) * g.size.width, b = (d.high - low) / (high - low) * g.size.width
-                            Capsule().fill(.white.opacity(0.14))
-                            Capsule().fill(LinearGradient(colors: [Level(d.low).color, Level(d.high).color], startPoint: .leading, endPoint: .trailing))
-                                .opacity(d.known ? 1 : 0.6)
-                                .frame(width: max(6, b - a)).offset(x: min(a, g.size.width - 6))
-                        }
-                        .frame(height: 5)
-                        Text(kr(d.high)).frame(width: 46, alignment: .trailing)
-                    }
-                    .padding(.vertical, 11).contentShape(Rectangle()) }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("dag-\(s.days.firstIndex { $0.id == d.id } ?? 0)")
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(dayNameLong(d.start, from: s.date)): fra \(kr(d.low)) til \(kr(d.high)) kroner" + (d.known ? ", kendt pris" : ", prognose") + (best ? ", bedste dag" : "") + (d.risk ? ", risiko for over 4 kroner" : ""))
-                }
-            }
-        }
     }
 }
 
