@@ -231,17 +231,55 @@ struct BestCard: View {
     @Binding var hours: Int
     @Binding var deadline: Date?
 
+    /// Er forklaringen af usikkerheden foldet ud?
+    @State var open = false
+
     var body: some View {
         let car = s.place.hasCar, kwh = Double(s.place.hours) * s.place.kw
-        let title = car ? "Bedste tidspunkt at lade" : "Billigste tidspunkt"
-        Card(title: s.best?.known == false ? title + ", ifølge prognosen" : title, symbol: s.place.bestSymbol) {
+        Card(title: car ? "Bedste tidspunkt at lade" : "Billigste tidspunkt", symbol: s.place.bestSymbol) {
             if let best = s.best {
-                Text("\(dayNameLong(best.start, from: s.date).capFirst) kl. \(best.span)").font(.title.bold()).minimumScaleFactor(0.7).lineLimit(1)
-                HStack(alignment: .top, spacing: 24) {
-                    number(best.known ? kr(best.price) : "\(kr(best.lo))–\(kr(best.hi))", best.known ? "kr/kWh" : "kr/kWh, bedste bud \(kr(best.price))")
-                    if car { number(best.known ? "\(whole(best.price * kwh)) kr" : "\(whole(best.lo * kwh))–\(whole(best.hi * kwh)) kr", "for opladningen") }
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("\(dayNameLong(best.start, from: s.date).capFirst) \(longDate(best.start))").font(.headline)
+                    Text("kl. \(best.span)").font(.largeTitle.bold())
                 }
-                if let note = note(best) { Text(note).font(.subheadline).opacity(0.9) }
+                .lineLimit(1).minimumScaleFactor(0.7).accessibilityElement(children: .combine)
+                HStack(alignment: .center, spacing: 8) {
+                    // Ét bud. Hvor meget det kan svinge, ligger bag knappen
+                    VStack(alignment: .leading, spacing: 0) {
+                        let ca = best.known ? "" : "ca. "
+                        Text(car ? "\(ca)\(whole(best.price * kwh)) kr" : "\(ca)\(kr(best.price)) kr/kWh").font(.title2.weight(.semibold))
+                        if car { Text("\(kr(best.price)) kr/kWh").font(.subheadline).opacity(0.75) }
+                    }
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    Spacer(minLength: 0)
+                    if best.known {
+                        Text("Kendt pris").font(.subheadline.weight(.medium)).opacity(0.75)
+                    } else {
+                        Button { withAnimation(.snappy) { open.toggle() } } label: {
+                            HStack(spacing: 5) {
+                                Text("Prognose")
+                                Image(systemName: "chevron.down").font(.caption.weight(.bold)).rotationEffect(.degrees(open ? 180 : 0))
+                            }
+                            .font(.subheadline.weight(.semibold)).lineLimit(1).fixedSize()
+                            .padding(.horizontal, 12).frame(minHeight: 36)
+                            .overlay { Capsule().stroke(.white.opacity(0.5), lineWidth: 1) }.contentShape(Capsule())
+                        }
+                        .buttonStyle(.plain).accessibilityIdentifier("usikkerhed")
+                        .accessibilityLabel("Prognose").accessibilityHint(open ? "Skjuler usikkerheden" : "Viser, hvor meget prisen kan svinge")
+                    }
+                }
+                if open, !best.known {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(car ? "\(whole(best.lo * kwh))–\(whole(best.hi * kwh)) kr" : "\(kr(best.lo))–\(kr(best.hi)) kr/kWh").font(.headline)
+                        Text((car ? "\(kr(best.lo))–\(kr(best.hi)) kr/kWh. " : "") + "Så meget kan prisen svinge. Den rigtige pris ligger inden for cirka 8 ud af 10 gange.")
+                        if let k = s.bestKnown, best.start > s.date {
+                            Text("Vil du være sikker på prisen, så \(car ? "lad" : "vælg") \(dayNameLong(k.start, from: s.date)) kl. \(k.span) til \(kr(k.price)) kr/kWh.")
+                        }
+                    }
+                    .font(.subheadline).padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 12))
+                }
+                if best.start <= s.date { Text(car ? "Du kan lige så godt starte med det samme." : "Det er billigst lige nu.").font(.subheadline).opacity(0.9) }
             } else {
                 Text("Kan ikke nås").font(.title.bold())
                 Text("Vælg en senere frist eller færre timer.").font(.subheadline).opacity(0.9)
@@ -250,7 +288,7 @@ struct BestCard: View {
             HStack(spacing: 14) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(car ? "Ladetimer" : "Timer i træk").font(.body.weight(.medium))
-                    if car { Text("Ca. \(whole(kwh)) kWh ved \(s.place.kw.formatted(.number.locale(Locale(identifier: "da_DK")))) kW").font(.footnote).opacity(0.7) }
+                    if car { Text("Ca. \(whole(kwh)) kWh").font(.footnote).opacity(0.7) }
                 }
                 Spacer(minLength: 0)
                 round("minus", "Færre timer", hours > 1) { hours -= 1 }
@@ -272,7 +310,7 @@ struct BestCard: View {
                         Text(deadline.map { "\(dayNameLong($0, from: s.date).capFirst) kl. 07" } ?? "Når som helst")
                         Image(systemName: "chevron.down").font(.caption.weight(.bold))
                     }
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(ink)
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(ink).lineLimit(1).fixedSize()
                     .padding(.horizontal, 14).frame(minHeight: 36).background(.white.opacity(0.92), in: Capsule())
                 }
                 .accessibilityIdentifier("frist")
@@ -290,21 +328,6 @@ struct BestCard: View {
         }
         .buttonStyle(.plain).buttonRepeatBehavior(.enabled).disabled(!on).opacity(on ? 1 : 0.4)
         .accessibilityLabel(name).accessibilityValue("\(hours)")
-    }
-
-    /// Samme råd som på websiden
-    func note(_ best: Window) -> String? {
-        if best.start <= s.date { return s.place.hasCar ? "Du kan lige så godt starte med det samme." : "Det er billigst lige nu." }
-        if !best.known, let k = s.bestKnown {
-            return "Vil du være sikker på prisen, så \(s.place.hasCar ? "lad" : "vælg") \(dayNameLong(k.start, from: s.date)) kl. \(k.span) til \(kr(k.price)) kr/kWh."
-        }
-        return nil
-    }
-    func number(_ big: String, _ small: String) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(big).font(.title3.weight(.semibold))
-            Text(small).font(.footnote).opacity(0.7)
-        }
     }
 }
 
@@ -328,6 +351,8 @@ struct GraphCard: View {
     var body: some View {
         let chosen = focus.map { f in s.hours.filter { $0.start >= f.start && $0.start < f.end } } ?? []
         let hour = chosen.isEmpty ? picked.flatMap { t in s.hours.last { $0.start <= t } } : nil
+        // Har man ikke selv valgt noget, viser kurven det tidspunkt, der er foreslået øverst
+        let advice = s.best.map { b in s.hours.filter { $0.start >= b.start && $0.start < b.end } } ?? []
         let high = max(1, s.hours.map(\.hi).max()! * 1.04), low = min(0, s.hours.map(\.lo).min()!)
         let step = [0.25, 0.5, 1, 2, 5].first { (high - low) / $0 <= 5 } ?? 10
         let lines = Array(stride(from: (low / step).rounded(.up) * step, through: high, by: step))
@@ -341,6 +366,9 @@ struct GraphCard: View {
                 } else if let h = hour {
                     Text("\(kr(h.price)) kr/kWh").font(.title3.weight(.semibold))
                     Text("\(dayNameLong(h.start, from: s.date).capFirst) kl. \(two(h.hour)), " + (h.known ? "kendt pris" : "prognose, sandsynligvis \(kr(h.lo))–\(kr(h.hi))") + (h.risk ? ". Risiko for over 4 kr" : "")).font(.footnote).opacity(0.75)
+                } else if let b = s.best {
+                    Text("\(kr(b.price)) kr/kWh").font(.title3.weight(.semibold))
+                    Text((s.place.hasCar ? "Bedste ladetid" : "Billigst") + ", \(dayNameLong(b.start, from: s.date)) kl. \(b.span). Tryk på en time for at se den.").font(.footnote).opacity(0.75)
                 } else {
                     Text("Tryk på en time").font(.title3.weight(.semibold))
                     Text("for at se prisen og usikkerheden").font(.footnote).opacity(0.75)
@@ -369,7 +397,9 @@ struct GraphCard: View {
                                 }
                         }
                         .onChange(of: focus?.id) { withAnimation { jump(scroll, chosen) } }
-                        .onAppear { jump(scroll, chosen) }
+                        .onChange(of: s.best?.start) { withAnimation { jump(scroll, advice) } }
+                        .onChange(of: s.place.hours) { withAnimation { jump(scroll, advice) } }
+                        .onAppear { jump(scroll, chosen.isEmpty ? hour.map { [$0] } ?? advice : chosen) }
                     }
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Graf over elprisen time for time").accessibilityIdentifier("graf")
@@ -389,6 +419,9 @@ struct GraphCard: View {
             }
         }
         .sensoryFeedback(.selection, trigger: hour?.id)
+        // Et nyt råd nulstiller det, man selv havde valgt, så kurven og kortet øverst altid viser det samme
+        .onChange(of: s.best?.start) { focus = nil; picked = nil }
+        .onChange(of: s.place.hours) { focus = nil; picked = nil }
     }
 
     /// Ruller grafen hen til den valgte periode, med lidt luft foran, så man kan se timerne før
@@ -559,7 +592,11 @@ struct DailyCard: View {
                         let best = w.start == s.best?.start
                         Separator(known: w.known, first: w.start == s.daily[0].start, change: w.start == s.daily.first { !$0.known }?.start)
                         Button { open(w) } label: { HStack(spacing: 10) {
-                            Text(dayName(w.start, from: s.date, short: true).capFirst).font(.body.weight(.semibold)).frame(width: 52, alignment: .leading)
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(dayName(w.start, from: s.date, short: true).capFirst).font(.body.weight(.semibold))
+                                Text(shortDate(w.start)).font(.caption).opacity(0.75)
+                            }
+                            .frame(width: 58, alignment: .leading)
                             Text("kl. \(w.span)")
                             // Ugens bedste får samme symbol som øverst
                             if best { Image(systemName: s.place.bestSymbol).font(.footnote) }
@@ -582,10 +619,10 @@ struct DailyCard: View {
         }
     }
 
-    /// Den samlede pris for opladningen, og for en prognose også hvor meget den kan svinge. Uden elbil vises udsvinget pr. kWh
+    /// Den samlede pris for opladningen. Hvor meget en prognose kan svinge, står over kurven, når man trykker på dagen
     func detail(_ w: Window, _ kwh: Double) -> String {
-        guard s.place.hasCar else { return w.known ? "kendt pris" : "\(kr(w.lo))–\(kr(w.hi))" }
-        return w.known ? "\(whole(w.price * kwh)) kr i alt" : "ca. \(whole(w.price * kwh)) kr (\(whole(w.lo * kwh))–\(whole(w.hi * kwh)))"
+        guard s.place.hasCar else { return w.known ? "kendt pris" : "prognose" }
+        return (w.known ? "" : "ca. ") + "\(whole(w.price * kwh)) kr i alt"
     }
 }
 

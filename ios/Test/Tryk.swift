@@ -79,6 +79,9 @@ final class Tryk: XCTestCase {
         XCTAssert(app.buttons["frist"].firstMatch.waitForExistence(timeout: 120), "Ingen forside")
         // Bedste tidspunkt at lade skal stå øverst, så fristen kan vælges uden at rulle
         sleep(5); shot("b0-top")
+        // Usikkerheden ligger bag et tryk, når rådet bygger på prognosen
+        let unsure = app.buttons["usikkerhed"].firstMatch
+        if unsure.exists { unsure.tap(); sleep(2); shot("b0b-usikkerhed"); unsure.tap(); sleep(2) } else { print("RESULTAT kendt pris, intet at folde ud") }
         let menu = app.buttons["frist"].firstMatch
         XCTAssert(menu.isHittable, "Bedste tidspunkt er ikke synligt uden at rulle")
         menu.tap(); sleep(2); shot("b3-frist")
@@ -154,6 +157,17 @@ final class Tryk: XCTestCase {
         let graph = app.descendants(matching: .any)["graf"].firstMatch
         for _ in 0..<3 where !graph.isHittable { app.swipeUp(); sleep(3) }
         graph.swipeLeft(velocity: .slow); sleep(3); shot("e2-graf")
+    }
+
+    /// Forsiden med større tekst, som mange har slået til
+    func test8Stor() {
+        app.launchArguments = ["-demo", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXL"]
+        app.launch()
+        XCTAssert(app.buttons["frist"].firstMatch.waitForExistence(timeout: 120), "Ingen forside")
+        sleep(5); shot("k1-stor")
+        let unsure = app.buttons["usikkerhed"].firstMatch
+        if unsure.exists { unsure.tap(); sleep(2); shot("k2-stor-usikkerhed") }
+        app.swipeUp(); sleep(3); shot("k3-stor-ned")
     }
 
     /// "Om prognosen": rul ned gennem siden, og åbn undersiderne

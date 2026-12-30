@@ -65,6 +65,11 @@ func longDate(_ d: Date) -> String {
     d.formatted(Date.FormatStyle(locale: Locale(identifier: "da_DK"), timeZone: dk.timeZone).day().month(.wide))
 }
 
+/// "1. jan."
+func shortDate(_ d: Date) -> String {
+    "\(dk.component(.day, from: d)). " + ["jan.", "feb.", "mar.", "apr.", "maj", "jun.", "jul.", "aug.", "sep.", "okt.", "nov.", "dec."][dk.component(.month, from: d) - 1]
+}
+
 /// Det nyeste døgn, hvor de rigtige priser er kommet, og de seneste døgn før det
 struct ReviewView: View {
     let forecast: Forecast, place: Place, now: Date
