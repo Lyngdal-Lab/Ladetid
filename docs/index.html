@@ -1050,12 +1050,15 @@ function drawReview() {
   // Dommen ser både på fejlen, målt mod det typiske så langt frem, og på, om timerne lå inden for usikkerheden.
   // 2 dage før er det første døgn med prognose
   const typical = TYPICAL_ERRORS[place.area][Math.max(0, Math.min(6, daysBefore(latest) - 2))],
+    word = (good, fair) => (good ? '✓|godt' : fair ? '◐|nogenlunde' : '✗|ved siden af').split('|'),
+    line = (what, [sign, text]) => `<p style="margin:0;font-size:19px;font-weight:600">${sign} ${what} ramte ${text}</p>`,
+    // Siden skal først og fremmest finde tidspunktet, så det får sin egen dom
     verdict =
-      hitShare >= 0.8 && latest.mae <= typical * 1.25
-        ? 'God prognose'
-        : hitShare >= 0.5 && latest.mae <= typical * 2
-          ? 'Nogenlunde prognose'
-          : 'Prognosen ramte ved siden af';
+      line('Tidspunktet', word(extraOre <= 5, extraOre <= 15)) +
+      line('Prisen', word(hitShare >= 0.8 && latest.mae <= typical * 1.25, hitShare >= 0.5 && latest.mae <= typical * 2)),
+    // fejlen i døgnets billigste og dyreste timer, øre/kWh
+    byPrice = [...hours].sort((a, b) => a.a - b.a),
+    miss = list => Math.round((list.reduce((s, z) => s + Math.abs(z.p - z.a), 0) / list.length) * 100);
   const width = 340,
     height = 150,
     axisWidth = 34,
@@ -1082,15 +1085,15 @@ function drawReview() {
   });
   svg += `<path d="${stepLine('hi')}${bandBottom}Z" fill="var(--c2)" opacity=".45"/><path d="${stepLine('p')}" fill="none" stroke="var(--c)" stroke-width="2" stroke-dasharray="5 3"/><path d="${stepLine('a')}" fill="none" stroke="var(--ink)" stroke-width="2"/></svg>`;
   $('rv').innerHTML =
-    `<p style="margin:0;font-size:19px;font-weight:600">${verdict}</p><p class="m">${capitalize(relativeDay(hours[0].t))} ${dayMonth(hours[0].t)}, forudsagt ${dayMonth(Date.parse(latest.issue + 'T12:00Z'))}</p>${
+    `${verdict}<p class="m">${capitalize(relativeDay(hours[0].t))} ${dayMonth(hours[0].t)}, forudsagt ${dayMonth(Date.parse(latest.issue + 'T12:00Z'))}</p>${
       all.length > 1
         ? `<div class="flip"><button id="rvOld" aria-label="Tidligere prognose"${reviewIndex == all.length - 1 ? ' disabled' : ''}>‹</button><span aria-live="polite"><b>${daysBefore(latest)} dage før</b><span class="dots" aria-hidden="true">${all
             .map((_, i) => `<i${all.length - 1 - i == reviewIndex ? ' class="on"' : ''}></i>`)
             .join('')}</span></span><button id="rvNew" aria-label="Senere prognose"${reviewIndex ? '' : ' disabled'}>›</button></div>`
         : ''
     }<div id="rvChart">${svg}</div><div class="key" style="margin-top:4px"><span><i style="background:var(--ink)"></i>Rigtig pris</span><span><i style="background:var(--c)"></i>Prognose</span><span><i style="background:var(--c2)"></i>Usikkerhed</span></div>
- <p style="margin:12px 0 0">Prognosen ramte i gennemsnit <b>${kr(latest.mae)} kr/kWh</b> ved siden af${Math.abs(latest.bias) >= 0.05 ? ` og var mest for ${latest.bias > 0 ? 'høj' : 'lav'}` : ''}. ${latest.hit} af ${latest.n} timer lå inden for usikkerheden.</p>
- <p style="margin:8px 0 0">${extraOre < 1 ? `Den fandt døgnets billigste ${count} timer.` : `Dens valg af ${count} timer kostede ${extraOre} øre/kWh mere end døgnets billigste.`}</p>` +
+ <p style="margin:12px 0 0">${extraOre < 1 ? `Den fandt døgnets ${count} billigste timer.` : `De ${count} timer, den valgte, kostede ${extraOre} øre/kWh mere end døgnets billigste.`}</p>
+<p style="margin:8px 0 0">Prisen var i snit <b>${Math.round(latest.mae * 100)} øre/kWh</b> ved siden af${Math.abs(latest.bias) >= 0.05 ? `, mest for ${latest.bias > 0 ? 'høj' : 'lav'}` : ''}. For de ${count} billigste timer var det ${miss(byPrice.slice(0, count))} øre og for de ${count} dyreste ${miss(byPrice.slice(-count))} øre.</p>` +
     // Ét samlet tal i stedet for en liste med alle døgn
     (reviews.length > 2
       ? `<p class="m" style="margin:8px 0 0">Over de seneste ${reviews.length} døgn: ${kr(sum(reviews, 'mae') / reviews.length)} kr/kWh i snit, og ${Math.round((sum(reviews, 'hit') / sum(reviews, 'n')) * 100)} % af timerne lå inden for usikkerheden. Målt på prognoser lavet to dage før.</p>`
