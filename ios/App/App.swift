@@ -21,13 +21,13 @@ struct Gallery: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 Text("Widget").font(.largeTitle.bold())
-                if let f = forecast, let s = Snapshot(f, place: places[shown], at: .now), let first = Snapshot(f, place: places[0], at: .now) {
+                if let f = forecast, let s = Snapshot(f, place: places[shown], at: Demo.now), let first = Snapshot(f, place: places[0], at: Demo.now) {
                     let next: PlaceButton? = places.count < 2 ? nil : { label in AnyView(Button { shown = (shown + 1) % places.count } label: { label }.buttonStyle(.plain)) }
                     MediumCard(s: s, mode: mode, place: next) { m, label in AnyView(Button { mode = m } label: { label }.buttonStyle(.plain)) }
                         .padding(16).frame(width: 364, height: 170).background(Sky(price: s.now)).clipShape(RoundedRectangle(cornerRadius: 26))
                     HStack(spacing: 24) {
                         SmallCard(s: first).padding(16).frame(width: 170, height: 170).background(Sky(price: first.now)).clipShape(RoundedRectangle(cornerRadius: 26))
-                        if places.count > 1, let e = Snapshot(f, place: places[1], at: .now) {
+                        if places.count > 1, let e = Snapshot(f, place: places[1], at: Demo.now) {
                             SmallCard(s: e).padding(16).frame(width: 170, height: 170).background(Sky(price: e.now)).clipShape(RoundedRectangle(cornerRadius: 26))
                         }
                     }

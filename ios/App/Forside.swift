@@ -7,7 +7,7 @@ struct Front: View {
     @StateObject var places = Places()
     @State var forecast: Forecast?
     @State var failed = false
-    @State var now = Date.now
+    @State var now = Demo.now
     @State var sheet: Sheet? = Demo.has("-widget") ? .widget : Demo.has("-steder") ? .places : Demo.has("-om") ? .about : nil
     enum Sheet: String, Identifiable { case about, widget, places, alerts; var id: String { rawValue } }
 
@@ -35,7 +35,7 @@ struct Front: View {
         .task { await load() }
         // Skift til den nye time, selv om appen bare står åben
         .onReceive(Timer.publish(every: 20, on: .main, in: .common).autoconnect()) { t in
-            if !dk.isDate(t, equalTo: now, toGranularity: .hour) { now = t }
+            if !Demo.has("-kl"), !dk.isDate(t, equalTo: now, toGranularity: .hour) { now = t }
         }
         // Hent nyt, når man vender tilbage til appen
         .onChange(of: phase) { _, p in if p == .active { Task { await load() } } }
@@ -98,7 +98,7 @@ struct Front: View {
         // Vis de seneste priser fra telefonen med det samme, mens de nye bliver hentet
         if forecast == nil { forecast = Store.saved }
         let f = await Store.load()
-        now = .now
+        now = Demo.now
         if let f { forecast = Demo.has("-fare") ? f.expensive : f }
         failed = f == nil
         if let forecast, places.welcomed { Alerts.update(forecast, places.list) }
@@ -694,6 +694,8 @@ struct DailyCard: View {
 /// Startvalg til skærmbilleder i simulatoren, fx "-rul graf" eller "-time 30"
 enum Demo {
     static func has(_ a: String) -> Bool { ProcessInfo.processInfo.arguments.contains(a) }
+    /// "-kl 3" viser appen, som den ser ud næste gang klokken er 3. Kun til billederne i App Store
+    static var now: Date { value("-kl").flatMap(Int.init).flatMap { dk.nextDate(after: .now, matching: DateComponents(hour: $0), matchingPolicy: .nextTime) } ?? .now }
     static func value(_ a: String) -> String? {
         let v = ProcessInfo.processInfo.arguments
         return v.firstIndex(of: a).flatMap { $0 + 1 < v.count ? v[$0 + 1] : nil }

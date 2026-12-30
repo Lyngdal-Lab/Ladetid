@@ -26,10 +26,13 @@ SE HELE UGEN
 Dagens priser er de rigtige priser fra elbørsen. Morgendagens priser kommer i løbet af eftermiddagen. Resten af ugen er en prognose, som blandt andet bygger på vejrudsigten og det forventede elforbrug.
 
 FIND DEN BILLIGSTE LADETID
-Vælg, hvor mange timer bilen skal lade, og hvilken morgen den senest skal være klar. Så finder appen det billigste tidsrum. Har du ikke elbil, finder den det billigste tidspunkt til vask, opvask og tørretumbling.
+Vælg, hvor mange timer bilen skal lade, og hvornår den senest skal være klar. Så finder appen det billigste tidsrum. Har du ikke elbil, finder den det billigste tidspunkt til vask, opvask og tørretumbling.
 
 DIN PRIS, IKKE KUN SPOTPRISEN
 Prisen er med moms, afgifter og dit netselskabs tarif. Skriv din adresse, så finder appen netselskabet. Du kan selv lægge elselskabets tillæg til. Abonnementer er ikke med.
+
+VARSLER
+Få besked, når ugens billigste ladetid nærmer sig, eller når prisen bliver høj. Telefonen laver varslerne selv, så der er ingen konto.
 
 FLERE STEDER
 Opret fx både hjemmet og sommerhuset. Tryk på navnet for at skifte, både i appen og i widgetten.
@@ -47,9 +50,20 @@ Ladetid er et privat hobbyprojekt og dækker Danmark. Prognosen er et bud og kan
 
 ## Nyt i denne version (4000)
 
-En gul trekant viser nu, når der er risiko for meget høje priser. Du ser den ved dagen og i grafen, og et tryk på timen viser prisen og usikkerheden.
+VARSLER
+Få besked, når ugens billigste ladetid nærmer sig, eller når prisen bliver høj. Du slår dem til med klokken nederst på forsiden og vælger selv grænsen.
 
-Adressesøgningen giver nu forslag, mens du skriver, og finder adressen, selv om du staver forkert eller kun skriver en del af den.
+NY FORSIDE
+Det bedste tidspunkt at lade står nu øverst, med prisen for hele opladningen. Du vælger dag og klokkeslæt, bilen skal være færdig, med to hjul.
+
+BEDSTE PERIODE HVER DAG
+Se det billigste tidsrum for hver dag i ugen, og tryk på det for at se det i grafen.
+
+BEDRE PROGNOSE
+Prognosen bygger nu på 51 udgaver af vejrudsigten i stedet for én. I vores test gjorde det den ca. 3 % mere præcis.
+
+OGSÅ NYT
+Se, om det kan betale sig at vente, og hvad der påvirker prisen lige nu, blandt andet afbrudte kabler til udlandet.
 
 ## Besked til Apples kontrol (App Review Notes)
 
@@ -65,13 +79,14 @@ No login or sample files are needed.
 - Choose the number of hours and the deadline ("Færdig senest").
 - Tap the place name to add or switch places.
 - "Om prognosen" shows forecast accuracy, data sources, help and the privacy policy.
+- Tap the bell at the bottom left to turn on local notifications: one before the cheapest charging time and one before high prices. They are scheduled on the device. Background App Refresh is only used to fetch new prices, so the notifications stay correct.
 - Home Screen and Lock Screen widgets are included.
 
 EXTERNAL SERVICES
 - GitHub Pages: hosts the price and forecast file the app downloads.
 - Green Power Denmark: finds the grid company, only if the user searches for an address.
 - Apple MapKit: suggests addresses while the user types in the address field.
-The forecast is calculated on GitHub by the developer's own statistical model, using data from Energinet, Open-Meteo, Energy-Charts, EDF and Instrat. The app uses no authentication, payment, advertising, analytics or generative AI services.
+The forecast is calculated on GitHub by the developer's own statistical model, using data from Energinet, Open-Meteo, ECMWF, MET Norway, Energy-Charts, ENTSO-E, EDF and Instrat. The app uses no authentication, payment, advertising, analytics or generative AI services.
 
 REGIONS
 Intended for Denmark only. The app works the same everywhere, but the prices cover Denmark (areas DK1 and DK2).
