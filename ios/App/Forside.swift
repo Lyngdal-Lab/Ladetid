@@ -346,10 +346,10 @@ struct GraphCard: View {
     /// Den valgte time. Bliver stående, til man trykker på en anden
     @State var picked: Date? = Demo.value("-time").flatMap(Double.init).map { Date.now.addingTimeInterval($0 * 3600) }
 
-    /// Vis ugen som felter i stedet for søjler. Valget huskes
+    /// Vis ugen som felter i stedet for en kurve. Valget huskes
     @AppStorage("ugevisning") var week = false
 
-    // Mål i punkter. Søjlerne står mellem top og bottom, og derunder er der klokkeslæt og dage
+    // Mål i punkter. bar er bredden af en time. Kurven ligger mellem top og bottom, og derunder er der klokkeslæt og dage
     let bar: CGFloat = 11, top: CGFloat = 24, bottom: CGFloat = 178, height: CGFloat = 234
 
     var body: some View {
@@ -361,7 +361,7 @@ struct GraphCard: View {
         let step = [0.25, 0.5, 1, 2, 5].first { (high - low) / $0 <= 5 } ?? 10
         let lines = Array(stride(from: (low / step).rounded(.up) * step, through: high, by: step))
         let y = { (price: Double) in bottom - CGFloat((price - low) / (high - low)) * (bottom - top) }
-        Card(title: "Pris time for time i kr/kWh", symbol: "chart.bar.fill") {
+        Card(title: "Pris time for time i kr/kWh", symbol: "chart.xyaxis.line") {
             Picker("Visning", selection: $week) { Text("Graf").tag(false); Text("7 dage").tag(true) }.pickerStyle(.segmented)
             VStack(alignment: .leading, spacing: 1) {
                 if !chosen.isEmpty {
@@ -411,9 +411,13 @@ struct GraphCard: View {
             }
             HStack(spacing: 12) {
                 key("Billig til dyr") { Capsule().fill(LinearGradient(colors: [0.5, 1.4, 2.6, 3.6].map(barColor), startPoint: .leading, endPoint: .trailing)).frame(width: 28, height: 8) }
-                if !week { key("Usikkerhed") { Rectangle().fill(.white).frame(width: 1.5, height: 12) } }
+                if !week { key("Usikkerhed") { RoundedRectangle(cornerRadius: 3).fill(barColor(1.4).opacity(0.35)).frame(width: 14, height: 12) } }
                 key(s.place.hasCar ? "Bedste ladetid" : "Billigst") {
-                    RoundedRectangle(cornerRadius: 3).fill(.white.opacity(week ? 0 : 0.3)).stroke(.white, lineWidth: week ? 1.5 : 0).frame(width: week ? 9 : 14, height: 12)
+                    if week {
+                        RoundedRectangle(cornerRadius: 3).stroke(.white, lineWidth: 1.5).frame(width: 9, height: 12)
+                    } else {
+                        Image(systemName: "bolt.fill").foregroundStyle(BOLT)
+                    }
                 }
                 if week, hour != nil || !chosen.isEmpty {
                     key("Valgt") { RoundedRectangle(cornerRadius: 3).fill(barColor(1.4)).stroke(CHOSEN, lineWidth: 2).frame(width: 9, height: 12) }
@@ -452,7 +456,7 @@ struct GraphCard: View {
     }
     func mean(_ h: [Hour], _ k: KeyPath<Hour, Double>) -> Double { h.map { $0[keyPath: k] }.reduce(0, +) / Double(h.count) }
 
-    /// Tegner det hele. x = timens nummer gange søjlens bredde
+    /// Tegner det hele i stil med appens ikon: en lysende kurve, der skifter farve med prisen, og et lyn over det billigste. x = timens nummer gange bredden
     func draw(_ c: GraphicsContext, _ size: CGSize, _ lines: [Double], _ y: (Double) -> CGFloat, _ hour: Hour?, _ chosen: [Hour]) {
         let x = { (i: Int) in CGFloat(i) * bar }
         func line(_ x1: CGFloat, _ y1: CGFloat, _ x2: CGFloat, _ y2: CGFloat, _ opacity: Double, _ width: CGFloat = 1, dash: [CGFloat] = []) {
@@ -465,14 +469,10 @@ struct GraphCard: View {
         for v in lines { line(0, y(v), size.width, y(v), v == 0 ? 0.3 : 0.12) }
         if let b = s.best, let i = s.hours.firstIndex(where: { $0.start >= b.start }) {
             let n = s.hours.filter { $0.start >= b.start && $0.start < b.end }.count
-            c.fill(Path(roundedRect: CGRect(x: x(i), y: top, width: CGFloat(n) * bar, height: bottom - top), cornerRadius: 5), with: .color(.white.opacity(0.22)))
+            c.fill(Path(roundedRect: CGRect(x: x(i), y: top, width: CGFloat(n) * bar, height: bottom - top), cornerRadius: 5), with: .color(.white.opacity(0.14)))
         }
         for (i, h) in s.hours.enumerated() {
-            let a = y(max(h.price, 0)), z = y(min(h.price, 0))
             if h.id == hour?.id { c.fill(Path(CGRect(x: x(i), y: top, width: bar, height: bottom - top)), with: .color(.white.opacity(0.35))) }
-            // Kendte priser er fyldt helt ud. Prognosen er svagere og har en streg, der viser usikkerheden
-            c.fill(Path(roundedRect: CGRect(x: x(i) + 1, y: a, width: bar - 2, height: max(z - a, 1)), cornerRadius: 2), with: .color(barColor(h.price).opacity(h.known ? 1 : 0.6)))
-            if !h.known { line(x(i) + bar / 2, y(h.hi), x(i) + bar / 2, y(h.lo), 0.75, 1.5) }
             // Klokkeslæt hver sjette time, og dagen under midnat
             if h.hour % 6 == 0 {
                 line(x(i), bottom, x(i), bottom + 5, 0.5)
@@ -484,6 +484,41 @@ struct GraphCard: View {
                 text(h.known ? "Kendt pris" : "Prognose", x(i) + 3, bottom + 46)
             }
         }
+        // Kurven går gennem midten af hver time. Farven følger højden, altså prisen
+        let mid = { (i: Int) in x(i) + bar / 2 }
+        func points(_ r: Range<Int>, _ k: KeyPath<Hour, Double>) -> [CGPoint] { r.map { CGPoint(x: mid($0), y: y(s.hours[$0][keyPath: k])) } }
+        func colors(_ opacity: Double) -> GraphicsContext.Shading {
+            .linearGradient(Gradient(stops: [3.6, 2.6, 1.4, 0.5].map { .init(color: barColor($0).opacity(opacity), location: (3.6 - $0) / 3.1) }),
+                            startPoint: CGPoint(x: 0, y: y(3.6)), endPoint: CGPoint(x: 0, y: y(0.5)))
+        }
+        // Usikkerheden er en blød flade, der begynder ved den sidst kendte pris
+        if let i = s.hours.firstIndex(where: { !$0.known }) {
+            let r = max(0, i - 1)..<s.hours.count
+            var band = curve(points(r, \.hi))
+            band.addPath(curve(points(r, \.lo).reversed()), joined: true)
+            band.closeSubpath()
+            c.fill(band, with: colors(0.24))
+        }
+        let all = points(0..<s.hours.count, \.price)
+        let path = curve([CGPoint(x: 0, y: all[0].y)] + all + [CGPoint(x: size.width, y: all.last!.y)])
+        c.drawLayer { g in
+            g.addFilter(.blur(radius: 5))
+            g.stroke(path, with: colors(0.8), lineWidth: 7)
+        }
+        c.stroke(path, with: colors(1), style: StrokeStyle(lineWidth: 3.4, lineCap: .round, lineJoin: .round))
+        func dot(_ p: CGPoint) {
+            c.fill(Path(ellipseIn: CGRect(x: p.x - 8, y: p.y - 8, width: 16, height: 16)), with: .color(barColor(0.5).opacity(0.35)))
+            c.fill(Path(ellipseIn: CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8)), with: .color(.white))
+        }
+        // De bedste timer er hvide, og lynet står over den billigste
+        if let b = s.best, let i = s.hours.firstIndex(where: { $0.start >= b.start }) {
+            let r = i..<(s.hours.firstIndex { $0.start >= b.end } ?? s.hours.count)
+            c.stroke(curve(points(r, \.price)), with: .color(.white), style: StrokeStyle(lineWidth: 3.4, lineCap: .round))
+            let p = all[r.min { s.hours[$0].price < s.hours[$1].price }!]
+            dot(p)
+            c.draw(Text(Image(systemName: "bolt.fill")).font(.system(size: 19)).foregroundStyle(BOLT), at: CGPoint(x: p.x, y: max(top + 10, p.y - 25)))
+        }
+        if let h = hour, let i = s.hours.firstIndex(where: { $0.id == h.id }) { dot(all[i]) }
         // Perioden, der er valgt i tabellen, får en hvid ramme
         if let f = chosen.first, let i = s.hours.firstIndex(where: { $0.id == f.id }) {
             let box = Path(roundedRect: CGRect(x: x(i) + 0.75, y: top, width: CGFloat(chosen.count) * bar - 1.5, height: bottom - top), cornerRadius: 5)
@@ -505,6 +540,40 @@ struct GraphCard: View {
 
     func key(_ text: String, @ViewBuilder _ mark: () -> some View) -> some View {
         HStack(spacing: 5) { mark(); Text(text).opacity(0.8) }
+    }
+}
+
+let BOLT = Color(red: 1, green: 0.88, blue: 0.30)  // lynet fra ikonet
+
+/// En blød kurve gennem alle punkterne. Den svinger aldrig over eller under de rigtige priser (monoton interpolation, Fritsch-Carlson)
+func curve(_ p: [CGPoint]) -> Path {
+    var path = Path()
+    guard let first = p.first else { return path }
+    path.move(to: first)
+    guard p.count > 1 else { return path }
+    let m = zip(p, p.dropFirst()).map { ($1.y - $0.y) / ($1.x - $0.x) }
+    let t = p.indices.map { i -> CGFloat in
+        if i == 0 { return m[0] }
+        if i == p.count - 1 { return m[i - 1] }
+        return m[i - 1] * m[i] <= 0 ? 0 : 2 * m[i - 1] * m[i] / (m[i - 1] + m[i])
+    }
+    for i in 0..<p.count - 1 {
+        let h = (p[i + 1].x - p[i].x) / 3
+        path.addCurve(to: p[i + 1], control1: CGPoint(x: p[i].x + h, y: p[i].y + t[i] * h), control2: CGPoint(x: p[i + 1].x - h, y: p[i + 1].y - t[i + 1] * h))
+    }
+    return path
+}
+private extension Path {
+    /// Fortsætter med en kurve til uden at løfte pennen, så de to tilsammen kan fyldes ud
+    mutating func addPath(_ other: Path, joined: Bool) {
+        other.forEach { e in
+            switch e {
+            case .move(let to), .line(let to): addLine(to: to)
+            case .curve(let to, let a, let b): addCurve(to: to, control1: a, control2: b)
+            case .quadCurve(let to, let a): addQuadCurve(to: to, control: a)
+            case .closeSubpath: closeSubpath()
+            }
+        }
     }
 }
 
