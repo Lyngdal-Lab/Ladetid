@@ -807,7 +807,7 @@ th + th {
 <div id="w" hidden><div id="heat"></div><div id="scale"></div><div class="ends"><span id="smin"></span><span id="smax"></span></div><p class="m" style="margin-top:8px">Rammen er bedste periode.</p></div>
 </section>
 <!-- Bedste periode hver dag. Udfyldes af draw() -->
-<section class="sec"><h2 style="margin-bottom:8px">Bedste periode hver dag</h2><div id="days"></div></section>
+<section class="sec"><h2 style="margin-bottom:8px">Bedste periode hver dag</h2><p class="m">Dagen er den, bilen er klar til.</p><div id="days"></div></section>
 <!-- Udfyldes af drawReview() -->
 <section class="sec"><h2 style="margin-bottom:8px">Hvad påvirker prisen lige nu?</h2><div id="fac"></div></section>
 
@@ -850,7 +850,7 @@ th + th {
 <p id="cov"></p>
 <p>Længden er målt på, hvor meget prognosen faktisk har ramt ved siden af de seneste uger. Derfor bliver stregen længere, når markedet er uroligt, og længere jo flere dage frem du ser.</p>
 <h3>Så meget rammer den typisk ved siden af</h3><div id="err"></div>
-<p class="m">Test for Vestdanmark fra juni 2025 til december 2026, kr/kWh inkl. moms. Den sidste del af ugen er sværest, fordi vindudsigten bliver usikker.</p></details>
+<p class="m">Test med den nuværende model i <span id="errArea">Vestdanmark</span> fra juni 2025 til december 2026, kr/kWh inkl. moms. Den sidste del af ugen er sværest, fordi vindudsigten bliver usikker.</p></details>
 <details class="sec tx"><summary>Hvad betyder den gule trekant?</summary>
 <p>Den kommer, når prognosen er mindst 3,40 kr/kWh, og der er udsigt til lidt vind i Danmark og Tyskland. Så er der risiko for priser over 4 kr.</p>
 <p>I en årstest for Vestdanmark holdt cirka hver anden advarsel stik, og den fangede omkring halvdelen af de meget dyre døgn. Ingen trekant er altså ikke en garanti for, at prisen bliver lav.</p></details>
@@ -1007,7 +1007,7 @@ const colorFor = v => {
 // For det nyeste døgn kan man bladre mellem alle de prognoser, der blev lavet for det, fra 2 til 7 dage før.
 let reviewIndex = 0; // 0 = den nyeste prognose
 // Gennemsnitlig fejl i testen 1-7 dage frem, kr/kWh (runde 18, "snit"). Ret dem, hvis modellen testes igen
-const TYPICAL_ERROR = [0.15, 0.18, 0.2, 0.22, 0.25, 0.27, 0.27];
+const TYPICAL_ERRORS = { DK1: [0.15, 0.18, 0.2, 0.22, 0.25, 0.27, 0.27], DK2: [0.17, 0.2, 0.21, 0.24, 0.26, 0.28, 0.28] };
 function drawReview() {
   const reviews = data.areas[place.area].review || [],
     sum = (list, key) => list.reduce((total, r) => total + r[key], 0),
@@ -1048,7 +1048,7 @@ function drawReview() {
     hitShare = latest.hit / latest.n;
   // Dommen ser både på fejlen, målt mod det typiske så langt frem, og på, om timerne lå inden for usikkerheden.
   // 2 dage før er det første døgn med prognose
-  const typical = TYPICAL_ERROR[Math.max(0, Math.min(6, daysBefore(latest) - 2))],
+  const typical = TYPICAL_ERRORS[place.area][Math.max(0, Math.min(6, daysBefore(latest) - 2))],
     verdict =
       hitShare >= 0.8 && latest.mae <= typical * 1.25
         ? 'God prognose'
@@ -1314,7 +1314,8 @@ function draw() {
   // --- "Bedste periode hver dag" --- Et tryk på en dag flytter grafen dertil
   const bestPerDay = {};
   allowed.forEach(w => {
-    const z = dateKey(w.s);
+    // Dagen er den, bilen er klar til. Så kan kl. 23-05 og kl. 00-06 sammenlignes
+    const z = dateKey(w.e - 1);
     if (!bestPerDay[z] || w.p < bestPerDay[z].p) bestPerDay[z] = w;
   });
   const scrollToHour = i =>
@@ -1322,7 +1323,7 @@ function draw() {
   $('days').innerHTML = Object.values(bestPerDay)
     .map(
       w =>
-        `<button class="day ${w.s == best.s ? 'best' : ''}" data-i="${w.i}"><span><b>${capitalize(relativeDay(w.s))}</b><small>${dayMonth(w.s)}, ${w.k ? 'kendt pris' : hours[w.i].known ? 'delvis prognose' : 'prognose'}</small></span><span>kl. ${spanText(w)}</span><em>${kr(w.p)}${w.k ? '' : `<small>${kr(w.lo)}–${kr(w.hi)}</small>`}</em></button>`,
+        `<button class="day ${w.s == best.s ? 'best' : ''}" data-i="${w.i}"><span><b>${capitalize(relativeDay(w.e - 1))}</b><small>${dayMonth(w.e - 1)}, ${w.k ? 'kendt pris' : hours[w.i].known ? 'delvis prognose' : 'prognose'}</small></span><span>kl. ${spanText(w)}${dateKey(w.s) == dateKey(w.e - 1) ? '' : `<small style="display:block">fra ${relativeDay(w.s)}</small>`}</span><em>${kr(w.p)}${w.k ? '' : `<small>${kr(w.lo)}–${kr(w.hi)}</small>`}</em></button>`,
     )
     .join('');
   if (!$('hi').hidden) drawHistory();
@@ -2031,7 +2032,8 @@ function drawInfo() {
     usedText = g =>
       learning.active.includes(g) ? 'Bruges i prognosen.' : 'Hjælper kun lidt lige nu, så det tæller mindre med.';
   // Faste tal fra testen på 20 x 28 døgn (runde 18, 29.12.2026, "snit"): gennemsnitlig fejl 1-7 dage frem. Ret dem, hvis modellen testes igen
-  $('err').innerHTML = TYPICAL_ERROR
+  $('errArea').textContent = place.area == 'DK2' ? 'Østdanmark' : 'Vestdanmark';
+  $('err').innerHTML = TYPICAL_ERRORS[place.area]
     .map(
       (v, i) =>
         `<div class="er"><span>${i + 1}. dag</span><i style="width:${(v / 0.28) * 100}%"></i><b>${kr(v)}</b></div>`,
