@@ -7,7 +7,7 @@ from api import ask
 SIZES = {"stor": "APP_IPHONE_67", "mellem": "APP_IPHONE_61"}   # 1320x2868 og 1206x2622
 app = ask("GET", "apps?filter[bundleId]=dk.lyngdallab.ladetid")["data"][0]["id"]
 version = ask("GET", f"apps/{app}/appStoreVersions?limit=1")["data"][0]
-assert version["attributes"]["appStoreState"] == "PREPARE_FOR_SUBMISSION", "Versionen er ikke en kladde"
+assert version["attributes"]["appStoreState"] in ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED"), "Versionen er ikke en kladde"
 text = next(x["id"] for x in ask("GET", f"appStoreVersions/{version['id']}/appStoreVersionLocalizations")["data"] if x["attributes"]["locale"] == "da")
 sets = {s["attributes"]["screenshotDisplayType"]: s["id"] for s in ask("GET", f"appStoreVersionLocalizations/{text}/appScreenshotSets")["data"]}
 

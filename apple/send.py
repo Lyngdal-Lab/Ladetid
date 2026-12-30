@@ -13,7 +13,7 @@ text = next(x for x in ask("GET", f"appStoreVersions/{v['id']}/appStoreVersionLo
 pics = {s["attributes"]["screenshotDisplayType"]: [p["attributes"]["assetDeliveryState"]["state"] for p in ask("GET", f"appScreenshotSets/{s['id']}/appScreenshots")["data"]]
         for s in ask("GET", f"appStoreVersionLocalizations/{text['id']}/appScreenshotSets")["data"]}
 c = ask("GET", f"appStoreVersions/{v['id']}/appStoreReviewDetail")["data"]["attributes"]
-checks = {"version": a["versionString"] == number, "kladde": a["appStoreState"] == "PREPARE_FOR_SUBMISSION", "manuel udgivelse": a["releaseType"] == "MANUAL",
+checks = {"version": a["versionString"] == number, "kladde": a["appStoreState"] in ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED"), "manuel udgivelse": a["releaseType"] == "MANUAL",
           "build": len(build) == 1, "nyt i versionen": bool(text["attributes"].get("whatsNew")), "billeder": len(pics) == 2 and all(p == ["COMPLETE"] * 6 for p in pics.values()),
           "kontakt": all(c.get(k) for k in ("contactFirstName", "contactLastName", "contactPhone", "contactEmail", "notes"))}
 print("KONTROL:", number, "build", build, checks, pics)

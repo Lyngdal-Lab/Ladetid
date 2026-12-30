@@ -18,7 +18,6 @@ final class Butik: XCTestCase {
         deadline.tap(); sleep(3)
         app.pickerWheels.element(boundBy: 0).adjust(toPickerWheelValue: "Lørdag"); sleep(3); shot("2-frist")
         app.buttons["frist-ok"].firstMatch.tap(); sleep(3)
-        app.buttons["7 dage"].firstMatch.tap(); sleep(2)
         let w = app.windows.firstMatch
         w.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.72))
             .press(forDuration: 0.1, thenDragTo: w.coordinate(withNormalizedOffset: CGVector(dx: 0.03, dy: 0.28)), withVelocity: .slow, thenHoldForDuration: 0.6)

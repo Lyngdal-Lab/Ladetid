@@ -350,12 +350,13 @@ struct GraphCard: View {
     @AppStorage("ugevisning") var week = false
 
     // Mål i punkter. bar er bredden af en time. Kurven ligger mellem top og bottom, og derunder er der klokkeslæt og dage
-    // Knib sammen for at se hele ugen, og spred fingrene for at komme tæt på. Bredden huskes
-    @AppStorage("timebredde") var saved = 11.0
+    // Grafen begynder altid med hele ugen. Spred fingrene for at komme tæt på, og knib sammen for at se hele ugen igen
+    @State var zoomed: CGFloat = 0  // bredden, man selv har valgt. 0 er hele ugen
+    @State var wide: CGFloat = 300  // grafens plads på skærmen
     @State var pinch: (bar: CGFloat, hour: Int, place: CGFloat)?  // ved knibets begyndelse: bredden, timen under fingrene og dens plads på skærmen
     @State var spot = Spot()
-    final class Spot { var left: CGFloat = 0, width: CGFloat = 300 }  // hvor langt der er rullet. En klasse, så rulning ikke tegner alt forfra
-    var bar: CGFloat { min(18, max(spot.width / CGFloat(max(1, s.hours.count)), CGFloat(saved))) }
+    final class Spot { var left: CGFloat = 0 }  // hvor langt der er rullet. En klasse, så rulning ikke tegner alt forfra
+    var bar: CGFloat { max(wide / CGFloat(max(1, s.hours.count)), min(18, zoomed)) }
     let top: CGFloat = 24, bottom: CGFloat = 178, height: CGFloat = 234
 
     var body: some View {
@@ -378,7 +379,7 @@ struct GraphCard: View {
                     Text("\(dayNameLong(h.start, from: s.date).capFirst) kl. \(two(h.hour)), " + (h.known ? "kendt pris" : "prognose, sandsynligvis \(kr(h.lo))–\(kr(h.hi))") + (h.risk ? ". Risiko for over 4 kr" : "")).font(.footnote).opacity(0.75)
                 } else if let b = s.best {
                     Text("\(kr(b.price)) kr/kWh").font(.title3.weight(.semibold))
-                    Text((s.place.hasCar ? "Bedste ladetid" : "Billigst") + ", \(dayNameLong(b.start, from: s.date)) kl. \(b.span). Tryk på en time for at se den.").font(.footnote).opacity(0.75).minimumScaleFactor(0.75)
+                    Text((s.place.hasCar ? "Bedste ladetid" : "Billigst") + ", \(dayNameLong(b.start, from: s.date)) kl. \(b.span). Zoom ind med to fingre.").font(.footnote).opacity(0.75).minimumScaleFactor(0.75)
                 } else {
                     Text("Tryk på en time").font(.title3.weight(.semibold))
                     Text("for at se prisen og usikkerheden").font(.footnote).opacity(0.75)
@@ -411,10 +412,10 @@ struct GraphCard: View {
                                     .onChanged { g in
                                         if pinch == nil {
                                             let i = min(max(0, Int(g.startLocation.x / bar)), s.hours.count - 1)
-                                            pinch = (bar, i, min(1, max(0, (g.startLocation.x + spot.left) / spot.width)))
+                                            pinch = (bar, i, min(1, max(0, (g.startLocation.x + spot.left) / wide)))
                                         }
                                         guard let p = pinch else { return }
-                                        saved = Double(min(18, max(spot.width / CGFloat(s.hours.count), p.bar * g.magnification)))
+                                        zoomed = min(18, p.bar * g.magnification)
                                         scroll.scrollTo(s.hours[p.hour].id, anchor: UnitPoint(x: p.place, y: 0))  // timen bliver under fingrene
                                     }
                                     .onEnded { _ in pinch = nil })
@@ -424,14 +425,14 @@ struct GraphCard: View {
                                 }
                         }
                         .coordinateSpace(.named("rul"))
-                        .background { GeometryReader { g in Color.clear.onAppear { spot.width = g.size.width }.onChange(of: g.size.width) { _, v in spot.width = v } } }
+                        .background { GeometryReader { g in Color.clear.onAppear { wide = g.size.width }.onChange(of: g.size.width) { _, v in wide = v } } }
                         .onChange(of: focus?.id) { withAnimation { jump(scroll, chosen) } }
                         .onChange(of: s.best?.start) { withAnimation { jump(scroll, advice) } }
                         .onChange(of: s.place.hours) { withAnimation { jump(scroll, advice) } }
                         .onAppear { jump(scroll, chosen.isEmpty ? hour.map { [$0] } ?? advice : chosen) }
                     }
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Graf over elprisen time for time").accessibilityHint("Knib for at se hele ugen").accessibilityIdentifier("graf")
+                    .accessibilityLabel("Graf over elprisen time for time").accessibilityHint("Zoom ind med to fingre").accessibilityIdentifier("graf")
                 }
             }
             HStack(spacing: 12) {

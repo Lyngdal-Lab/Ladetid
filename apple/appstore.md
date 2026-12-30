@@ -53,6 +53,9 @@ Ladetid er et privat hobbyprojekt og dækker Danmark. Prognosen er et bud og kan
 VARSLER
 Få besked, når ugens billigste ladetid nærmer sig, eller når prisen bliver høj. Du slår dem til med klokken nederst på forsiden og vælger selv grænsen.
 
+NY KURVE
+Elprisen vises nu som en kurve for hele ugen, der skifter farve med prisen. Zoom ind med to fingre for at se de enkelte timer.
+
 NY FORSIDE
 Det bedste tidspunkt at lade står nu øverst, med prisen for hele opladningen. Du vælger dag og klokkeslæt, bilen skal være færdig, med to hjul.
 
@@ -75,7 +78,7 @@ Ladetid helps private households in Denmark use electricity when it is cheapest.
 SETUP AND MAIN FEATURES
 No login or sample files are needed.
 - On the first screen, type "Algade 1, 4500" and tap "Find", or choose any company in the "Netselskab" list, for example Cerius. Then tap "Kom i gang".
-- The front page shows the current price, a graph and the cheapest time. Tap an hour in the graph for details.
+- The front page shows the current price, a graph of the whole week and the cheapest time. Tap an hour in the graph for details, or pinch to zoom.
 - Choose the number of hours and the deadline ("Færdig senest").
 - Tap the place name to add or switch places.
 - "Om prognosen" shows forecast accuracy, data sources, help and the privacy policy.
