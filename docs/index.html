@@ -855,9 +855,9 @@ th + th {
 <tr><td>Nettariffer og afgifter</td><td>Energinet</td></tr></table>
 <p>Priser, vejrudsigt, gas og atomkraft hentes morgen og eftermiddag. De målte tal for vind, sol og forbrug hentes en gang om ugen. Modellen får også ugedag, helligdage og tidspunkt. Natten til søndag tester den, hvilke kilder der hjælper, og slår resten fra i beslutningstræerne. En ny kilde skal give mindst 1 % mindre fejl og hjælpe i de fleste perioder.</p></details>
 <details class="sec tx"><summary>Hvordan skal usikkerheden forstås?</summary>
-<p>Den tynde streg på en søjle går fra en lav til en høj pris, der begge er mulige. Målet er, at den rigtige pris lander på stregen 8 ud af 10 gange. I test på tidligere priser var det knap 8 ud af 10, og 7,5 ud af 10 for prognoser 6-7 dage frem. Skifter vejrudsigten, kan et helt døgn dog lande uden for stregen.</p>
+<p>Den bløde flade om kurven går fra en lav til en høj pris, der begge er mulige. Målet er, at den rigtige pris lander på fladen 8 ud af 10 gange. I test på tidligere priser var det knap 8 ud af 10, og 7,5 ud af 10 for prognoser 6-7 dage frem. Skifter vejrudsigten, kan et helt døgn dog lande uden for fladen.</p>
 <p id="cov"></p>
-<p>Længden er målt på, hvor meget prognosen faktisk har ramt ved siden af de seneste uger. Derfor bliver stregen længere, når markedet er uroligt, og længere jo flere dage frem du ser.</p>
+<p>Bredden er målt på, hvor meget prognosen faktisk har ramt ved siden af de seneste uger. Derfor bliver fladen bredere, når markedet er uroligt, og bredere jo flere dage frem du ser.</p>
 <h3>Så meget rammer den typisk ved siden af</h3><div id="err"></div>
 <p class="m">Test med den nuværende model i <span id="errArea">Vestdanmark</span> fra juni 2025 til december 2026, kr/kWh inkl. moms. Den sidste del af ugen er sværest, fordi vindudsigten bliver usikker.</p></details>
 <details class="sec tx"><summary>Hvad betyder den gule trekant?</summary>
@@ -2164,7 +2164,7 @@ function drawInfo() {
       k = v.reduce((s, z) => s + z.hit, 0);
     $('cov').hidden = !n;
     $('cov').textContent = n
-      ? `Indtil nu har ${k} af ${n} målte timer ligget på stregen (${Math.round((k / n) * 100)} %).`
+      ? `Indtil nu har ${k} af ${n} målte timer ligget på fladen (${Math.round((k / n) * 100)} %).`
       : '';
   }
   // "Hvad påvirker prisen lige nu?": et afsnit pr. emne med tallet, hvor nyt det er, og om prognosen bruger det.
