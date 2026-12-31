@@ -8,7 +8,7 @@ Ladetid: elpris og prognose
 
 ## Undertitel (30)
 
-Prognose for ugens strømpris
+Billig strøm til elbilen
 
 ## Kampagnetekst (170)
 
@@ -16,7 +16,7 @@ Se elprisen time for time og en prognose for resten af ugen. Find det billigste 
 
 ## Søgeord (100 bytes)
 
-elpriser,strøm,elbil,opladning,spotpris,timepris,billig,lade,vaskemaskine,elregning,widget,opvask
+strømpris,elbil,opladning,oplader,ladeboks,spotpris,timepris,tarif,kWh,elnet,DK1,DK2,uge,billigst
 
 ## Beskrivelse (4000)
 
