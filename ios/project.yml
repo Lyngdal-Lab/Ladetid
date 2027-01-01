@@ -30,7 +30,7 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         # En iPad kan vendes, som man vil. Apple kræver alle fire, når appen kan stå ved siden af en anden
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
-    dependencies: [{target: LadetidWidget}]   # tilføj {target: LadetidUr}, når urets to id'er har fået det fælles rum hos Apple
+    dependencies: [{target: LadetidWidget}, {target: LadetidUr}]
   LadetidWidget:
     type: app-extension
     platform: iOS
