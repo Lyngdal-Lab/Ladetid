@@ -1,4 +1,4 @@
-# version: 20270102
+# version: 20270103
 # Elbiler solgt i Danmark og deres brugbare batteri i kWh. En linje pr. batteri. Appen henter den nyeste udgave fra docs/biler.txt på grenen main.
 # Felter: mærke|model|udgave|årgange|kWh|andre navne. Tom slutårgang = sælges stadig.
 # Bygger delvist på Open EV Data (https://github.com/KilowattApp/open-ev-data). Copyright (c) 2024 Tijs Teulings, MIT med krav om kildeangivelse.
@@ -62,24 +62,26 @@ BYD|Tang||2021-2024|86.4|
 BYD|Tang|Flagship|2024-|108.8|
 Cadillac|Lyriq||2024-|102|
 Changan|Deepal S05||2025-|68.8|
-Changan|Deepal S07||2025-|80|
+Changan|Deepal S07||2025-|78|
 Citroën|C-Zero||2010-2020|14.5|
 Citroën|ë-Berlingo||2021-2024|46.3|berlingo
 Citroën|ë-Berlingo||2024-|50|berlingo
 Citroën|ë-C3|Urban Range|2025-|30|
 Citroën|ë-C3|Comfort Range|2024-|44|
 Citroën|ë-C3 Aircross|Standard|2024-|44|
-Citroën|ë-C3 Aircross|Lang rækkevidde|2025-|54|extended
+Citroën|ë-C3 Aircross|Lang rækkevidde|2025-|52.8|extended
 Citroën|ë-C4|50 kWh|2021-|46.3|
 Citroën|ë-C4|54 kWh|2023-|50.8|
 Citroën|ë-C4 X|50 kWh|2022-|46.3|
 Citroën|ë-C4 X|54 kWh|2023-|50.8|
 Citroën|ë-C5 Aircross|Comfort Range|2025-|73.7|
 Citroën|ë-C5 Aircross|Long Range|2025-|96.9|
-Citroën|ë-SpaceTourer|50 kWh|2020-|46.3|jumpy
+Citroën|ë-SpaceTourer|50 kWh|2020-2024|46.3|jumpy
+Citroën|ë-SpaceTourer|49 kWh|2024-|42|jumpy
 Citroën|ë-SpaceTourer|75 kWh|2020-|68|jumpy
 Cupra|Born|58 kWh|2021-|58|150 kw 170 kw
-Cupra|Born|77 kWh og VZ|2022-|77|e-boost 79 kwh
+Cupra|Born|77 kWh|2022-2025|77|e-boost
+Cupra|Born|79 kWh og VZ|2024-|79|e-boost
 Cupra|Raval|Lille batteri|2026-|37|
 Cupra|Raval|Stort batteri|2026-|51.7|endurance vz
 Cupra|Tavascan|Lille batteri|2025-|58|
@@ -96,30 +98,40 @@ Exlantix|ET||2025-|97.7|
 Fiat|500e|24 kWh|2020-|21.3|cabrio
 Fiat|500e|42 kWh|2020-|37.3|cabrio 3+1
 Fiat|600e||2023-|50.8|
-Fiat|E-Ulysse|50 kWh|2022-|46.3|
+Fiat|E-Ulysse|50 kWh|2022-2024|46.3|
+Fiat|E-Ulysse|49 kWh|2024-|42|
 Fiat|E-Ulysse|75 kWh|2022-|68|
 Fiat|Grande Panda||2025-|43.8|
 Firefly|Firefly||2025-|41|nio
 Fisker|Ocean|Sport|2023-2024|71|
 Fisker|Ocean|Ultra, Extreme og One|2023-2024|106.5|
-Ford|Capri|Standard Range|2024-|52|
+Ford|Capri|Standard Range|2024-2026|52|
+Ford|Capri|Standard Range|2026-|58|
 Ford|Capri|Extended Range|2024-|77|awd rwd
-Ford|E-Tourneo Courier||2024-|43.6|
-Ford|E-Tourneo Custom||2024-|65|
-Ford|Explorer|Standard Range|2024-|52|
+Ford|Capri|Extended Range baghjulstræk|2026-|79|rwd
+Ford|E-Tourneo Courier||2024-2026|43.6|
+Ford|E-Tourneo Courier||2026-|46.8|
+Ford|E-Tourneo Custom||2024-2025|65|
+Ford|E-Tourneo Custom||2026-|70.9|
+Ford|Explorer|Standard Range|2024-2026|52|
+Ford|Explorer|Standard Range|2026-|58|
 Ford|Explorer|Extended Range|2024-|77|awd rwd
+Ford|Explorer|Extended Range baghjulstræk|2026-|79|rwd
 Ford|Focus Electric||2017-2018|33.5|
-Ford|Mustang Mach-E|Standard Range|2021-|70|
+Ford|Mustang Mach-E|Standard Range|2021-2023|70|
+Ford|Mustang Mach-E|Standard Range|2023-|72.6|
 Ford|Mustang Mach-E|Extended Range og GT|2021-2022|88|
 Ford|Mustang Mach-E|Extended Range, GT og Rally|2022-|91|
-Ford|Puma Gen-E||2024-|43.6|
+Ford|Puma Gen-E||2024-2026|43.6|
+Ford|Puma Gen-E||2026-|46.8|
 GAC|Aion UT||2026-|60|
 GAC|Aion V||2025-|75.3|
 GWM|ORA 03|48 kWh|2022-|45.4|funky cat good cat great wall
 GWM|ORA 03|63 kWh og GT|2023-|59.3|funky cat good cat great wall
 GWM|ORA 07|Pure|2024-|64.3|great wall
 GWM|ORA 07|Pro og GT|2024-|83.5|great wall
-Genesis|G80||2022-|82.5|electrified
+Genesis|G80||2022-2025|82.5|electrified
+Genesis|G80||2025-|90|electrified
 Genesis|GV60||2022-2025|74|
 Genesis|GV60||2025-|80|
 Genesis|GV70||2022-2025|74|electrified
@@ -132,7 +144,7 @@ Hongqi|EH7||2024-|85|
 Hongqi|EHS7||2024-|85|
 Hyundai|Inster|Standard Range|2025-|39|
 Hyundai|Inster|Long Range|2025-|46|cross
-Hyundai|Ioniq 3|Standard Range|2026-|40|
+Hyundai|Ioniq 3|Standard Range|2026-|41|
 Hyundai|Ioniq 3|Long Range|2026-|58|
 Hyundai|Ioniq 5|58 kWh|2021-2024|54|standard range
 Hyundai|Ioniq 5|63 kWh|2024-|60|standard range
@@ -160,7 +172,7 @@ KGM|Korando e-Motion||2022-2024|56|ssangyong
 KGM|Musso EV||2025-|80.6|ssangyong
 KGM|Torres EVX|73 kWh|2024-|72|ssangyong
 KGM|Torres EVX|81 kWh|2025-|80.6|ssangyong
-Kia|EV2|42 kWh|2026-|40|standard range
+Kia|EV2|42 kWh|2026-|41|standard range
 Kia|EV2|61 kWh|2026-|58|long range
 Kia|EV3|58 kWh|2024-|55|standard range
 Kia|EV3|81 kWh|2024-|78|long range gt
@@ -183,22 +195,23 @@ Kia|e-Niro|39 kWh|2018-2022|39.2|niro
 Kia|e-Niro|64 kWh|2018-2022|64|niro
 Kia|e-Soul|39 kWh|2019-|39.2|soul
 Kia|e-Soul|64 kWh|2019-|64|soul
-Lancia|Ypsilon||2024-|48.1|
+Lancia|Ypsilon||2024-2025|48.1|
+Lancia|Ypsilon|54 kWh|2025-|50.8|
 Leapmotor|B05|56 kWh|2026-|55|
 Leapmotor|B05|67 kWh|2026-|65|
 Leapmotor|B10|56 kWh|2025-|55|
 Leapmotor|B10|67 kWh|2025-|65|
 Leapmotor|C10|RWD|2024-|69.9|
 Leapmotor|C10|AWD|2025-|81.9|
-Leapmotor|T03||2024-|37.3|
+Leapmotor|T03||2024-|36|
 Lexus|ES||2026-|72|350e 500e
 Lexus|RZ||2023-2025|64|300e 450e
 Lexus|RZ||2025-|72|350e 500e 550e
 Lexus|UX 300e|54 kWh|2020-2022|50|
 Lexus|UX 300e|73 kWh|2023-|64|
 Lotus|Eletre||2023-|109|
-Lotus|Emeya||2024-|102|
-Lynk & Co|02||2025-|66|
+Lotus|Emeya||2024-|98.9|
+Lynk & Co|02||2025-|62|
 MG|Cyberster||2024-|74.4|
 MG|IM5|Standard Range|2026-|73.5|
 MG|IM5|100 kWh|2026-|96.5|long range performance
@@ -219,7 +232,7 @@ MG|ZS EV|44,5 kWh|2019-2021|42.5|
 MG|ZS EV|Standard Range|2021-2024|49|
 MG|ZS EV|Long Range|2021-2024|68.3|
 Maserati|GranTurismo Folgore||2023-|83|grancabrio
-Maserati|Grecale Folgore||2024-|95|
+Maserati|Grecale Folgore||2024-|98.6|
 Maxus|Euniq 5||2020-2023|52|
 Maxus|Mifa 9||2022-|84|
 Maxus|eTerron 9||2025-|97|
@@ -287,27 +300,30 @@ Nissan|Micra|52 kWh|2025-|52|
 Nissan|Townstar EV||2022-|45|
 Nissan|e-NV200|24 kWh|2014-2018|22|evalia
 Nissan|e-NV200|40 kWh|2018-2021|37|evalia
-Omoda|5 EV||2024-|61|e5
+Omoda|5 EV||2024-|58.9|e5
 Opel|Ampera-e||2017-2020|58|
 Opel|Astra Electric||2023-2025|50.8|sports tourer
 Opel|Astra Electric||2026-|55.4|sports tourer
 Opel|Combo Electric||2024-|50|
 Opel|Combo Life Electric||2021-2024|46.3|combo-e
 Opel|Corsa Electric|50 kWh|2020-|46.3|corsa-e
-Opel|Corsa Electric|51 kWh|2023-|48.1|corsa-e
+Opel|Corsa Electric|51 kWh|2023-2025|48.1|corsa-e
+Opel|Corsa Electric|54 kWh|2025-|50.8|corsa-e
 Opel|Frontera Electric|44 kWh|2024-|44|
-Opel|Frontera Electric|54 kWh|2025-|54|lang rækkevidde
+Opel|Frontera Electric|54 kWh|2025-|52.8|lang rækkevidde
 Opel|Grandland Electric|73 kWh|2024-|73|
 Opel|Grandland Electric|82 kWh|2024-|82|
 Opel|Grandland Electric|97 kWh|2025-|96.9|
 Opel|Mokka Electric|50 kWh|2020-2023|46.3|mokka-e
 Opel|Mokka Electric|54 kWh|2023-|50.8|mokka-e
-Opel|Zafira Electric|50 kWh|2021-|46.3|zafira-e life
+Opel|Zafira Electric|50 kWh|2021-2024|46.3|zafira-e life
+Opel|Zafira Electric|49 kWh|2024-|42|zafira-e life
 Opel|Zafira Electric|75 kWh|2021-|68|zafira-e life
 Peugeot|e-2008|50 kWh|2019-2023|46.3|2008
 Peugeot|e-2008|54 kWh|2023-|50.8|2008
 Peugeot|e-208|50 kWh|2019-|46.3|208
-Peugeot|e-208|51 kWh|2023-|48.1|208
+Peugeot|e-208|51 kWh|2023-2025|48.1|208
+Peugeot|e-208|54 kWh|2025-|50.8|208
 Peugeot|e-208|GTi|2026-|50.8|208
 Peugeot|e-3008|73 kWh|2024-|73|3008
 Peugeot|e-3008|97 kWh|2024-|96.9|3008 long range
@@ -318,7 +334,8 @@ Peugeot|e-5008|73 kWh|2024-|73|5008
 Peugeot|e-5008|97 kWh|2024-|96.9|5008 long range
 Peugeot|e-Rifter||2021-2024|46.3|
 Peugeot|e-Rifter||2024-|50|
-Peugeot|e-Traveller|50 kWh|2020-|46.3|expert
+Peugeot|e-Traveller|50 kWh|2020-2024|46.3|expert
+Peugeot|e-Traveller|49 kWh|2024-|42|expert
 Peugeot|e-Traveller|75 kWh|2020-|68|expert
 Peugeot|iOn||2010-2020|14.5|
 Polestar|2|Standard Range|2021-2022|61|
@@ -347,23 +364,27 @@ Renault|Megane E-Tech|40 kWh|2022-|40|
 Renault|Megane E-Tech|60 kWh|2022-|60|
 Renault|Megane E-Tech|67 kWh|2026-|67|
 Renault|Scenic E-Tech|60 kWh|2024-|60|
-Renault|Scenic E-Tech|87 kWh|2024-|87|
+Renault|Scenic E-Tech|87 kWh|2024-2026|87|
+Renault|Scenic E-Tech|89 kWh|2026-|89|
 Renault|Twingo E-Tech||2026-|27.5|
 Renault|Twingo Electric||2020-2024|21.3|z.e.
 Renault|Zoe|22 kWh|2013-2017|22|q210 r240
 Renault|Zoe|41 kWh|2017-2019|41|ze40 r90 q90 r110
 Renault|Zoe|52 kWh|2019-2024|52|ze50 r110 r135
-Rolls-Royce|Spectre||2023-|102|
+Rolls-Royce|Spectre||2023-2026|102|
+Rolls-Royce|Spectre|Series II|2026-|112.4|
 Seat|Mii Electric||2020-2021|32.3|
 Seres|3||2021-2024|51|
 Skoda|Citigo-e iV||2020-2021|32.3|
 Skoda|Elroq|50|2024-|52|
 Skoda|Elroq|60|2024-|59|
 Skoda|Elroq|85, 85x og RS|2024-|77|
+Skoda|Elroq|85 (84 kWh)|2026-|79|
 Skoda|Enyaq|50|2021-|52|iv
 Skoda|Enyaq|60|2021-|58|iv coupé
 Skoda|Enyaq|80, 80x og RS|2021-2023|77|iv coupé
 Skoda|Enyaq|85, 85x og RS|2023-|77|coupé
+Skoda|Enyaq|85 (84 kWh)|2026-|79|
 Skoda|Epiq|35 og 40|2026-|37|
 Skoda|Epiq|55|2026-|51.7|
 Skoda|Peaq|60|2026-|59|
@@ -406,16 +427,18 @@ Tesla|Model Y|RWD|2022-2025|57|baghjulstræk
 Tesla|Model Y|RWD (Standard)|2025-|60|baghjulstræk juniper
 Tesla|Model Y|Long Range og Performance|2021-2025|75|dual motor awd rwd juniper
 Tesla|Model Y|Premium og Performance|2025-|79|long range awd juniper
+Tesla|Model Y|Premium baghjulstræk|2025-|75|rwd long range juniper
 Tesla|Roadster||2008-2012|53|
 Togg|T10F|Standard Range|2026-|52|
-Togg|T10F|Long Range|2026-|88|
+Togg|T10F|Long Range|2026-|85|
 Togg|T10X|Standard Range|2026-|52|
-Togg|T10X|Long Range|2026-|88|
+Togg|T10X|Long Range|2026-|85|
 Toyota|C-HR+|57,7 kWh|2025-|54|chr
 Toyota|C-HR+|77 kWh|2025-|72|chr
 Toyota|Proace City Verso Electric||2021-2024|46.3|
 Toyota|Proace City Verso Electric||2024-|50|
-Toyota|Proace Verso Electric|50 kWh|2021-|46.3|shuttle
+Toyota|Proace Verso Electric|50 kWh|2021-2024|46.3|shuttle
+Toyota|Proace Verso Electric|49 kWh|2024-|42|shuttle
 Toyota|Proace Verso Electric|75 kWh|2021-|68|shuttle
 Toyota|Urban Cruiser|49 kWh|2025-|47.8|
 Toyota|Urban Cruiser|61 kWh|2025-|59.8|
@@ -432,7 +455,7 @@ Volkswagen|ID. Cross|Stort batteri|2026-|51.7|
 Volkswagen|ID. Polo|Lille batteri|2026-|37|
 Volkswagen|ID. Polo|Stort batteri|2026-|51.7|
 Volkswagen|ID. Tiguan|58 kWh|2026-|58|
-Volkswagen|ID. Tiguan|79 kWh|2026-|79|
+Volkswagen|ID. Tiguan|79 kWh|2026-|77|
 Volkswagen|ID.3|Pure (45 kWh)|2020-2022|45|
 Volkswagen|ID.3|Pure (52 kWh)|2024-|52|
 Volkswagen|ID.3|Pro|2020-|58|performance 1st life style max
@@ -481,7 +504,7 @@ Xpeng|G9|Standard Range|2023-2025|75.8|
 Xpeng|G9|Long Range og Performance|2023-2025|93.1|
 Xpeng|G9|Standard Range|2025-|78.2|
 Xpeng|G9|Long Range og Performance|2025-|92.2|
-Xpeng|L03|Lille batteri|2026-|56|
+Xpeng|L03|Lille batteri|2026-|57.6|
 Xpeng|L03|Stort batteri|2026-|71|
 Xpeng|P5||2022-2024|60|
 Xpeng|P7||2021-|82.7|wing edition performance
