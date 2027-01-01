@@ -309,7 +309,7 @@ final class Tryk: XCTestCase {
         // Hent igen, så prøvevarslet bliver lagt forfra, og gå ud af appen, før det kommer
         app.terminate(); app.launch(); _ = bell.waitForExistence(timeout: 120); sleep(3)
         XCUIDevice.shared.press(.home)
-        let banner = board.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'Lad bilen'")).firstMatch
+        let banner = board.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'Lad bilen' OR label CONTAINS[c] 'Dyr strøm'")).firstMatch
         var seen = banner.waitForExistence(timeout: 90)
         if !seen {  // nåede det at forsvinde igen, ligger det i oversigten, som trækkes ned oppefra
             board.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0)).press(forDuration: 0.1, thenDragTo: board.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.8)))

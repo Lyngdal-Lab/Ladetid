@@ -402,8 +402,9 @@ struct BatteryBar: View {
                 .frame(width: w + 48, height: height + 48).offset(x: -24, y: -24)
                 .allowsHitTesting(false).accessibilityHidden(true)
                 // Står prikkerne tæt, rykker tallene fra hinanden, så de stadig kan læses
-                let push = max(0, 42 - (y - x)) / 2
-                label(a, min(w - 58, max(16, x - push))); label(b, max(58, min(w - 16, y + push)))
+                let apart = 80.0, push = max(0, apart - (y - x)) / 2
+                let left = min(w - 42 - apart, max(28, x - push)), right = max(left + apart, min(w - 42, y + push))
+                label("Nu", a, left); label("Lad til", b, right)
                 // Trykfladerne vender væk fra hinanden, så man rammer den rigtige prik
                 handle("Batteri nu", "batteri-nu", a, .trailing, w) { move(from: $0) }.offset(x: x - 33)
                 handle("Lad op til", "batteri-til", b, .leading, w) { move(to: $0) }.offset(x: y - 11)
@@ -413,9 +414,9 @@ struct BatteryBar: View {
         }
     }
 
-    func label(_ v: Double, _ x: Double) -> some View {
-        Text("\(whole(v)) %").font(.footnote.weight(.medium)).monospacedDigit().opacity(0.85).fixedSize()
-            .dynamicTypeSize(...DynamicTypeSize.xLarge).position(x: x, y: height - 8).accessibilityHidden(true)
+    func label(_ word: String, _ v: Double, _ x: Double) -> some View {
+        (Text(word + " ").foregroundStyle(.white.opacity(0.7)) + Text("\(whole(v)) %").fontWeight(.semibold)).font(.footnote).monospacedDigit().fixedSize()
+            .dynamicTypeSize(...DynamicTypeSize.large).position(x: x, y: height - 8).accessibilityHidden(true)
     }
 
     /// Spring på 5 %. Der er altid mindst 5 % mellem prikkerne
