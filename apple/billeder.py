@@ -42,3 +42,4 @@ for kind in SIZES.values():
 t = ask("GET", f"appStoreVersionLocalizations/{text}")["data"]["attributes"]
 print("Tekst hos Apple:", t["description"][:60], "| eftermiddag:", "i løbet af eftermiddagen" in t["description"], "|", len(t["keywords"].encode()))
 # Billederne til 1.2 lagt i kladden 30.12.2026
+# Billederne til 1.3 lagt i kladden 1.1.2027
