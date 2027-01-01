@@ -362,8 +362,14 @@ struct BatteryBar: View {
     @Binding var place: Place
     private let height = 52.0, line = 15.0, thick = 6.0  // line = stregens midte
 
-    /// Kurvens farver brugt på batteriet: rød er tomt, og grøn er fuldt
-    func tone(_ percent: Double) -> Color { barColor(3.6 - 3.1 * percent / 100) }
+    /// Kurvens fire farver brugt på batteriet: rød til og med 10 %, orange, gul, og grøn fra 80 %
+    static let scale: [(percent: Double, price: Double)] = [(10, 3.6), (35, 2.6), (55, 1.4), (80, 0.5)]
+    func tone(_ percent: Double) -> Color {
+        let p = min(80, max(10, percent)), i = Self.scale.lastIndex { $0.percent <= p } ?? 0
+        guard i + 1 < Self.scale.count else { return barColor(Self.scale[i].price) }
+        let a = Self.scale[i], b = Self.scale[i + 1]
+        return barColor(a.price + (b.price - a.price) * (p - a.percent) / (b.percent - a.percent))
+    }
 
     var body: some View {
         let a = place.from ?? 0, b = place.to ?? 0
@@ -376,16 +382,25 @@ struct BatteryBar: View {
             }
             GeometryReader { g in
                 let w = Double(g.size.width), x = w * a / 100, y = w * b / 100
-                // Hele stregen har sin faste farve, og kun det stykke, der bliver ladet, lyser
-                let paint = LinearGradient(colors: [0, 33, 66, 100].map(tone), startPoint: .leading, endPoint: .trailing)
-                let part = { (h: Double) in Capsule().frame(width: max(0, y - x), height: h).position(x: (x + y) / 2, y: line) }
-                ZStack(alignment: .topLeading) {
-                    Capsule().fill(.white.opacity(0.16)).frame(width: w, height: thick).position(x: w / 2, y: line)
-                    Capsule().fill(.white.opacity(0.4)).frame(width: x, height: thick).position(x: x / 2, y: line)
-                    paint.mask { part(thick * 2.4) }.blur(radius: 7)
-                    paint.mask { part(thick) }
+                // Tegnes som kurven: først en sløret, bred streg og så en skarp. Lærredet er større end stregen, så gløden ikke bliver skåret af
+                Canvas { c, _ in
+                    c.translateBy(x: 24, y: 24)
+                    func stroke(_ c: GraphicsContext, _ from: Double, _ to: Double, _ paint: GraphicsContext.Shading, _ width: Double) {
+                        c.stroke(Path { $0.move(to: CGPoint(x: from, y: line)); $0.addLine(to: CGPoint(x: to, y: line)) }, with: paint, style: StrokeStyle(lineWidth: width, lineCap: .round))
+                    }
+                    stroke(c, 0, w, .color(.white.opacity(0.16)), thick)
+                    if x > 0 { stroke(c, 0, x, .color(.white.opacity(0.4)), thick) }
+                    // Hele stregen har sin faste farve, og kun det stykke, der bliver ladet, lyser
+                    let paint = GraphicsContext.Shading.linearGradient(Gradient(stops: Self.scale.map { .init(color: barColor($0.price), location: $0.percent / 100) }),
+                                                                       startPoint: .zero, endPoint: CGPoint(x: w, y: 0))
+                    c.drawLayer { g in
+                        g.addFilter(.blur(radius: 7))
+                        stroke(g, x, y, paint, thick * 2.6)
+                    }
+                    stroke(c, x, y, paint, thick)
                 }
-                .frame(width: w, height: height).accessibilityHidden(true)
+                .frame(width: w + 48, height: height + 48).offset(x: -24, y: -24)
+                .allowsHitTesting(false).accessibilityHidden(true)
                 // Står prikkerne tæt, rykker tallene fra hinanden, så de stadig kan læses
                 let push = max(0, 42 - (y - x)) / 2
                 label(a, min(w - 58, max(16, x - push))); label(b, max(58, min(w - 16, y + push)))
