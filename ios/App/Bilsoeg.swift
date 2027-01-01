@@ -20,19 +20,56 @@ struct CarGroup: Identifiable {
 }
 
 final class CarList {
-    static let shared = CarList(Bundle.main)
+    /// Den nyeste liste, appen har. Den indbyggede er altid reserven
+    private(set) static var shared: CarList = {
+        let own = CarList(Bundle.main)
+        guard let t = try? String(contentsOf: file, encoding: .utf8) else { return own }
+        let saved = CarList(t)
+        return saved.good(own) ? saved : own
+    }()
+    private static var file: URL { FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appending(path: "biler.txt") }
+    private static let checkedKey = "biler-hentet"
+
+    /// Henter listen fra hjemmesiden, højst én gang i døgnet. Nye modeller kommer ind der hver uge, så de ikke kræver en ny udgave af appen.
+    /// true = der er kommet en ny liste. Går noget galt, bruges den gamle bare videre
+    @MainActor static func refresh(_ web: URL) async -> Bool {
+        let now = Date.now.timeIntervalSince1970
+        guard now - UserDefaults.standard.double(forKey: checkedKey) > 86400 else { return false }
+        let q = URLRequest(url: web.appending(path: "biler.txt"), cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
+        guard let (d, r) = try? await URLSession.shared.data(for: q), (r as? HTTPURLResponse)?.statusCode == 200,
+              let t = String(data: d, encoding: .utf8) else { return false }
+        UserDefaults.standard.set(now, forKey: checkedKey)
+        let new = CarList(t)
+        guard new.good(CarList(Bundle.main)), new.text != shared.text else { return false }
+        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? t.write(to: file, atomically: true, encoding: .utf8)
+        shared = new
+        return true
+    }
+    /// En hentet liste skal være hel og mindst lige så ny som den indbyggede. Ellers er noget gået galt
+    func good(_ own: CarList) -> Bool { version >= own.version && Double(cars.count) > Double(own.cars.count) * 0.9 && bad == 0 }
+    private(set) var version = 0  // tallet i "# version: 20270101"
+    private(set) var bad = 0  // linjer, der ikke kunne læses
+    private(set) var text = ""
     private(set) var cars: [Car] = []
     private var words: [[UInt8]] = []  // alle forskellige ord i listen, så hvert ord kun skal sammenlignes én gang
     private let synonyms = ["vw": "volkswagen", "folkevogn": "volkswagen", "folkevognen": "volkswagen", "merc": "mercedes", "mb": "mercedes", "benz": "mercedes", "bimmer": "bmw", "ssangyong": "kgm"]
     private let filler = Set("bil bilen elbil elbilen min en et den ny nye gammel med og fra til kwh batteri electric electrisk el elektrisk aargang argang edition".split(separator: " ").map(String.init))
     private let top = ["Tesla Model Y", "Volkswagen ID.4", "Skoda Enyaq", "Tesla Model 3", "Volkswagen ID.3", "Audi Q4 e-tron", "Skoda Elroq", "Mercedes EQA", "Cupra Born", "Toyota bZ4X", "Hyundai Kona Electric", "Polestar 2", "Mercedes EQB", "Volkswagen ID. Buzz", "BMW iX3", "Volvo XC40", "Volkswagen ID.5", "Volkswagen ID.7", "Mini Cooper SE", "BMW iX1"]
 
-    init(_ bundle: Bundle) {
-        guard let u = bundle.url(forResource: "biler", withExtension: "txt"), let t = try? String(contentsOf: u, encoding: .utf8) else { return }
+    convenience init(_ bundle: Bundle) {
+        self.init(bundle.url(forResource: "biler", withExtension: "txt").flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? "")
+    }
+    init(_ text: String) {
+        self.text = text
         var place: [String: Int] = [:]
-        for l in t.split(separator: "\n") where !l.hasPrefix("#") {
+        for l in text.split(separator: "\n") {
+            if l.hasPrefix("#") {
+                if l.hasPrefix("# version:") { version = Int(l.dropFirst(10).trimmingCharacters(in: .whitespaces)) ?? 0 }
+                continue
+            }
             let f = l.split(separator: "|", omittingEmptySubsequences: false).map(String.init)
-            guard f.count == 6, let kwh = Double(f[4]) else { continue }
+            guard f.count == 6, !f[0].isEmpty, !f[1].isEmpty, let kwh = Double(f[4]), (10...200).contains(kwh), Int(f[3].prefix(4)) != nil else { bad += 1; continue }
             let y = f[3].split(separator: "-", omittingEmptySubsequences: false).map { Int($0) }, from = y[0] ?? 0
             var w: [(Int, Double)] = []
             for (s, v) in [(f[0], 3.0), (f[1], 4), (f[2], 1.6), (f[5], 1.2), (f[4], 1)] {

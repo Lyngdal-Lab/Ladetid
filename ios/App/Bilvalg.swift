@@ -6,10 +6,11 @@ struct CarSearch: View {
     @Environment(\.dismiss) var dismiss
     @State var text = ""
     @State var typing = true
+    @State var list = CarList.shared
     @State var open: String?  // den model, der er foldet ud. Den øverste er det fra starten
 
     var body: some View {
-        let groups = CarList.shared.search(text), asked = !text.trimmingCharacters(in: .whitespaces).isEmpty
+        let groups = list.search(text), asked = !text.trimmingCharacters(in: .whitespaces).isEmpty
         NavigationStack {
             List {
                 if !asked {
@@ -62,6 +63,7 @@ struct CarSearch: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Luk") { dismiss() } } }
         }
         .preferredColorScheme(.dark)
+        .task { if await CarList.refresh(WEB) { list = CarList.shared } }
     }
 
     func size(_ c: Car) -> String { c.kwh.formatted(.number.locale(Locale(identifier: "da_DK"))) + " kWh" }

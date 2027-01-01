@@ -196,6 +196,11 @@ final class Tryk: XCTestCase {
         let lines = try String(contentsOf: box.url(forResource: "bilsoegninger", withExtension: "txt")!, encoding: .utf8).split(separator: "\n").filter { !$0.hasPrefix("#") }
         let t = Date()
         for l in lines { let f = l.split(separator: "|").map(String.init); XCTAssertEqual(list.search(f[0]).first?.title, f[1], f[0]) }
+        // En hentet liste, der er ødelagt, for kort eller ældre, må ikke bruges
+        XCTAssertEqual(list.bad, 0); XCTAssertEqual(list.version, 20270101); XCTAssert(CarList(list.text).good(list))
+        XCTAssert(CarList(list.text + "Ny|Bil||2027-|60|\n").good(list)); XCTAssertEqual(CarList(list.text + "Testla|Ny Bil||2027-|60|\n").search("testla ny bil").first?.title, "Testla Ny Bil")
+        XCTAssertFalse(CarList(list.text + "Ny|Bil||2027-|abc|\n").good(list)); XCTAssertFalse(CarList("<html>404</html>").good(list)); XCTAssertFalse(CarList("").good(list))
+        XCTAssertFalse(CarList(list.text.replacingOccurrences(of: "20270101", with: "20260101")).good(list)); XCTAssertFalse(CarList(String(list.text.prefix(5000))).good(list))
         print("RESULTAT bilsøgning: \(lines.count) søgninger, \(Int(Date().timeIntervalSince(t) * 1000) / lines.count) ms hver")
         for q in ["xyz", "banan", "", "  ", ".", "min elbil"] { XCTAssert(list.search(q).isEmpty, q) }
     }

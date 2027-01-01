@@ -51,7 +51,7 @@ Ladetid er et privat hobbyprojekt og dækker Danmark. Prognosen er et bud og kan
 ## Nyt i denne version (4000)
 
 FIND DIN BIL
-Skriv din bil under Steder, så finder appen selv batteriets størrelse. Der er over 250 elbilmodeller på listen, og det gør ikke noget, hvis du staver forkert. Søgningen foregår på din telefon.
+Skriv din bil under Steder, så finder appen selv batteriets størrelse. Der er over 250 elbilmodeller på listen, og det gør ikke noget, hvis du staver forkert. Nye modeller kommer på listen hver uge, og søgningen foregår på din telefon.
 
 ## Besked til Apples kontrol (App Review Notes)
 

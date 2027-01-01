@@ -1,4 +1,5 @@
-# Elbiler solgt i Danmark og deres brugbare batteri i kWh. En linje pr. batteri. Bruges af App/Bilsoeg.swift.
+# version: 20270101
+# Elbiler solgt i Danmark og deres brugbare batteri i kWh. En linje pr. batteri. Appen henter den nyeste udgave fra docs/biler.txt på grenen main.
 # Felter: mærke|model|udgave|årgange|kWh|andre navne. Tom slutårgang = sælges stadig.
 # Bygger delvist på Open EV Data (https://github.com/KilowattApp/open-ev-data). Copyright (c) 2024 Tijs Teulings, MIT med krav om kildeangivelse.
 Abarth|500e||2023-|37.8|
