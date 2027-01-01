@@ -29,3 +29,4 @@ r = ask("PATCH", f"reviewSubmissions/{s}", json={"data": {"type": "reviewSubmiss
 print("SENDT:", r["data"]["attributes"].get("state"), r["data"]["attributes"].get("submittedDate"))
 # Sendt efter Rasmus' ja: version 1.1, 30.12.2026
 # Sendt efter Rasmus' ønske i stedet for 1.1: version 1.2, 30.12.2026
+# Sendt efter Rasmus' ja: version 1.3 med iPad og Apple Watch, 1.1.2027
