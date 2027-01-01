@@ -341,6 +341,13 @@ final class Tryk: XCTestCase {
         XCTAssertEqual(wait(0.9).best?.start, at(1, 2)); XCTAssertEqual(wait(0.9).maybe?.start, at(4, 2))
         XCTAssertEqual(wait(0.8).best?.start, at(4, 2)); XCTAssertNil(wait(0.8).maybe); XCTAssertNil(wait(1.2).maybe)
         XCTAssertEqual(wait(0.9, kw: 0).best?.start, at(4, 2))
+        // Kl. 00.43 og fire timer: 00.40-04.40, og prisen er 20 min. af time 0, hele time 1-3 og 40 min. af time 4
+        let late43 = Snapshot(forecast { $0 < 4 ? 1 : $0 == 4 ? 1.3 : 3 }, place: Place(), at: at(0, 0).addingTimeInterval(43 * 60))!
+        XCTAssertEqual(late43.best?.span.filter { $0.isNumber || $0 == "." || $0 == "–" }, "00.40–04.40"); XCTAssertEqual(late43.best!.price, 1.05, accuracy: 0.001)
+        XCTAssertEqual(late43.best?.hour, at(0, 0)); XCTAssertEqual(late43.best!.end.timeIntervalSince(late43.best!.start), 4 * 3600)
+        // Fristen kl. 04 kan ikke nås, når man først starter kl. 00.43
+        var at4 = Place(); at4.deadline = at(0, 4)
+        XCTAssertNil(Snapshot(forecast { _ in 1 }, place: at4, at: at(0, 0).addingTimeInterval(43 * 60))!.best); XCTAssertNotNil(Snapshot(forecast { _ in 1 }, place: at4, at: at(0, 0))!.best)
         // Samme ugedag om en uge må ikke kunne forveksles med i dag
         let sameDay = at(7, 3), now = at(0, 12)
         XCTAssert(dayNameLong(sameDay, from: now).hasPrefix("næste ")); XCTAssert(dayName(sameDay, from: now).contains("/")); XCTAssertEqual(dayName(now, from: now), "i dag")

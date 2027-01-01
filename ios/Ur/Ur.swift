@@ -174,7 +174,7 @@ struct UrKurve: View {
                 let y = { (p: Double) in bottom - CGFloat((p - floor) / (high - floor)) * (bottom - 6) }
                 // Lyst felt bag det bedste tidspunkt, hvis det ligger i det næste døgn
                 if let b = s.best {
-                    let r = h.indices.filter { h[$0].start >= b.start && h[$0].start < b.end }
+                    let r = h.indices.filter { h[$0].start >= b.hour && h[$0].start < b.end }
                     if let a = r.first { c.fill(Path(roundedRect: CGRect(x: CGFloat(a) * step, y: 0, width: CGFloat(r.count) * step, height: bottom), cornerRadius: 4), with: .color(.white.opacity(0.18))) }
                 }
                 c.stroke(Path { $0.move(to: CGPoint(x: 0, y: y(0))); $0.addLine(to: CGPoint(x: size.width, y: y(0))) }, with: .color(.white.opacity(0.3)))

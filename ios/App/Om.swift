@@ -100,6 +100,32 @@ func shortDate(_ d: Date) -> String {
     "\(dk.component(.day, from: d)). " + ["jan.", "feb.", "mar.", "apr.", "maj", "jun.", "jul.", "aug.", "sep.", "okt.", "nov.", "dec."][dk.component(.month, from: d) - 1]
 }
 
+/// Fejlen for hvert af de seneste døgn. Farverne følger samme grænser som dommen over prisen
+struct History: View {
+    let reviews: [Forecast.Review], typical: Double
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Døgn for døgn, øre/kWh ved siden af").font(.subheadline.weight(.semibold))
+            Chart(reviews, id: \.d) { r in
+                BarMark(x: .value("Døgn", label(r)), y: .value("Øre", r.mae * 100), width: .ratio(0.7))
+                    .foregroundStyle(r.mae <= typical * 1.25 ? Color.green : r.mae <= typical * 2 ? .yellow : .orange)
+                    .cornerRadius(3)
+                    .annotation(position: .top, spacing: 2) { Text("\(Int((r.mae * 100).rounded()))").font(.caption2) }
+            }
+            .chartYAxis(.hidden)
+            .chartXAxis { AxisMarks { v in if v.index % 2 == (reviews.count - 1) % 2 { AxisValueLabel() } } }
+            .frame(height: 130)
+            .accessibilityIdentifier("traef-historik")
+        }
+        .padding(.vertical, 4)
+    }
+    /// "2/1"
+    func label(_ r: Forecast.Review) -> String {
+        let p = r.d.split(separator: "-").compactMap { Int($0) }
+        return p.count == 3 ? "\(p[2])/\(p[1])" : r.d
+    }
+}
+
 /// Det nyeste døgn, hvor de rigtige priser er kommet, og de seneste døgn før det
 struct ReviewView: View {
     let forecast: Forecast, place: Place, now: Date
@@ -156,11 +182,12 @@ struct ReviewView: View {
                 Text(score.extra < 1 ? "Den fandt døgnets \(score.n) billigste timer." : "De \(score.n) timer, den valgte, kostede \(score.extra) øre/kWh mere end døgnets billigste.")
                 Text("Prisen var i snit \(Int((r.mae * 100).rounded())) øre/kWh ved siden af" + (abs(r.bias) >= 0.05 ? ", mest for \(r.bias > 0 ? "høj" : "lav")" : "") + ". For de \(score.n) billigste timer var det \(score.low) øre og for de \(score.n) dyreste \(score.high) øre.")
             }
-            // Ét samlet tal i stedet for en liste, som ingen har brug for at læse
+            // Ét samlet tal og en søjle pr. døgn, også for de dårlige dage
             if reviews.count >= 3 {
                 let mean = reviews.map(\.mae).reduce(0, +) / Double(reviews.count), hit = reviews.map(\.hit).reduce(0, +), n = max(1, reviews.map(\.n).reduce(0, +))
                 Text("Over de seneste \(reviews.count) døgn: \(Int((mean * 100).rounded())) øre/kWh i snit, og \(Int((Double(hit) / Double(n) * 100).rounded())) % af timerne lå inden for usikkerheden. Målt på prognoser lavet to dage før.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(.secondary).listRowSeparator(.hidden)
+                History(reviews: reviews, typical: typicalError(place.area)[0])
             }
         } else {
             Text("Den første måling kommer, når de rigtige priser for et døgn med prognose bliver offentliggjort.")

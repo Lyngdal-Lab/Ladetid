@@ -100,7 +100,7 @@ struct MediumCard: View {
                 } else if mode == .hours {
                     ForEach(s.hours.prefix(7)) { h in
                         column(h.id == s.hours[0].id ? "Nu" : two(h.hour), h.price, known: h.known,
-                               best: s.best.map { $0.start <= h.start && h.start < $0.end } ?? false)
+                               best: s.best.map { $0.hour <= h.start && h.start < $0.end } ?? false)
                     }
                 } else {
                     ForEach(s.days.prefix(7)) { d in

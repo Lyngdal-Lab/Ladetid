@@ -56,6 +56,9 @@ Skriv din bil under Steder, så finder appen selv batteriets størrelse. Der er 
 BEDRE RÅD
 Appen foreslår kun at vente på en lavere pris, hvis der er nok at spare. Er det næste fredag og ikke i dag, står det nu tydeligt i widgetten.
 
+RAMTE DEN?
+Under Om prognosen kan du nu se, hvor meget appen ramte ved siden af hvert af de seneste 14 døgn, også de dårlige.
+
 ## Besked til Apples kontrol (App Review Notes)
 
 Ladetid shows Danish electricity prices and a one-week price forecast. The app is in Danish and covers Denmark only.

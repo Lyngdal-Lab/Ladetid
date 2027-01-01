@@ -473,7 +473,7 @@ struct GraphCard: View {
         let chosen = focus.map { f in s.hours.filter { $0.start >= f.start && $0.start < f.end } } ?? []
         let hour = chosen.isEmpty ? picked.flatMap { t in s.hours.last { $0.start <= t } } : nil
         // Har man ikke selv valgt noget, viser kurven det tidspunkt, der er foreslået øverst
-        let advice = s.best.map { b in s.hours.filter { $0.start >= b.start && $0.start < b.end } } ?? []
+        let advice = s.best.map { b in s.hours.filter { $0.start >= b.hour && $0.start < b.end } } ?? []
         let high = max(1, s.hours.map(\.hi).max()! * 1.04), low = min(0, s.hours.map(\.lo).min()!)
         let step = [0.25, 0.5, 1, 2, 5].first { (high - low) / $0 <= 5 } ?? 10
         let lines = Array(stride(from: (low / step).rounded(.up) * step, through: high, by: step))
@@ -543,7 +543,7 @@ struct GraphCard: View {
                         .coordinateSpace(.named("rul"))
                         .background { GeometryReader { g in Color.clear.onAppear { wide = g.size.width }.onChange(of: g.size.width) { _, v in wide = v } } }
                         .onChange(of: focus?.id) { withAnimation { jump(scroll, chosen) } }
-                        .onChange(of: s.best?.start) { withAnimation { jump(scroll, advice) } }
+                        .onChange(of: s.best?.hour) { withAnimation { jump(scroll, advice) } }
                         .onChange(of: s.place.hours) { withAnimation { jump(scroll, advice) } }
                         .onAppear { jump(scroll, chosen.isEmpty ? hour.map { [$0] } ?? advice : chosen) }
                     }
@@ -579,7 +579,7 @@ struct GraphCard: View {
         }
         .sensoryFeedback(.selection, trigger: hour?.id)
         // Et nyt råd nulstiller det, man selv havde valgt, så kurven og kortet øverst altid viser det samme
-        .onChange(of: s.best?.start) { focus = nil; picked = nil }
+        .onChange(of: s.best?.hour) { focus = nil; picked = nil }
         .onChange(of: s.place.hours) { focus = nil; picked = nil }
     }
 
@@ -615,8 +615,8 @@ struct GraphCard: View {
         }
         // Bagest: vandrette streger og feltet med det bedste tidspunkt
         for v in lines { line(0, y(v), size.width, y(v), v == 0 ? 0.3 : 0.12) }
-        if let b = s.best, let i = s.hours.firstIndex(where: { $0.start >= b.start }) {
-            let n = s.hours.filter { $0.start >= b.start && $0.start < b.end }.count
+        if let b = s.best, let i = s.hours.firstIndex(where: { $0.start >= b.hour }) {
+            let n = s.hours.filter { $0.start >= b.hour && $0.start < b.end }.count
             c.fill(Path(roundedRect: CGRect(x: x(i), y: top, width: CGFloat(n) * bar, height: bottom - top), cornerRadius: 5), with: .color(.white.opacity(0.14)))
         }
         // Jo smallere timerne er, jo færre tekster er der plads til
@@ -661,7 +661,7 @@ struct GraphCard: View {
             c.fill(Path(ellipseIn: CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8)), with: .color(.white))
         }
         // De bedste timer er hvide, og lynet står over den billigste
-        if let b = s.best, let i = s.hours.firstIndex(where: { $0.start >= b.start }) {
+        if let b = s.best, let i = s.hours.firstIndex(where: { $0.start >= b.hour }) {
             let r = i..<(s.hours.firstIndex { $0.start >= b.end } ?? s.hours.count)
             c.stroke(curve(points(r, \.price)), with: .color(.white), style: StrokeStyle(lineWidth: thick, lineCap: .round))
             let p = all[r.min { s.hours[$0].price < s.hours[$1].price }!]
@@ -779,7 +779,7 @@ struct WeekGrid: View {
             for h in hours {
                 let box = Path(roundedRect: CGRect(x: label + CGFloat(h.hour) * w + gap / 2, y: top + gap / 2, width: w - gap, height: row - gap), cornerRadius: 2.5)
                 c.fill(box, with: .color(barColor(h.price)))
-                let best = s.best.map { $0.start <= h.start && h.start < $0.end } ?? false
+                let best = s.best.map { $0.hour <= h.start && h.start < $0.end } ?? false
                 let marked = h.id == hour?.id || chosen.contains { $0.id == h.id }
                 // Hvid ramme er altid rådet. Det, man selv har valgt, får en mørk ramme, så de to ikke kan forveksles
                 if best { c.stroke(box, with: .color(.white), lineWidth: 1.8) }

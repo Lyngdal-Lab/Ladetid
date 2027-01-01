@@ -261,9 +261,19 @@ struct Snapshot {
 
         let n = max(1, place.hours)
         // Alle perioder på n timer i træk
-        let week = (0..<max(0, ahead.count - n + 1)).map { i -> Window in
+        let week = (0..<max(0, ahead.count - n + 1)).compactMap { i -> Window? in
             let w = ahead[i..<i + n]
             func mean(_ k: KeyPath<Hour, Double>) -> Double { w.map { $0[keyPath: k] }.reduce(0, +) / Double(n) }
+            // Starter man midt i en time, slutter man også midt i en time: kl. 00.40 og 9 timer frem er kl. 09.40.
+            // Den del af den første time, der er gået, lægges til i den anden ende, og prisen følger med
+            let gone = (date.timeIntervalSince(first.start) / 300).rounded(.down) * 300  // hele fem minutter
+            if i == 0, gone > 0 {
+                guard n < ahead.count else { return nil }
+                let next = ahead[n], part = gone / 3600
+                func mix(_ k: KeyPath<Hour, Double>) -> Double { mean(k) + (next[keyPath: k] - first[keyPath: k]) * part / Double(n) }
+                return Window(start: first.start.addingTimeInterval(gone), end: next.start.addingTimeInterval(gone),
+                              price: mix(\.price), lo: mix(\.lo), hi: mix(\.hi), known: w.allSatisfy(\.known) && next.known)
+            }
             return Window(start: w.first!.start, end: w.last!.start.addingTimeInterval(3600),
                           price: mean(\.price), lo: mean(\.lo), hi: mean(\.hi), known: w.allSatisfy(\.known))
         }
@@ -324,6 +334,11 @@ enum Store {
 // Tekster
 func kr(_ v: Double) -> String { v.formatted(.number.precision(.fractionLength(2)).locale(Locale(identifier: "da_DK"))) }
 func two(_ h: Int) -> String { String(format: "%02d", h) }
+/// "07" eller "07.40"
+func clock(_ d: Date) -> String {
+    let m = dk.component(.minute, from: d)
+    return two(dk.component(.hour, from: d)) + (m == 0 ? "" : ".\(two(m))")
+}
 
 /// Er det samme ugedag som i dag, men senere? Så er "fredag" ikke nok
 private func nextWeek(_ d: Date, _ now: Date) -> Bool { d > now && !dk.isDate(d, inSameDayAs: now) && dk.component(.weekday, from: d) == dk.component(.weekday, from: now) }
@@ -346,8 +361,10 @@ func dayNameLong(_ d: Date, from now: Date) -> String {
 extension Window {
     /// Den dag, bilen er klar til. Slutter perioden ved midnat, er det dagen før
     var ready: Date { end.addingTimeInterval(-1) }
-    /// "13–17". De usynlige tegn om stregen sørger for, at tidsrummet ikke bliver delt på to linjer
-    var span: String { "\(two(dk.component(.hour, from: start)))\u{2060}–\u{2060}\(two(dk.component(.hour, from: end)))" }
+    /// Den hele time, perioden begynder i. Til grafen, som har én plads pr. time
+    var hour: Date { dk.dateInterval(of: .hour, for: start)!.start }
+    /// "13–17", eller "00.40–09.40", når man starter nu. De usynlige tegn om stregen sørger for, at tidsrummet ikke bliver delt på to linjer
+    var span: String { "\(clock(start))\u{2060}–\u{2060}\(clock(end))" }
 }
 
 extension String {
