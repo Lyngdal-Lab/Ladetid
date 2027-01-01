@@ -10,20 +10,9 @@ final class Butik: XCTestCase {
     }
     func open(_ args: [String]) { app.terminate(); app.launchArguments = ["-demo"] + args; app.launch(); sleep(30) }
 
-    /// iPad på højkant: forsiden, kurven tæt på med en valgt dag, og "Om prognosen"
-    func pad() {
-        open(["-kl", "4", "-batteri"]); XCTAssert(app.buttons["frist"].firstMatch.waitForExistence(timeout: 120)); sleep(5); shot("1-forside")
-        app.buttons["bedst-3"].firstMatch.tap(); sleep(4)
-        let graph = app.descendants(matching: .any)["graf"].firstMatch
-        graph.pinch(withScale: 2.5, velocity: 2); sleep(4); shot("2-kurve")
-        open(["-kl", "4", "-om"]); shot("3-om")
-        print("RESULTAT butik ipad: færdig")
-    }
-
     func testBilleder() {
         continueAfterFailure = true
         // Kl. 4 er strømmen billig, så baggrunden er grøn. Alle tal er de rigtige for det tidspunkt
-        if UIDevice.current.userInterfaceIdiom == .pad { return pad() }
         open(["-kl", "4", "-batteri"]); let deadline = app.buttons["frist"].firstMatch
         XCTAssert(deadline.waitForExistence(timeout: 120)); sleep(5); shot("1-forside")
         deadline.tap(); sleep(3)

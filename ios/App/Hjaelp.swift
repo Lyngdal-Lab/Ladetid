@@ -17,7 +17,7 @@ let HELP = [
 
 let PRIVACY = [
     ("Kort fortalt", "Appen samler ikke oplysninger om dig. Der er ingen konto, ingen reklamer og ingen statistik over, hvordan du bruger appen."),
-    ("Det, der bliver på din telefon", "Dine valg gemmes kun på dine egne enheder: navnet på dine steder, netselskab, bilens ladeeffekt og batteri, antal timer, elselskabets tillæg og dine varsler. Widgetten læser dem samme sted, og har du Apple Watch, sender telefonen dem til dit ur. Varslerne laver telefonen selv. Jeg kan ikke se dem. Du sletter dem ved at slette appen. Tager du sikkerhedskopi af din iPhone, kan valgene være med i kopien."),
+    ("Det, der bliver på dine enheder", "Dine valg gemmes kun på dine egne enheder: navnet på dine steder, netselskab, bilens ladeeffekt og batteri, antal timer, elselskabets tillæg og dine varsler. Widgetten læser dem samme sted, og har du Apple Watch, sender telefonen dem til dit ur. Varslerne laver telefonen selv. Jeg kan ikke se dem. Du sletter dem ved at slette appen. Tager du sikkerhedskopi af din iPhone, kan valgene være med i kopien."),
     ("Det, andre kan se", "Når appen henter data, ser den server, den henter fra, din IP-adresse. Jeg har ikke adgang til IP-adresserne."),
     ("GitHub", "Leverer priserne og prognosen. GitHub gemmer besøgendes IP-adresser af sikkerhedshensyn. Læs [GitHubs privatlivspolitik](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)."),
     ("Green Power Denmark", "Finder dit netselskab, hvis du selv bruger adressesøgningen. Så sendes vej, husnummer og postnummer dertil. Adressen gemmes ikke i appen."),

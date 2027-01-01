@@ -154,7 +154,7 @@ struct UrForside: View {
                 }
                 Text("Kl. og kr/kWh. Dagen er den, bilen er klar til.").font(.caption2).opacity(0.7)
             }
-            .lineLimit(1).minimumScaleFactor(0.7)
+            .lineLimit(1).minimumScaleFactor(0.7).padding(.trailing, 10)  // plads til rullebjælken
         }
         .foregroundStyle(.white)
     }

@@ -7,7 +7,6 @@ jobs:
   billeder:
     if: contains(github.event.head_commit.message, '[butik]')
     runs-on: macos-26-intel
-    strategy: {fail-fast: false, matrix: {include: [{gren: butik, slags: 'Pro Max \('}, {gren: butik-ipad, slags: 'iPad (Pro 13|Air 13)'}]}}
     timeout-minutes: 60
     defaults: {run: {working-directory: ios}}
     steps:
@@ -16,7 +15,7 @@ jobs:
           sudo mdutil -a -i off || true
           curl -sSL -o /tmp/x.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip
           unzip -q /tmp/x.zip -d /tmp && /tmp/xcodegen/bin/xcodegen
-          linje=$(xcrun simctl list devices available | grep -E "${{ matrix.slags }}" | tail -1); echo "$linje"
+          linje=$(xcrun simctl list devices available | grep -E "Pro Max \(" | tail -1); echo "$linje"
           echo "ID=$(echo "$linje" | grep -oE "[0-9A-F-]{36}")" >> $GITHUB_ENV
       - run: |
           p=~/Library/Developer/CoreSimulator/Devices/$ID/data/Library/Preferences; mkdir -p $p
@@ -26,5 +25,29 @@ jobs:
           xcodebuild test -project Ladetid.xcodeproj -scheme Ladetid -destination "id=$ID" -derivedDataPath ud -resultBundlePath b.xcresult -only-testing:LadetidTest/Butik > t.txt 2>&1 || true
           grep -E "RESULTAT|error:|Test Case.*(passed|failed)" t.txt || true
           mkdir -p b; cp t.txt b/; xcrun xcresulttool export attachments --path b.xcresult --output-path b/ud
-          cd b && git init -q && git checkout -qb ${{ matrix.gren }} && git add . && git -c user.name=elpris-bot -c user.email=elpris-bot@users.noreply.github.com commit -qm "Skærmbilleder til App Store"
-          for i in 1 2 3 4 5; do git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ${{ matrix.gren }} && break; sleep 20; done
+          cd b && git init -q && git checkout -qb butik && git add . && git -c user.name=elpris-bot -c user.email=elpris-bot@users.noreply.github.com commit -qm "Skærmbilleder til App Store"
+          for i in 1 2 3 4 5; do git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" butik && break; sleep 20; done
+  # iPad: appen åbnes direkte på hver side, for prøverne går i stå på den langsomme simulator
+  ipad:
+    if: contains(github.event.head_commit.message, '[butik]') || contains(github.event.head_commit.message, '[butik-ipad]')
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    defaults: {run: {working-directory: ios}}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo mdutil -a -i off || true
+          curl -sSL -o /tmp/x.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip
+          unzip -q /tmp/x.zip -d /tmp && /tmp/xcodegen/bin/xcodegen
+          linje=$(xcrun simctl list devices available | grep -E "iPad (Pro 13|Air 13)" | tail -1); echo "$linje"
+          ID=$(echo "$linje" | grep -oE "[0-9A-F-]{36}"); mkdir -p b
+          xcodebuild build -project Ladetid.xcodeproj -scheme Ladetid -destination "id=$ID" -derivedDataPath ud -quiet > b/t.txt 2>&1 || { tail -30 b/t.txt; exit 1; }
+          p=~/Library/Developer/CoreSimulator/Devices/$ID/data/Library/Preferences; mkdir -p $p
+          defaults write $p/.GlobalPreferences AppleLanguages -array da; defaults write $p/.GlobalPreferences AppleLocale da_DK
+          xcrun simctl boot $ID; xcrun simctl bootstatus $ID; sleep 60
+          xcrun simctl status_bar $ID override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3
+          xcrun simctl install $ID ud/Build/Products/Debug-iphonesimulator/Ladetid.app
+          foto() { xcrun simctl terminate $ID dk.lyngdallab.ladetid || true; xcrun simctl launch $ID dk.lyngdallab.ladetid -demo -kl 4 "${@:2}"; sleep 50; xcrun simctl io $ID screenshot b/$1.png; }
+          foto 0-varm -batteri; foto 1-forside -batteri; foto 2-om -batteri -om; foto 3-widget -batteri -widget
+          cd b && git init -q && git checkout -qb butik-ipad && git add . && git -c user.name=elpris-bot -c user.email=elpris-bot@users.noreply.github.com commit -qm "Skærmbilleder af iPad til App Store"
+          for i in 1 2 3 4 5; do git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" butik-ipad && break; sleep 20; done
