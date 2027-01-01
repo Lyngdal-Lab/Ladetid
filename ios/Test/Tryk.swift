@@ -132,6 +132,47 @@ final class Tryk: XCTestCase {
         print("RESULTAT forside: færdig")
     }
 
+    /// Batteriet: regnestykket, gamle gemte steder, og at håndtag og timer følges ad
+    func testCBatteri() {
+        continueAfterFailure = true
+        // Et sted gemt af version 1.2, uden batteri, skal stadig kunne læses
+        let old = #"{"id":"6F9619FF-8B86-D011-B42D-00CF4FC964FF","name":"Gammelt","grid":"5790000610099","hours":6,"supplement":2,"kw":11}"#
+        let was = try? JSONDecoder().decode(Place.self, from: Data(old.utf8))
+        XCTAssertEqual(was?.hours, 6); XCTAssertEqual(was?.kwh, 66); XCTAssertEqual(was?.hasBattery, false); XCTAssertEqual(was?.maxHours, 12)
+        var p = Place(); p.battery = 75; p.fitBattery(old: nil)
+        XCTAssertEqual(p.hours, 4); XCTAssertEqual(p.to, 80); XCTAssertEqual(p.from, 28)
+        p.charge(from: 40, to: 80); XCTAssertEqual(p.hours, 3); XCTAssertEqual(p.kwh, 33, accuracy: 0.5)
+        p.charge(hours: 4); XCTAssertEqual(p.to, 93); p.charge(hours: 24); XCTAssertEqual(p.to, 100); XCTAssertEqual(p.kwh, 50, accuracy: 0.1)
+        var slow = p; slow.kw = 3.7; slow.charge(from: 20, to: 90); slow.fitBattery(old: p); XCTAssertEqual(slow.hours, 16)
+        let copy = try? JSONDecoder().decode(Place.self, from: JSONEncoder().encode(slow)); XCTAssertEqual(copy, slow)
+        slow.battery = nil; slow.fitBattery(old: p); XCTAssertEqual(slow.hours, 12); XCTAssertFalse(slow.hasBattery)
+        // Uden batteri må skyderen ikke være der
+        app.launchArguments = ["-demo"]; app.launch()
+        XCTAssert(app.buttons["frist"].firstMatch.waitForExistence(timeout: 120), "Ingen forside"); sleep(3)
+        XCTAssertFalse(app.descendants(matching: .any)["batteri-til"].exists, "Skyderen er der uden batteri"); shot("c1-uden")
+        app.terminate(); app.launchArguments = ["-demo", "-batteri"]; app.launch()
+        let to = app.descendants(matching: .any)["batteri-til"].firstMatch, now = app.descendants(matching: .any)["batteri-nu"].firstMatch
+        XCTAssert(to.waitForExistence(timeout: 120), "Ingen skyder"); sleep(4); shot("c2-batteri")
+        let plus = app.buttons["Flere timer"].firstMatch
+        func hours() -> Int { Int(plus.value as? String ?? "") ?? 0 }
+        func drag(_ e: XCUIElement, _ x: CGFloat, _ dx: CGFloat) {
+            let c = e.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5))
+            c.press(forDuration: 0.2, thenDragTo: c.withOffset(CGVector(dx: dx, dy: 0))); sleep(3)
+        }
+        let h0 = hours(); drag(now, 0.85, 90); shot("c3-nu-trukket"); let h1 = hours()
+        XCTAssertLessThan(h1, h0, "Mere strøm nu gav ikke færre timer")
+        XCTAssert(title("Hjemme").isHittable, "Trækket skiftede sted")
+        let t0 = to.value as? String; plus.tap(); sleep(2); shot("c4-plus")
+        XCTAssertEqual(hours(), h1 + 1); XCTAssertNotEqual(to.value as? String, t0, "Plus flyttede ikke målet")
+        drag(to, 0.15, -40); shot("c5-til-trukket")
+        print("RESULTAT batteri: \(h0) -> \(h1) timer, nu \(now.value ?? ""), til \(to.value ?? "")")
+        // Feltet under stedet
+        app.buttons["Steder"].firstMatch.tap(); sleep(2); app.buttons["Indstillinger for Hjemme"].firstMatch.tap(); sleep(3)
+        let field = app.textFields["batteri"].firstMatch
+        for _ in 0..<4 where !field.isHittable { app.swipeUp(velocity: .slow); sleep(2) }
+        XCTAssertEqual(field.value as? String, "75"); shot("c6-felt")
+    }
+
     /// Stavefejl og halve adresser: tryk på det første forslag
     func test6Adresse() {
         continueAfterFailure = true

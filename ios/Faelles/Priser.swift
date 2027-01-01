@@ -108,6 +108,45 @@ struct Place: Codable, Identifiable, Equatable {
     var kw = 11.0  // bilens ladeeffekt. 0 = ingen elbil
     var hasCar: Bool { kw > 0 }
 
+    // Bilens batteri. Valgfrit, og nil hos alle, der ikke har skrevet det ind.
+    // Spørgsmålstegnene skal blive stående. Uden dem kan telefonen ikke læse steder, der er gemt af en ældre udgave
+    var battery: Double?  // kWh
+    var from: Double?, to: Double?  // batteriet nu og målet, i procent
+    static let batteryRange = 10.0...200
+    /// Så stor en del af strømmen fra stikket når ned i batteriet. Et skøn: 10 % går tabt
+    static let efficiency = 0.9
+    var hasBattery: Bool { hasCar && battery != nil && from != nil && to != nil }
+    /// Strømmen fra stikket for at komme fra "nu" til målet. nil = batteriet er ikke skrevet ind
+    private var need: Double? { hasBattery ? battery! * max(0, to! - from!) / 100 / Self.efficiency : nil }
+    /// Strømmen til en opladning, som prisen skal regnes af
+    var kwh: Double { let full = Double(hours) * kw; return min(need ?? full, full) }
+    /// Et stort batteri og en langsom lader kan tage det meste af et døgn
+    var maxHours: Int { hasBattery ? 24 : 12 }
+
+    /// Batteriet er ændret: ladetimerne følger med. Op til 9 minutter over en hel time giver ikke en time mere
+    mutating func charge(from a: Double, to b: Double) {
+        from = a; to = b
+        if let need { hours = min(maxHours, max(1, Int((need / kw - 0.15).rounded(.up)))) }
+    }
+    /// Ladetimerne er ændret med minus eller plus: målet på batteriet følger med, dog højst til 100 %
+    mutating func charge(hours n: Int) {
+        hours = min(maxHours, max(1, n))
+        if hasBattery { to = min(100, (from! + percent(hours)).rounded()) }
+    }
+    /// Kaldes, når stedet bliver gemt. old = stedet, som det var før
+    mutating func fitBattery(old: Place?) {
+        if let b = battery, !Self.batteryRange.contains(b) { battery = nil }
+        guard battery != nil else { from = nil; to = nil; hours = min(hours, 12); return }
+        guard hasCar else { hours = min(hours, 12); return }
+        if from == nil || to == nil {  // første gang: op til 80 %, og så mange timer, som der stod i forvejen
+            charge(from: max(0, (80 - percent(hours)).rounded(.up)), to: 80)
+        } else if old?.battery != battery || old?.kw != kw {
+            charge(from: from!, to: to!)
+        }
+    }
+    /// Så mange procent får batteriet på n timer
+    private func percent(_ n: Int) -> Double { Double(n) * kw * Self.efficiency / battery! * 100 }
+
     // Netselskaber øst for Storebælt: Cerius, Radius, Elektrus, TREFOR Øst og Zeanet. Resten ligger vest for.
     static let east: Set = ["5790000705184", "5790000705689", "5790000836239", "5790000706686", "5790001089375"]
     var area: String { Self.east.contains(grid) ? "DK2" : "DK1" }

@@ -127,7 +127,7 @@ struct PlacePage: View {
                             NowView(s: s)
                         }
                         // Det vigtigste i Ladetid står først, lige under prisen nu
-                        BestCard(s: s, hours: $place.hours, deadline: $deadline)
+                        BestCard(s: s, place: $place, deadline: $deadline)
                         GraphCard(s: s, focus: $focus).id("grafkort")
                         DailyCard(s: s) { show(Focus(start: $0.start, end: $0.end), scroll) }
                         links(s)
@@ -234,7 +234,8 @@ extension Place {
 /// Hvornår er det billigst, og hvad koster en opladning?
 struct BestCard: View {
     let s: Snapshot
-    @Binding var hours: Int
+    @Binding var place: Place
+    var hours: Int { place.hours }
     @Binding var deadline: Date?
     @State var picking = false  // er arket med fristen åbent?
     @AppStorage("fristtime") var clock = 7  // klokkeslættet i "Færdig senest"
@@ -243,7 +244,7 @@ struct BestCard: View {
     @State var open = false
 
     var body: some View {
-        let car = s.place.hasCar, kwh = Double(s.place.hours) * s.place.kw
+        let car = s.place.hasCar, kwh = s.place.kwh
         Card(title: car ? "Bedste tidspunkt at lade" : "Billigste tidspunkt", symbol: s.place.bestSymbol) {
             if let best = s.best {
                 VStack(alignment: .leading, spacing: 0) {
@@ -299,10 +300,12 @@ struct BestCard: View {
                     if car { Text("Ca. \(whole(kwh)) kWh").font(.footnote).opacity(0.7) }
                 }
                 Spacer(minLength: 0)
-                round("minus", "Færre timer", hours > 1) { hours -= 1 }
+                round("minus", "Færre timer", hours > 1) { place.charge(hours: hours - 1) }
                 Text("\(hours)").font(.title2.weight(.semibold)).monospacedDigit().frame(minWidth: 30)
-                round("plus", "Flere timer", hours < 12) { hours += 1 }
+                round("plus", "Flere timer", hours < place.maxHours) { place.charge(hours: hours + 1) }
             }
+            // Kun for dem, der har skrevet batteriets størrelse ind under Steder
+            if place.hasBattery { BatteryBar(place: $place, ink: ink) }
             Divider().overlay(.white.opacity(0.2))
             HStack {
                 Text("Færdig senest").font(.body.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8)
@@ -332,6 +335,71 @@ struct BestCard: View {
         }
         .buttonStyle(.plain).buttonRepeatBehavior(.enabled).disabled(!on).opacity(on ? 1 : 0.4)
         .accessibilityLabel(name).accessibilityValue("\(hours)")
+    }
+}
+
+/// Batteriet som en skyder med to håndtag: hvor meget strøm der er nu, og hvor meget der skal være.
+/// Det er en anden måde at vælge ladetimer på. Minus og plus flytter målet, og håndtagene ændrer timerne
+struct BatteryBar: View {
+    @Binding var place: Place
+    let ink: Color
+    private let height = 40.0
+
+    var body: some View {
+        let a = place.from ?? 0, b = place.to ?? 0
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Batteri").font(.body.weight(.medium))
+                Spacer(minLength: 8)
+                Text("\(whole(a)) → \(whole(b)) %").font(.headline).monospacedDigit().accessibilityIdentifier("batteri-tal")
+                    .accessibilityLabel("Fra \(whole(a)) til \(whole(b)) procent")
+            }
+            HStack(spacing: 3) {
+                GeometryReader { g in
+                    let w = Double(g.size.width), x = w * a / 100, y = w * b / 100
+                    ZStack(alignment: .leading) {
+                        Rectangle().fill(.white.opacity(0.12))
+                        Rectangle().fill(.white.opacity(0.35)).frame(width: x)
+                        Rectangle().fill(.white.opacity(0.85)).frame(width: max(0, y - x)).offset(x: x)
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                    .overlay { RoundedRectangle(cornerRadius: 10).stroke(.white.opacity(0.5), lineWidth: 1) }
+                    .overlay {
+                        if y - x > 70 { Text("+\(whole(b - a)) %").font(.subheadline.weight(.semibold)).foregroundStyle(ink).position(x: (x + y) / 2, y: height / 2) }
+                    }
+                    .accessibilityHidden(true)
+                    // Trykfladerne vender væk fra hinanden, så man rammer det rigtige håndtag, når de står tæt
+                    handle("Batteri nu", "batteri-nu", a, .trailing, w) { move(from: $0) }.offset(x: x - 38)
+                    handle("Lad op til", "batteri-til", b, .leading, w) { move(to: $0) }.offset(x: y - 6)
+                }
+                .frame(height: height)
+                .coordinateSpace(.named("batteri"))
+                // Batteriets pol
+                UnevenRoundedRectangle(bottomTrailingRadius: 3, topTrailingRadius: 3).fill(.white.opacity(0.5)).frame(width: 4, height: 15).accessibilityHidden(true)
+            }
+        }
+    }
+
+    /// Spring på 5 %. Der er altid mindst 5 % mellem håndtagene
+    func move(from v: Double) { set(max(0, min((place.to ?? 100) - 5, step(v))), place.to ?? 100) }
+    func move(to v: Double) { set(place.from ?? 0, min(100, max((place.from ?? 0) + 5, step(v)))) }
+    func step(_ v: Double) -> Double { (v / 5).rounded() * 5 }
+    func set(_ a: Double, _ b: Double) {
+        if a != place.from || b != place.to { place.charge(from: a, to: b) }
+    }
+
+    func handle(_ name: String, _ id: String, _ value: Double, _ side: Alignment, _ width: Double, _ change: @escaping (Double) -> Void) -> some View {
+        Capsule().fill(.white).overlay { Capsule().stroke(ink, lineWidth: 2.5) }
+            .frame(width: 12, height: height + 12)
+            .frame(width: 44, height: height + 12, alignment: side)
+            .contentShape(Rectangle())
+            // Skal vinde over at rulle siden og at stryge til det næste sted
+            .highPriorityGesture(DragGesture(minimumDistance: 2, coordinateSpace: .named("batteri")).onChanged { change(Double($0.location.x) / max(1, width) * 100) })
+            .offset(y: -6)
+            .accessibilityElement().accessibilityLabel(name).accessibilityValue("\(whole(value)) procent").accessibilityIdentifier(id)
+            .accessibilityAdjustableAction { d in
+                if d == .increment { change(value + 5) } else if d == .decrement { change(value - 5) }
+            }
     }
 }
 
@@ -620,7 +688,7 @@ struct DeadlineSheet: View {
             VStack(spacing: 2) {
                 if let b = s.best {
                     Text("\(s.place.hasCar ? "Lad" : "Billigst") \(dayNameLong(b.start, from: s.date)) kl. \(b.span)").font(.title3.weight(.semibold))
-                    Text("\(b.known ? "" : "ca. ")" + (s.place.hasCar ? "\(whole(b.price * Double(s.place.hours) * s.place.kw)) kr, " : "") + "\(kr(b.price)) kr/kWh").font(.subheadline).foregroundStyle(.secondary)
+                    Text("\(b.known ? "" : "ca. ")" + (s.place.hasCar ? "\(whole(b.price * s.place.kwh)) kr, " : "") + "\(kr(b.price)) kr/kWh").font(.subheadline).foregroundStyle(.secondary)
                 } else {
                     Text("Kan ikke nås").font(.title3.weight(.semibold))
                     Text("Vælg et senere tidspunkt eller færre timer.").font(.subheadline).foregroundStyle(.secondary)
@@ -742,7 +810,7 @@ struct DailyCard: View {
     let open: (Window) -> Void
     var body: some View {
         if !s.daily.isEmpty {
-            let car = s.place.hasCar, kwh = Double(s.place.hours) * s.place.kw
+            let car = s.place.hasCar, kwh = s.place.kwh
             Card(title: "Bedste periode hver dag", symbol: s.place.bestSymbol) {
                 Text((car ? "Dagen er den, bilen er klar til. Prisen er for ca. \(whole(kwh)) kWh. " : "") + "Tryk på en dag for at se den i grafen.").font(.footnote).opacity(0.7)
                 VStack(spacing: 0) {

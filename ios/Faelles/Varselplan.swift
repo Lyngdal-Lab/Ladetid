@@ -28,7 +28,7 @@ func notices(_ f: Forecast, place: Place, good: Bool, high: Bool, limit: Double,
     let unsure = " Lavet \(dk.component(.day, from: now))/\(dk.component(.month, from: now)), så åbn appen for de nyeste priser."
 
     if good, let b = s.best, b.start > now {
-        let ca = b.known ? "" : "ca. ", kwh = Double(place.hours) * place.kw
+        let ca = b.known ? "" : "ca. ", kwh = place.kwh
         let cost = place.hasCar ? ", i alt \(ca)\(Int((b.price * kwh).rounded())) kr for \(Int(kwh.rounded())) kWh" : ""
         out.append(Notice(id: "lad-\(Int(b.start.timeIntervalSince1970))", fire: noticeTime(b.start),
                           title: (place.hasCar ? "Lad bilen " : "Billig strøm ") + when(b.start, b.end),

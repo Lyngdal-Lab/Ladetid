@@ -25,6 +25,7 @@ final class Places: ObservableObject {
         } else if let x = SavedPlaces.load() {
             s = x
         }
+        if Demo.has("-batteri") { s.list[0].battery = 75; s.list[0].fitBattery(old: nil) }  // til prøver og billeder
         list = s.list; welcomed = s.welcomed
         current = s.list.contains { $0.id == s.current } ? s.current : s.list[0].id
         // Flyt stederne fra den første testudgave over i det fælles rum, så widgetten også kan se dem
@@ -144,6 +145,7 @@ struct PlaceForm: View {
                 }
                 GridFinder(forecast: forecast, grid: $place.grid)
                 Section { CarPicker(kw: $place.kw) }
+                if place.hasCar { BatteryField(battery: $place.battery) }
                 Section {
                     HStack {
                         Text("Tillæg")
@@ -165,6 +167,7 @@ struct PlaceForm: View {
                     Button("Gem") {
                         place.name = place.name.trimmingCharacters(in: .whitespaces)
                         place.supplement = min(200, max(0, place.supplement))
+                        place.fitBattery(old: places.list.first { $0.id == place.id })
                         places.keep(place); dismiss()
                     }
                     .disabled(place.name.trimmingCharacters(in: .whitespaces).isEmpty || forecast?.grids[place.grid] == nil)
@@ -172,6 +175,29 @@ struct PlaceForm: View {
             }
         }
         .preferredColorScheme(.dark)
+    }
+}
+
+/// Batteriets størrelse. Valgfrit: uden den ser forsiden ud, som den altid har gjort
+struct BatteryField: View {
+    @Binding var battery: Double?
+    @State var text = ""
+    var body: some View {
+        Section {
+            HStack {
+                Text("Batteri")
+                TextField("Valgfrit", text: $text).keyboardType(.decimalPad).multilineTextAlignment(.trailing).accessibilityIdentifier("batteri")
+                Text("kWh").foregroundStyle(.secondary)
+            }
+            .onAppear { text = battery.map { $0.formatted(.number.grouping(.never).locale(Locale(identifier: "da_DK"))) } ?? "" }
+            .onChange(of: text) { _, t in battery = Double(t.replacingOccurrences(of: ",", with: ".")) }
+        } footer: {
+            if !text.isEmpty, !Place.batteryRange.contains(battery ?? 0) {
+                Text("Skriv et tal mellem 10 og 200.").foregroundStyle(.orange)
+            } else {
+                Text("Skriv batteriets størrelse, så kan du vælge fra og til procent på forsiden. Der er regnet med, at 10 % af strømmen går tabt under opladningen.")
+            }
+        }
     }
 }
 
