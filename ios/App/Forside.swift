@@ -323,7 +323,7 @@ struct BestCard: View {
                 round("plus", "Flere timer", hours < place.maxHours) { place.charge(hours: hours + 1) }
             }
             // Kun for dem, der har skrevet batteriets størrelse ind under Steder
-            if place.hasBattery { BatteryBar(place: $place, ink: ink, colors: priceColors) }
+            if place.hasBattery { BatteryBar(place: $place) }
             Divider().overlay(.white.opacity(0.2))
             HStack {
                 Text("Færdig senest").font(.body.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8)
@@ -344,12 +344,6 @@ struct BestCard: View {
         .sensoryFeedback(.selection, trigger: hours)
     }
 
-    /// Farverne fra grafen for de timer, bilen lader i, i rækkefølge. Uden et råd er batteriet hvidt
-    var priceColors: [Color] {
-        let c = s.best.map { b in s.hours.filter { $0.start >= b.start && $0.start < b.end }.map { barColor($0.price) } } ?? []
-        return c.isEmpty ? [.white, .white] : c.count == 1 ? [c[0], c[0]] : c
-    }
-
     /// Mørk skrift på de hvide knapper. Hvidt er kun brugt til det, man kan trykke på
     let ink = Color(red: 0.10, green: 0.25, blue: 0.20)
     func round(_ symbol: String, _ name: String, _ on: Bool, _ action: @escaping () -> Void) -> some View {
@@ -362,13 +356,14 @@ struct BestCard: View {
     }
 }
 
-/// Batteriet som en skyder med to håndtag: hvor meget strøm der er nu, og hvor meget der skal være.
-/// Det er en anden måde at vælge ladetimer på. Minus og plus flytter målet, og håndtagene ændrer timerne
+/// Batteriet som en lysende streg i samme stil som kurven, med to prikker at trække i: batteriet nu og målet.
+/// Det er en anden måde at vælge ladetimer på. Minus og plus flytter målet, og prikkerne ændrer timerne
 struct BatteryBar: View {
     @Binding var place: Place
-    let ink: Color
-    let colors: [Color]  // en farve for hver time, der lades
-    private let height = 40.0
+    private let height = 52.0, line = 15.0, thick = 6.0  // line = stregens midte
+
+    /// Kurvens farver brugt på batteriet: rød er tomt, og grøn er fuldt
+    func tone(_ percent: Double) -> Color { barColor(3.6 - 3.1 * percent / 100) }
 
     var body: some View {
         let a = place.from ?? 0, b = place.to ?? 0
@@ -376,36 +371,39 @@ struct BatteryBar: View {
             HStack {
                 Text("Batteri").font(.body.weight(.medium))
                 Spacer(minLength: 8)
-                Text("\(whole(a)) → \(whole(b)) %").font(.headline).monospacedDigit().accessibilityIdentifier("batteri-tal")
+                Text("+\(whole(b - a)) %").font(.headline).monospacedDigit().accessibilityIdentifier("batteri-tal")
                     .accessibilityLabel("Fra \(whole(a)) til \(whole(b)) procent")
             }
-            HStack(spacing: 3) {
-                GeometryReader { g in
-                    let w = Double(g.size.width), x = w * a / 100, y = w * b / 100
-                    ZStack(alignment: .leading) {
-                        Rectangle().fill(.white.opacity(0.12))
-                        Rectangle().fill(.white.opacity(0.35)).frame(width: x)
-                        LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing).frame(width: max(0, y - x)).offset(x: x)
-                    }
-                    .clipShape(RoundedRectangle(cornerRadius: 10))
-                    .overlay { RoundedRectangle(cornerRadius: 10).stroke(.white.opacity(0.5), lineWidth: 1) }
-                    .overlay {
-                        if y - x > 70 { Text("+\(whole(b - a)) %").font(.subheadline.weight(.semibold)).foregroundStyle(ink).position(x: (x + y) / 2, y: height / 2) }
-                    }
-                    .accessibilityHidden(true)
-                    // Trykfladerne vender væk fra hinanden, så man rammer det rigtige håndtag, når de står tæt
-                    handle("Batteri nu", "batteri-nu", a, .trailing, w) { move(from: $0) }.offset(x: x - 38)
-                    handle("Lad op til", "batteri-til", b, .leading, w) { move(to: $0) }.offset(x: y - 6)
+            GeometryReader { g in
+                let w = Double(g.size.width), x = w * a / 100, y = w * b / 100
+                // Hele stregen har sin faste farve, og kun det stykke, der bliver ladet, lyser
+                let paint = LinearGradient(colors: [0, 33, 66, 100].map(tone), startPoint: .leading, endPoint: .trailing)
+                let part = { (h: Double) in Capsule().frame(width: max(0, y - x), height: h).position(x: (x + y) / 2, y: line) }
+                ZStack(alignment: .topLeading) {
+                    Capsule().fill(.white.opacity(0.16)).frame(width: w, height: thick).position(x: w / 2, y: line)
+                    Capsule().fill(.white.opacity(0.4)).frame(width: x, height: thick).position(x: x / 2, y: line)
+                    paint.mask { part(thick * 2.4) }.blur(radius: 7)
+                    paint.mask { part(thick) }
                 }
-                .frame(height: height)
-                .coordinateSpace(.named("batteri"))
-                // Batteriets pol
-                UnevenRoundedRectangle(bottomTrailingRadius: 3, topTrailingRadius: 3).fill(.white.opacity(0.5)).frame(width: 4, height: 15).accessibilityHidden(true)
+                .frame(width: w, height: height).accessibilityHidden(true)
+                // Står prikkerne tæt, rykker tallene fra hinanden, så de stadig kan læses
+                let push = max(0, 42 - (y - x)) / 2
+                label(a, min(w - 58, max(16, x - push))); label(b, max(58, min(w - 16, y + push)))
+                // Trykfladerne vender væk fra hinanden, så man rammer den rigtige prik
+                handle("Batteri nu", "batteri-nu", a, .trailing, w) { move(from: $0) }.offset(x: x - 33)
+                handle("Lad op til", "batteri-til", b, .leading, w) { move(to: $0) }.offset(x: y - 11)
             }
+            .frame(height: height)
+            .coordinateSpace(.named("batteri"))
         }
     }
 
-    /// Spring på 5 %. Der er altid mindst 5 % mellem håndtagene
+    func label(_ v: Double, _ x: Double) -> some View {
+        Text("\(whole(v)) %").font(.footnote.weight(.medium)).monospacedDigit().opacity(0.85).fixedSize()
+            .dynamicTypeSize(...DynamicTypeSize.xLarge).position(x: x, y: height - 8).accessibilityHidden(true)
+    }
+
+    /// Spring på 5 %. Der er altid mindst 5 % mellem prikkerne
     func move(from v: Double) { set(max(0, min((place.to ?? 100) - 5, step(v))), place.to ?? 100) }
     func move(to v: Double) { set(place.from ?? 0, min(100, max((place.from ?? 0) + 5, step(v)))) }
     func step(_ v: Double) -> Double { (v / 5).rounded() * 5 }
@@ -414,13 +412,14 @@ struct BatteryBar: View {
     }
 
     func handle(_ name: String, _ id: String, _ value: Double, _ side: Alignment, _ width: Double, _ change: @escaping (Double) -> Void) -> some View {
-        Capsule().fill(.white).overlay { Capsule().stroke(ink, lineWidth: 2.5) }
-            .frame(width: 12, height: height + 12)
-            .frame(width: 44, height: height + 12, alignment: side)
+        Circle().fill(.white).frame(width: 20, height: 20)
+            .background { Circle().fill(tone(value).opacity(0.5)).frame(width: 34, height: 34).blur(radius: 2) }  // glorien, som ved prikken på kurven
+            .frame(width: 22)
+            .frame(width: 44, height: 44, alignment: side)
             .contentShape(Rectangle())
             // Skal vinde over at rulle siden og at stryge til det næste sted
             .highPriorityGesture(DragGesture(minimumDistance: 2, coordinateSpace: .named("batteri")).onChanged { change(Double($0.location.x) / max(1, width) * 100) })
-            .offset(y: -6)
+            .offset(y: line - 22)
             .accessibilityElement().accessibilityLabel(name).accessibilityValue("\(whole(value)) procent").accessibilityIdentifier(id)
             .accessibilityAdjustableAction { d in
                 if d == .increment { change(value + 5) } else if d == .decrement { change(value - 5) }
