@@ -1,4 +1,4 @@
-# version: 20270101
+# version: 20270102
 # Elbiler solgt i Danmark og deres brugbare batteri i kWh. En linje pr. batteri. Appen henter den nyeste udgave fra docs/biler.txt på grenen main.
 # Felter: mærke|model|udgave|årgange|kWh|andre navne. Tom slutårgang = sælges stadig.
 # Bygger delvist på Open EV Data (https://github.com/KilowattApp/open-ev-data). Copyright (c) 2024 Tijs Teulings, MIT med krav om kildeangivelse.
@@ -387,7 +387,8 @@ Suzuki|e Vitara|49 kWh|2025-|47.8|
 Suzuki|e Vitara|61 kWh|2025-|59.8|
 Tesla|Model 3|Standard Range Plus|2019-2021|50|sr+
 Tesla|Model 3|Long Range og Performance|2019-2020|73.5|dual motor awd
-Tesla|Model 3|RWD|2021-|57.5|baghjulstræk standard highland
+Tesla|Model 3|RWD|2021-2025|57.5|baghjulstræk highland
+Tesla|Model 3|RWD (Standard)|2025-|60|baghjulstræk highland
 Tesla|Model 3|Long Range|2021-2025|75|dual motor awd rwd highland
 Tesla|Model 3|Performance|2021-|79|highland
 Tesla|Model 3|Premium|2025-|79|long range
@@ -401,7 +402,8 @@ Tesla|Model X|60|2016-2017|62|60d
 Tesla|Model X|75|2016-2019|72.5|75d
 Tesla|Model X|90|2016-2017|85.5|90d p90d
 Tesla|Model X|100, Long Range, Performance og Plaid|2016-|95|100d p100d raven dual motor
-Tesla|Model Y|RWD|2022-|58|baghjulstræk standard juniper
+Tesla|Model Y|RWD|2022-2025|57|baghjulstræk
+Tesla|Model Y|RWD (Standard)|2025-|60|baghjulstræk juniper
 Tesla|Model Y|Long Range og Performance|2021-2025|75|dual motor awd rwd juniper
 Tesla|Model Y|Premium og Performance|2025-|79|long range awd juniper
 Tesla|Roadster||2008-2012|53|
