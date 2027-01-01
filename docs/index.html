@@ -772,6 +772,23 @@ td + td,
 th + th {
   padding-left: 10px;
 }
+/* Knapperne under "Eksempel for Vestdanmark" */
+#ex button {
+  display: inline-block;
+  font: inherit;
+  font-weight: 600;
+  min-height: 44px;
+  margin: 8px 6px 0 0;
+  padding: 0 16px;
+  border: 1px solid var(--heromut);
+  border-radius: 22px;
+  background: none;
+  color: var(--heroink);
+}
+#ex #exv {
+  background: var(--heroink);
+  color: var(--hero);
+}
 [hidden] {
   display: none !important;
 }
@@ -794,7 +811,7 @@ th + th {
 <div class="row"><label for="sup">Elselskabets tillæg<br><span class="m">øre/kWh inkl. moms</span></label><input id="sup" type="number" inputmode="decimal" min="0" max="200" step="any" placeholder="0"></div>
 <button id="done">Færdig</button><button id="del" hidden>Fjern stedet</button></section>
 <!-- Bedste tidspunkt at lade. Udfyldes af draw() -->
-<section class="hero"><p class="s" id="k">Bedste tidspunkt at lade</p><h1 id="h">&nbsp;</h1>
+<section class="hero"><p id="ex" hidden style="margin:0 0 10px"></p><p class="s" id="k">Bedste tidspunkt at lade</p><h1 id="h">&nbsp;</h1>
 <div class="nums" id="nums"></div><p id="note"></p></section>
 <!-- Ladetimer og frist -->
 <section class="sec">
@@ -920,22 +937,29 @@ const dateKey = t => new Date(t).toLocaleDateString('sv', TZ_OPT),
     return +d + '/' + +m;
   };
 const capitalize = s => s[0].toUpperCase() + s.slice(1);
-// "i dag", "i morgen" eller ugedagens navn
+// "i dag", "i morgen" eller ugedagens navn. Om en uge er det "næste fredag", så det ikke forveksles med i dag
 const relativeDay = t => {
   const n = Date.now(),
     k = dateKey(t);
-  return k == dateKey(n) ? 'i dag' : k == dateKey(n + 24 * HOUR) ? 'i morgen' : weekday(t);
+  if (k == dateKey(n)) return 'i dag';
+  if (k == dateKey(n + 24 * HOUR)) return 'i morgen';
+  return (t > n && weekday(t) == weekday(n) ? 'næste ' : '') + weekday(t);
 };
+// Med dato: "i morgen" eller "fredag 8/1"
+const dayWithDate = t => (/^i /.test(relativeDay(t)) ? relativeDay(t) : weekday(t) + ' ' + dayMonth(t));
 // "02–06" for en periode med start s og slut e
 const spanText = w => hourText(w.s) + '–' + hourText(w.e);
 
 // ==================== Grænser, du kan ændre ====================
 // WARN_PRICE   advarselstrekanten kræver mindst denne prognosepris (kr/kWh alt inkl.) og lidt vind.
 //              Grænsen for vind er RISK_WIND i forecast.py.
+// WAIT_GAIN    prognosen skal være mindst så meget billigere end den bedste kendte pris, før rådet er at vente på den.
+//              Samme tal står i Priser.swift i appen
 // COLOR_LOW    denne pris og derunder er helt grøn
 // COLOR_HIGH   denne pris og derover er mørkerød
 // Ændrer du dem, så ret også teksterne "3,40", "0,50 kr og under" og "4 kr og over".
 const WARN_PRICE = 3.4,
+  WAIT_GAIN = 0.15,
   COLOR_LOW = 0.5,
   COLOR_HIGH = 4;
 // Et nyt sted starter sådan. grid er netselskabets GLN-nummer (listen står i forecast.py),
@@ -1150,6 +1174,26 @@ const curvePath = p => {
     })
     .join('');
 };
+// Har man ikke selv valgt netselskab, er priserne kun et eksempel. Det står øverst, til man har valgt
+function showExample() {
+  $('ex').hidden = !!saved.ok && !saved.ask;
+  if ($('ex').hidden) return;
+  const name = data.grids[place.grid].name.replace(/ \(.*/, '');
+  $('ex').innerHTML = `Eksempel for ${place.area == 'DK1' ? 'Vestdanmark' : 'Østdanmark'} med ${name}. <button id="exv">Vælg dit netselskab</button> <button id="exo">${name} er mit</button>`;
+  $('exv').onclick = () => {
+    togglePanel(true);
+    $('set').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  };
+  $('exo').onclick = chosenGrid;
+}
+// Netselskabet er valgt eller bekræftet
+function chosenGrid() {
+  saved.ok = 1;
+  saved.ask = 0;
+  savePlaces();
+  settingTexts();
+  showExample();
+}
 // Tegner alt på forsiden forfra. Kaldes, hver gang data eller et valg ændrer sig.
 function draw() {
   if (!data.grids[place.grid]) place.grid = Object.keys(data.grids)[0];
@@ -1161,6 +1205,7 @@ function draw() {
   $('need').textContent = `Ca. ${Math.round(kwh)} kWh ved ${String(place.kw).replace('.', ',')} kW`;
   $('cog').textContent =
     data.grids[place.grid].name.replace(/ \(.*/, '') + ' · ' + (place.area == 'DK1' ? 'Vest' : 'Øst');
+  showExample();
   $('inc').textContent =
     `Inkl. moms, nettarif (${data.grids[place.grid].name}) og afgifter, ${place.sup ? 'og elselskabets tillæg' : 'uden elselskabets tillæg'}.`;
   // Data er for gamle, hvis der ikke er timer nok tilbage
@@ -1172,12 +1217,12 @@ function draw() {
   // --- "Færdig senest": hver dag på det valgte klokkeslæt (dh), kl. 07 fra start ---
   const mornings = hours.filter(r => hourOf(r.t) == deadlineHour && r.t > Date.now()).map(r => r.t);
   $('dl').innerHTML =
-    '<option value="0">Når som helst i ugen</option>' +
+    '<option value="0">Når som helst</option>' +
     mornings.map(t => `<option value="${t}">${capitalize(relativeDay(t))}${deadline ? '' : ' kl. ' + hourText(t)}</option>`).join('');
   if (!mornings.includes(deadline)) deadline = 0;
   $('dl').value = deadline;
   $('dh').hidden = !deadline; // klokkeslættet fylder kun, når der er en frist
-  $('dl').style.width = deadline ? '7.6em' : ''; // plads til begge felter på én linje
+  $('dl').style.cssText = `width:${deadline ? '7.6em' : '10.5em'};max-width:none`; // plads til begge felter på én linje
   $('dh').innerHTML = [...Array(24).keys()].map(h => `<option value="${h}">kl. ${String(h).padStart(2, '0')}</option>`).join('');
   $('dh').value = deadlineHour;
   // --- Find den billigste periode ---
@@ -1206,24 +1251,31 @@ function draw() {
     $('days').innerHTML = '';
     return;
   }
-  // best: billigst af alle. bestKnown: billigst af dem med kendt pris. saving: mod at starte nu, i kr.
-  const best = cheapest(allowed),
+  // lowest: billigst af alle. bestKnown: billigst af dem med kendt pris. best: rådet. Er prognosen kun lidt billigere end en
+  // kendt pris, er den kendte det bedste råd, for prognosen kan tage fejl. saving: mod at starte nu, i kr.
+  const lowest = cheapest(allowed),
     knownWindows = allowed.filter(w => w.k),
     bestKnown = knownWindows.length ? cheapest(knownWindows) : null,
+    best = bestKnown && lowest.p > bestKnown.p - WAIT_GAIN * Math.abs(bestKnown.p) ? bestKnown : lowest,
     startNow = windows[0],
     saving = (startNow.p - best.p) * kwh;
   $('k').textContent = best.k ? 'Bedste tidspunkt at lade' : 'Bedste tidspunkt at lade, ifølge prognosen';
-  $('h').innerHTML = `${capitalize(relativeDay(best.s))}<br>kl. ${spanText(best)}`;
+  $('h').innerHTML = `${capitalize(dayWithDate(best.s))}<br>kl. ${spanText(best)}`;
   $('nums').innerHTML =
     `<div><b>${best.k ? kr(best.p) : kr(best.lo) + '–' + kr(best.hi)}</b><span>kr/kWh${best.k ? '' : ', bedste bud ' + kr(best.p)}</span></div><div><b>${best.k ? Math.round(best.p * kwh) : Math.round(best.lo * kwh) + '–' + Math.round(best.hi * kwh)} kr</b><span>for opladningen</span></div>`;
+  // Det kan måske blive billigere senere, men ikke nok til at vente på
+  const maybe =
+    !lowest.k && best == bestKnown
+      ? ` Det bliver måske lidt billigere ${dayWithDate(lowest.s)} kl. ${spanText(lowest)}, men det er en prognose.`
+      : '';
   $('note').textContent =
-    best.i == 0
+    (best.i == 0
       ? 'Du kan lige så godt starte med det samme.'
       : !best.k && bestKnown
-        ? `Vil du være sikker på prisen, så lad ${relativeDay(bestKnown.s)} kl. ${spanText(bestKnown)} til ${kr(bestKnown.p)} kr/kWh.`
+        ? `Vil du være sikker på prisen, så lad ${dayWithDate(bestKnown.s)} kl. ${spanText(bestKnown)} til ${kr(bestKnown.p)} kr/kWh.`
         : saving >= 1
           ? `Ca. ${Math.round(saving)} kr billigere end at starte kl. ${hourText(startNow.s)}.`
-          : '';
+          : '') + maybe;
   // --- Grafen ---
   // Den er bygget som SVG-tekst. x(i) og y(pris) giver pladsen på tegningen.
   // riskBlocks er sammenhængende perioder med risiko for over 4 kr. De får hver én trekant.
@@ -1812,10 +1864,12 @@ function selectPlace(i) {
 }
 $('cog').onclick = () => togglePanel($('set').hidden);
 $('done').onclick = () => {
+  if (!saved.ok) saved.ask = 1; // velkomsten er lukket, uden at netselskabet er valgt
   saved.ok = 1;
   savePlaces();
   settingTexts();
   togglePanel(false);
+  showExample();
   scrollTo(0, 0);
 };
 $('del').onclick = () => {
@@ -1837,6 +1891,7 @@ for (const k of ['area', 'grid', 'kw', 'sup'])
   $(k).onchange = e => {
     const v = e.target.value;
     place[k] = k == 'kw' ? +v : k == 'sup' ? Math.max(0, +v || 0) : v;
+    if (k == 'grid') chosenGrid();
     savePlaces();
     drawInfo();
     draw();
@@ -1919,6 +1974,7 @@ $('fform').onsubmit = async e => {
   if (!data?.grids[id]) return say(`Dit netselskab er ${r.name}, men det er ikke i appens liste endnu.`);
   place.grid = id;
   place.area = +a[1] < 5000 ? 'DK2' : 'DK1'; // Storebælt deler Danmark: postnumre under 5000 ligger øst for
+  chosenGrid();
   savePlaces();
   drawInfo();
   draw();
