@@ -305,6 +305,10 @@ struct BestCard: View {
                     .background(.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 12))
                 }
                 if best.start <= s.date { Text(car ? "Du kan lige så godt starte med det samme." : "Det er billigst lige nu.").font(.subheadline).opacity(0.9) }
+                if let m = s.maybe {
+                    Text("Det bliver måske lidt billigere \(dayNameLong(m.start, from: s.date)) kl. \(m.span), men det er en prognose.").font(.subheadline).opacity(0.9)
+                        .accessibilityIdentifier("maaske")
+                }
             } else {
                 Text("Kan ikke nås").font(.title.bold())
                 Text("Vælg en senere frist eller færre timer.").font(.subheadline).opacity(0.9)

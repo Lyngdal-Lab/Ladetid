@@ -12,7 +12,7 @@ Billig strøm til elbilen
 
 ## Kampagnetekst (170)
 
-Se elprisen time for time og en prognose for resten af ugen. Find det billigste tidspunkt til at lade bilen eller vaske tøj. Gratis, uden reklamer og uden login.
+Se elprisen time for time og en prognose for resten af ugen. Find det billigste tidspunkt til at lade bilen, og få besked på telefonen. Gratis, uden reklamer og login.
 
 ## Søgeord (100 bytes)
 
@@ -52,6 +52,9 @@ Ladetid er et privat hobbyprojekt og dækker Danmark. Prognosen er et bud og kan
 
 FIND DIN BIL
 Skriv din bil under Steder, så finder appen selv batteriets størrelse. Der er over 250 elbilmodeller på listen, og det gør ikke noget, hvis du staver forkert. Nye modeller kommer på listen hver uge, og søgningen foregår på din telefon.
+
+BEDRE RÅD
+Appen foreslår kun at vente på en lavere pris, hvis der er nok at spare. Er det næste fredag og ikke i dag, står det nu tydeligt i widgetten.
 
 ## Besked til Apples kontrol (App Review Notes)
 

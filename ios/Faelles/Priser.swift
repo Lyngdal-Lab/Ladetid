@@ -201,7 +201,10 @@ struct Snapshot {
     let hours: [Hour]  // fra nu og frem
     let blocks: [Block]  // det næste døgn, tre timer ad gangen
     let days: [Day]
-    let best: Window?  // billigst af alle
+    let best: Window?  // rådet: det billigste, hvis det er værd at vente på
+    let maybe: Window?  // en prognose, der er lidt billigere end rådet, men ikke nok til at vente på
+    /// Så meget billigere end den bedste kendte pris skal en prognose være, før rådet er at vente. Samme tal som WAIT_GAIN på hjemmesiden
+    static let waitGain = 0.15
     let bestKnown: Window?  // billigst af dem, hvor alle timer har en kendt pris
     let daily: [Window]  // den billigste periode for hver dag, bilen skal være klar til
     let high: Double, low: Double  // dagens dyreste og billigste time
@@ -265,8 +268,15 @@ struct Snapshot {
                           price: mean(\.price), lo: mean(\.lo), hi: mean(\.hi), known: w.allSatisfy(\.known))
         }
         .filter { deadline == nil || $0.end <= deadline! }
-        best = windows.min { $0.price < $1.price }
+        let lowest = windows.min { $0.price < $1.price }
         bestKnown = windows.filter(\.known).min { $0.price < $1.price }
+        // En prognose kan tage fejl. Er den kun lidt billigere, er en kendt pris det bedste råd. Gælder kun bilen:
+        // uden elbil står der "Billigste tidspunkt", og så skal det også være det
+        if place.hasCar, let k = bestKnown, let l = lowest, !l.known, l.price > k.price - Self.waitGain * abs(k.price) {
+            best = k; maybe = l
+        } else {
+            best = lowest; maybe = nil
+        }
         // En periode hører til den dag, den slutter. Så kan kl. 23-05 og kl. 00-06 sammenlignes, for de gør bilen klar til den samme dag
         daily = Dictionary(grouping: windows) { dk.startOfDay(for: $0.ready) }
             .compactMap { $1.min { $0.price < $1.price } }
@@ -310,17 +320,22 @@ enum Store {
 func kr(_ v: Double) -> String { v.formatted(.number.precision(.fractionLength(2)).locale(Locale(identifier: "da_DK"))) }
 func two(_ h: Int) -> String { String(format: "%02d", h) }
 
-/// "i dag", "i morgen" eller "man."
+/// Er det samme ugedag som i dag, men senere? Så er "fredag" ikke nok
+private func nextWeek(_ d: Date, _ now: Date) -> Bool { d > now && !dk.isDate(d, inSameDayAs: now) && dk.component(.weekday, from: d) == dk.component(.weekday, from: now) }
+
+/// "i dag", "i morgen", "man." eller, om en uge, "fre. 8/1"
 func dayName(_ d: Date, from now: Date, short: Bool = false) -> String {
     if dk.isDate(d, inSameDayAs: now) { return "i dag" }
     if !short, dk.isDate(d, inSameDayAs: now.addingTimeInterval(86400)) { return "i morgen" }
-    return ["søn.", "man.", "tir.", "ons.", "tor.", "fre.", "lør."][dk.component(.weekday, from: d) - 1]
+    let name = ["søn.", "man.", "tir.", "ons.", "tor.", "fre.", "lør."][dk.component(.weekday, from: d) - 1]
+    return !short && nextWeek(d, now) ? "\(name) \(dk.component(.day, from: d))/\(dk.component(.month, from: d))" : name
 }
 
-/// "i dag", "i morgen" eller "mandag"
+/// "i dag", "i morgen", "mandag" eller, om en uge, "næste fredag"
 func dayNameLong(_ d: Date, from now: Date) -> String {
     let s = dayName(d, from: now)
-    return s.hasSuffix(".") ? ["søndag", "mandag", "tirsdag", "onsdag", "torsdag", "fredag", "lørdag"][dk.component(.weekday, from: d) - 1] : s
+    if s.hasPrefix("i ") { return s }
+    return (nextWeek(d, now) ? "næste " : "") + ["søndag", "mandag", "tirsdag", "onsdag", "torsdag", "fredag", "lørdag"][dk.component(.weekday, from: d) - 1]
 }
 
 extension Window {

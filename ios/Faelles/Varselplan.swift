@@ -28,7 +28,7 @@ func notices(_ f: Forecast, place: Place, good: Bool, high: Bool, limit: Double,
     let unsure = " Lavet \(dk.component(.day, from: now))/\(dk.component(.month, from: now)), så åbn appen for de nyeste priser."
 
     // Er der en frist, er det ikke nødvendigvis ugens billigste tidspunkt
-    let why = place.deadline(at: now).map { "Billigst, når \(place.hasCar ? "bilen" : "det") skal være \(place.hasCar ? "klar" : "færdigt") \(dayNameLong($0, from: noticeTime(s.best?.start ?? now))) kl. \(two(dk.component(.hour, from: $0)))." } ?? "Ugens billigste tidspunkt."
+    let why = s.maybe != nil ? "Billigst af de priser, der er kendt." : place.deadline(at: now).map { "Billigst, når \(place.hasCar ? "bilen" : "det") skal være \(place.hasCar ? "klar" : "færdigt") \(dayNameLong($0, from: noticeTime(s.best?.start ?? now))) kl. \(two(dk.component(.hour, from: $0)))." } ?? "Ugens billigste tidspunkt."
 
     if good, let b = s.best, b.start > now {
         let ca = b.known ? "" : "ca. ", kwh = place.kwh

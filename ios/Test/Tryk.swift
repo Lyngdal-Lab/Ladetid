@@ -328,6 +328,18 @@ final class Tryk: XCTestCase {
         // Under grænsen, slået fra, og alt dyrt
         XCTAssertEqual(plan(at(0, 12), { _ in 2.9 }, good: false, high: true), []); XCTAssertEqual(plan(at(0, 12), { _ in 4 }, good: false), [])
         XCTAssertEqual(Set(plan(at(0, 12), { _ in 4 }, good: false, high: true).map(\.id)).count, 6)
+        // En prognose, der kun er lidt billigere end en kendt pris, er ikke værd at vente på. Uden elbil vises altid det billigste
+        func wait(_ later: Double, kw: Double = 11) -> Snapshot {
+            var p = Place(); p.kw = kw
+            return Snapshot(forecast { (26..<30).contains($0) ? 1 : (98..<102).contains($0) ? later : 2 }, place: p, at: at(0, 12))!
+        }
+        XCTAssertEqual(wait(0.9).best?.start, at(1, 2)); XCTAssertEqual(wait(0.9).maybe?.start, at(4, 2))
+        XCTAssertEqual(wait(0.8).best?.start, at(4, 2)); XCTAssertNil(wait(0.8).maybe); XCTAssertNil(wait(1.2).maybe)
+        XCTAssertEqual(wait(0.9, kw: 0).best?.start, at(4, 2))
+        // Samme ugedag om en uge må ikke kunne forveksles med i dag
+        let sameDay = at(7, 3), now = at(0, 12)
+        XCTAssert(dayNameLong(sameDay, from: now).hasPrefix("næste ")); XCTAssert(dayName(sameDay, from: now).contains("/")); XCTAssertEqual(dayName(now, from: now), "i dag")
+        XCTAssertFalse(dayNameLong(at(3, 3), from: now).hasPrefix("næste ")); XCTAssertFalse(dayNameLong(at(-7, 3), from: now).hasPrefix("næste "))
         // Døgnets laveste pris skal være med, også når den lå før den første række
         var f = forecast { $0 < 2 ? 0.3 : 2 }
         let early = Array(f.areas["DK1"]!.rows.prefix(9)), rest = Array(f.areas["DK1"]!.rows.dropFirst(9))
