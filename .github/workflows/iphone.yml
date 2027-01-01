@@ -18,9 +18,11 @@ jobs:
           sudo mdutil -a -i off || true   # søgeindeks på Mac'en stjæler al regnekraften
           curl -sSL -o /tmp/x.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip
           unzip -q /tmp/x.zip -d /tmp && /tmp/xcodegen/bin/xcodegen
-      - name: Vælg en iPhone
+      - name: Vælg en iPhone, eller en iPad med [ipad] i beskeden
+        env: {BESKED: "${{ github.event.head_commit.message }}"}
         run: |
-          linje=$(xcrun simctl list devices available | grep -E "iPhone 1[67] \(" | tail -1)
+          slags="iPhone 1[67] \("; [[ "$BESKED" == *"[ipad]"* ]] && slags="iPad (Air 11|\(A16|Pro 11)"
+          linje=$(xcrun simctl list devices available | grep -E "$slags" | tail -1)
           echo "ID=$(echo "$linje" | grep -oE "[0-9A-F-]{36}")" >> $GITHUB_ENV; echo "$linje"; xcodebuild -version
       - name: Byg
         run: |

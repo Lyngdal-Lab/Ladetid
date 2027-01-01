@@ -15,7 +15,7 @@ targets:
     type: application
     platform: iOS
     sources: [App, Faelles]
-    settings: {base: {PRODUCT_BUNDLE_IDENTIFIER: dk.lyngdallab.ladetid, TARGETED_DEVICE_FAMILY: "1", ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon}}
+    settings: {base: {PRODUCT_BUNDLE_IDENTIFIER: dk.lyngdallab.ladetid, TARGETED_DEVICE_FAMILY: "1,2", ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon}}
     entitlements: {path: App/App.entitlements, properties: {com.apple.security.application-groups: [group.dk.lyngdallab.ladetid]}}
     info:
       path: App/Info.plist
@@ -28,12 +28,14 @@ targets:
         BGTaskSchedulerPermittedIdentifiers: [dk.lyngdallab.ladetid.varsler]
         ITSAppUsesNonExemptEncryption: false   # appen bruger kun almindelig https
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # En iPad kan vendes, som man vil. Apple kræver alle fire, når appen kan stå ved siden af en anden
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
     dependencies: [{target: LadetidWidget}]
   LadetidWidget:
     type: app-extension
     platform: iOS
     sources: [Widget, Faelles]
-    settings: {base: {PRODUCT_BUNDLE_IDENTIFIER: dk.lyngdallab.ladetid.widget, TARGETED_DEVICE_FAMILY: "1"}}
+    settings: {base: {PRODUCT_BUNDLE_IDENTIFIER: dk.lyngdallab.ladetid.widget, TARGETED_DEVICE_FAMILY: "1,2"}}
     entitlements: {path: Widget/Widget.entitlements, properties: {com.apple.security.application-groups: [group.dk.lyngdallab.ladetid]}}
     info:
       path: Widget/Info.plist

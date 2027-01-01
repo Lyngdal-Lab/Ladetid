@@ -120,6 +120,12 @@ struct Place: Codable, Identifiable, Equatable {
     private var need: Double? { hasBattery ? battery! * max(0, to! - from!) / 100 / Self.efficiency : nil }
     /// Strømmen til en opladning, som prisen skal regnes af
     var kwh: Double { let full = Double(hours) * kw; return min(need ?? full, full) }
+    /// Så længe lader bilen, når man har valgt procent: "3 t. 30 min." nil = der er ikke valgt procent
+    var duration: String? {
+        guard hasBattery else { return nil }
+        let m = Int((kwh / kw * 12).rounded()) * 5  // hele fem minutter. Mere præcist er det ikke
+        return m < 60 ? "\(m) min." : "\(m / 60) t." + (m % 60 == 0 ? "" : " \(m % 60) min.")
+    }
     /// Et stort batteri og en langsom lader kan tage det meste af et døgn
     var maxHours: Int { hasBattery ? 24 : 12 }
 

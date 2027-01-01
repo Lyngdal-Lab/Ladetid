@@ -141,7 +141,8 @@ final class Tryk: XCTestCase {
         XCTAssertEqual(was?.hours, 6); XCTAssertEqual(was?.kwh, 66); XCTAssertEqual(was?.hasBattery, false); XCTAssertEqual(was?.maxHours, 12)
         var p = Place(); p.battery = 75; p.fitBattery(old: nil)
         XCTAssertEqual(p.hours, 4); XCTAssertEqual(p.to, 80); XCTAssertEqual(p.from, 28)
-        p.charge(from: 40, to: 80); XCTAssertEqual(p.hours, 3); XCTAssertEqual(p.kwh, 33, accuracy: 0.5)
+        p.charge(from: 40, to: 80); XCTAssertEqual(p.hours, 3); XCTAssertEqual(p.kwh, 33, accuracy: 0.5); XCTAssertEqual(p.duration, "3 t.")
+        XCTAssertNil(was?.duration); p.charge(from: 40, to: 85); XCTAssertEqual(p.hours, 4); XCTAssertEqual(p.duration, "3 t. 25 min."); p.charge(from: 40, to: 80)
         p.charge(hours: 4); XCTAssertEqual(p.to, 93); p.charge(hours: 24); XCTAssertEqual(p.to, 100); XCTAssertEqual(p.kwh, 50, accuracy: 0.1)
         var slow = p; slow.kw = 3.7; slow.charge(from: 20, to: 90); slow.fitBattery(old: p); XCTAssertEqual(slow.hours, 16)
         let copy = try? JSONDecoder().decode(Place.self, from: JSONEncoder().encode(slow)); XCTAssertEqual(copy, slow)
@@ -171,6 +172,28 @@ final class Tryk: XCTestCase {
         let field = app.textFields["batteri"].firstMatch
         for _ in 0..<4 where !field.isHittable { app.swipeUp(velocity: .slow); sleep(2) }
         XCTAssertEqual(field.value as? String, "75"); shot("c6-felt")
+    }
+
+    /// iPad, på begge leder. Kør med [ipad] i beskeden
+    func testDPad() {
+        continueAfterFailure = true
+        XCUIDevice.shared.orientation = .portrait
+        app.launchArguments = ["-demo", "-batteri"]; app.launch()
+        let menu = app.buttons["frist"].firstMatch, day = app.buttons["bedst-3"].firstMatch, graph = app.descendants(matching: .any)["graf"].firstMatch
+        XCTAssert(menu.waitForExistence(timeout: 120), "Ingen forside"); sleep(6); shot("p1-staaende")
+        XCTAssert(menu.isHittable && day.isHittable, "Råd og dage kan ikke ses samtidig")
+        XCTAssertLessThan(abs(menu.frame.midY - day.frame.midY), 500); XCTAssertGreaterThan(day.frame.minX, menu.frame.minX, "Kortene står ikke ved siden af hinanden")
+        XCUIDevice.shared.orientation = .landscapeLeft; sleep(6); shot("p2-liggende")
+        for _ in 0..<3 where !day.isHittable { app.swipeUp(velocity: .slow); sleep(2) }
+        day.tap(); sleep(4); shot("p3-dag-valgt"); XCTAssert(graph.isHittable, "Et tryk på en dag viste ikke grafen")
+        graph.pinch(withScale: 4, velocity: 3); sleep(3); shot("p4-knebet")
+        for _ in 0..<4 where !menu.isHittable { app.swipeDown(velocity: .slow); sleep(2) }
+        menu.tap(); sleep(3); shot("p5-frist"); app.buttons["frist-ok"].firstMatch.tap(); sleep(2)
+        app.buttons["Steder"].firstMatch.tap(); sleep(3); shot("p6-steder"); app.buttons["Indstillinger for Hjemme"].firstMatch.tap(); sleep(3); shot("p7-sted")
+        app.terminate(); XCUIDevice.shared.orientation = .portrait
+        app.launchArguments = ["-demo", "-om"]; app.launch(); sleep(25); shot("p8-om")
+        app.terminate(); app.launchArguments = ["-demo", "-widget"]; app.launch(); sleep(15); shot("p9-widget")
+        print("RESULTAT ipad: færdig")
     }
 
     /// Stavefejl og halve adresser: tryk på det første forslag

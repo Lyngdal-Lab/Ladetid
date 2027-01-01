@@ -116,6 +116,8 @@ struct PlacePage: View {
     /// Den periode, der er valgt i tabellen og bliver vist i grafen
     @State var focus: Focus?
     @State var deadline: Date?
+    /// .regular på en iPad. Smalle vinduer på iPad ser ud som på telefonen
+    @Environment(\.horizontalSizeClass) var width
 
     var body: some View {
         if let s = Snapshot(forecast, place: place, at: now, deadline: deadline.flatMap { $0 > now ? $0 : nil }) {
@@ -127,16 +129,32 @@ struct PlacePage: View {
                             NowView(s: s)
                         }
                         // Det vigtigste i Ladetid står først, lige under prisen nu
-                        BestCard(s: s, place: $place, deadline: $deadline)
-                        GraphCard(s: s, focus: $focus).id("grafkort")
-                        DailyCard(s: s) { show(Focus(start: $0.start, end: $0.end), scroll) }
-                        links(s)
+                        if width == .regular {
+                            // iPad: rådet og ugens dage ved siden af hinanden, og grafen i hele bredden
+                            HStack(alignment: .top, spacing: 14) {
+                                BestCard(s: s, place: $place, deadline: $deadline)
+                                daily(s, scroll)
+                            }
+                            graph(s)
+                            links(s).frame(maxWidth: 520)
+                        } else {
+                            BestCard(s: s, place: $place, deadline: $deadline)
+                            graph(s)
+                            daily(s, scroll)
+                            links(s)
+                        }
                     }
-                    .padding(.horizontal, 16).padding(.bottom, 24)
+                    .padding(.horizontal, width == .regular ? 28 : 16).padding(.bottom, 24)
+                    .frame(maxWidth: 1100).frame(maxWidth: .infinity)
                 }
                 .refreshable { await load() }
             }
         }
+    }
+
+    func graph(_ s: Snapshot) -> some View { GraphCard(s: s, focus: $focus).id("grafkort") }
+    func daily(_ s: Snapshot, _ scroll: ScrollViewProxy) -> some View {
+        DailyCard(s: s) { show(Focus(start: $0.start, end: $0.end), scroll) }
     }
 
     /// Ruller til grafen og viser den valgte periode
@@ -297,7 +315,7 @@ struct BestCard: View {
             HStack(spacing: 14) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(car ? "Ladetimer" : "Timer i træk").font(.body.weight(.medium))
-                    if car { Text("Ca. \(whole(kwh)) kWh").font(.footnote).opacity(0.7) }
+                    if car { Text("Ca. \(whole(kwh)) kWh" + (s.place.duration.map { ", \($0)" } ?? "")).font(.footnote).opacity(0.7) }
                 }
                 Spacer(minLength: 0)
                 round("minus", "Færre timer", hours > 1) { place.charge(hours: hours - 1) }
@@ -425,7 +443,10 @@ struct GraphCard: View {
     @State var spot = Spot()
     final class Spot { var left: CGFloat = 0 }  // hvor langt der er rullet. En klasse, så rulning ikke tegner alt forfra
     var bar: CGFloat { max(wide / CGFloat(max(1, s.hours.count)), min(18, zoomed)) }
-    let top: CGFloat = 24, bottom: CGFloat = 178, height: CGFloat = 234
+    @Environment(\.horizontalSizeClass) var width
+    let top: CGFloat = 24
+    var bottom: CGFloat { width == .regular ? 290 : 178 }  // højere på iPad, hvor der er plads
+    var height: CGFloat { bottom + 56 }
 
     var body: some View {
         let chosen = focus.map { f in s.hours.filter { $0.start >= f.start && $0.start < f.end } } ?? []

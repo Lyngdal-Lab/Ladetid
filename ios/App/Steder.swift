@@ -75,6 +75,7 @@ struct Welcome: View {
                 }
                 .buttonStyle(.borderedProminent).tint(.green)
                 .disabled(forecast?.grids[place.grid] == nil)
+                .frame(maxWidth: 520).frame(maxWidth: .infinity)  // ikke en kæmpe knap på iPad
                 .padding(16).background(.bar)
             }
         }
