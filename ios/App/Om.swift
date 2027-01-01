@@ -338,6 +338,7 @@ struct Sources: View {
         ("MET Norway", "Vejrudsigt i reserve, omregnet af Ladetid. CC BY 4.0", "https://api.met.no"),
         ("ENTSO-E", "Meldinger om afbrudte kabler. CC BY 4.0", "https://transparency.entsoe.eu"),
         ("Instrat", "CO₂-pris. CC BY 4.0", "https://energy.instrat.pl"),
+        ("Open EV Data", "En del af billistens batterier. © 2024 Tijs Teulings, MIT", "https://github.com/KilowattApp/open-ev-data"),
         ("Green Power Denmark", "Netselskab ud fra adresse (elnet.dk)", "https://elnet.dk"),
     ]
     var body: some View {

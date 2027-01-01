@@ -71,9 +71,10 @@ struct Welcome: View {
                 Section {
                     CarPicker(kw: $place.kw)
                 }
+                if place.hasCar { BatteryField(place: $place) }
             }
             .safeAreaInset(edge: .bottom) {
-                Button { places.list = [place]; places.current = place.id; places.welcomed = true } label: {
+                Button { place.fitBattery(old: nil); places.list = [place]; places.current = place.id; places.welcomed = true } label: {
                     Text("Kom i gang").font(.headline).frame(maxWidth: .infinity, minHeight: 34)
                 }
                 .buttonStyle(.borderedProminent).tint(.green)
@@ -149,7 +150,7 @@ struct PlaceForm: View {
                 }
                 GridFinder(forecast: forecast, grid: $place.grid)
                 Section { CarPicker(kw: $place.kw) }
-                if place.hasCar { BatteryField(battery: $place.battery) }
+                if place.hasCar { BatteryField(place: $place) }
                 Section {
                     HStack {
                         Text("Tillæg")
@@ -182,24 +183,42 @@ struct PlaceForm: View {
     }
 }
 
-/// Batteriets størrelse. Valgfrit: uden den ser forsiden ud, som den altid har gjort
+/// Bilens batteri: find bilen i listen, eller skriv tallet selv. Valgfrit: uden det ser forsiden ud, som den altid har gjort
 struct BatteryField: View {
-    @Binding var battery: Double?
+    @Binding var place: Place
     @State var text = ""
+    @State var searching = false
+    private func parse(_ t: String) -> Double? { Double(t.replacingOccurrences(of: ",", with: ".")) }
+    private func show(_ v: Double?) -> String { v.map { $0.formatted(.number.grouping(.never).locale(Locale(identifier: "da_DK"))) } ?? "" }
+
     var body: some View {
         Section {
+            Button { searching = true } label: {
+                HStack {
+                    Label(place.car ?? "Find din bil", systemImage: place.car == nil ? "magnifyingglass" : "car.fill").multilineTextAlignment(.leading)
+                    Spacer()
+                    if place.car != nil { Text("Skift").foregroundStyle(.secondary) }
+                }
+                .contentShape(Rectangle())
+            }
+            .tint(.primary).accessibilityIdentifier("find-bil")
+            .sheet(isPresented: $searching) { CarSearch { c in place.battery = c.kwh; place.car = c.name } }
             HStack {
                 Text("Batteri")
                 TextField("Valgfrit", text: $text).keyboardType(.decimalPad).multilineTextAlignment(.trailing).accessibilityIdentifier("batteri")
                 Text("kWh").foregroundStyle(.secondary)
             }
-            .onAppear { text = battery.map { $0.formatted(.number.grouping(.never).locale(Locale(identifier: "da_DK"))) } ?? "" }
-            .onChange(of: text) { _, t in battery = Double(t.replacingOccurrences(of: ",", with: ".")) }
+            .onAppear { text = show(place.battery) }
+            .onChange(of: text) { _, t in
+                // Har man selv skrevet et andet tal, passer bilens navn ikke længere
+                if parse(t) != place.battery { place.battery = parse(t); place.car = nil }
+            }
+            .onChange(of: place.battery) { _, b in if parse(text) != b { text = show(b) } }
         } footer: {
-            if !text.isEmpty, !Place.batteryRange.contains(battery ?? 0) {
+            if !text.isEmpty, !Place.batteryRange.contains(place.battery ?? 0) {
                 Text("Skriv et tal mellem 10 og 200.").foregroundStyle(.orange)
             } else {
-                Text("Skriv batteriets størrelse, så kan du vælge fra og til procent på forsiden. Der er regnet med, at 10 % af strømmen går tabt under opladningen.")
+                Text("Så kan du vælge fra og til procent på forsiden. Tallet er det, man kan bruge af batteriet, og du kan altid rette det. Der er regnet med, at 10 % af strømmen går tabt under opladningen.")
             }
         }
     }

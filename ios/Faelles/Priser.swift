@@ -116,6 +116,7 @@ struct Place: Codable, Identifiable, Equatable {
     // Bilens batteri. Valgfrit, og nil hos alle, der ikke har skrevet det ind.
     // Spørgsmålstegnene skal blive stående. Uden dem kan telefonen ikke læse steder, der er gemt af en ældre udgave
     var battery: Double?  // kWh
+    var car: String?  // navnet på bilen, hvis batteriet er valgt i billisten
     var from: Double?, to: Double?  // batteriet nu og målet, i procent
     static let batteryRange = 10.0...200
     /// Så stor en del af strømmen fra stikket når ned i batteriet. Et skøn: 10 % går tabt
@@ -147,7 +148,7 @@ struct Place: Codable, Identifiable, Equatable {
     /// Kaldes, når stedet bliver gemt. old = stedet, som det var før
     mutating func fitBattery(old: Place?) {
         if let b = battery, !Self.batteryRange.contains(b) { battery = nil }
-        guard battery != nil else { from = nil; to = nil; hours = min(hours, 12); return }
+        guard battery != nil else { from = nil; to = nil; car = nil; hours = min(hours, 12); return }
         guard hasCar else { hours = min(hours, 12); return }
         if from == nil || to == nil {  // første gang: op til 80 %, og så mange timer, som der stod i forvejen
             charge(from: max(0, (80 - percent(hours)).rounded(.up)), to: 80)

@@ -189,6 +189,35 @@ final class Tryk: XCTestCase {
         print("RESULTAT frist husket: \(chosen)")
     }
 
+    /// Billisten: alle søgningerne i bilsoegninger.txt skal give den rigtige bil øverst
+    func testABiler() throws {
+        let box = Bundle(for: Tryk.self), list = CarList(box)
+        XCTAssertGreaterThan(list.cars.count, 480); XCTAssert(list.cars.allSatisfy { Place.batteryRange.contains($0.kwh) && $0.from >= 2008 && $0.to >= $0.from })
+        let lines = try String(contentsOf: box.url(forResource: "bilsoegninger", withExtension: "txt")!, encoding: .utf8).split(separator: "\n").filter { !$0.hasPrefix("#") }
+        let t = Date()
+        for l in lines { let f = l.split(separator: "|").map(String.init); XCTAssertEqual(list.search(f[0]).first?.title, f[1], f[0]) }
+        print("RESULTAT bilsøgning: \(lines.count) søgninger, \(Int(Date().timeIntervalSince(t) * 1000) / lines.count) ms hver")
+        for q in ["xyz", "banan", "", "  ", ".", "min elbil"] { XCTAssert(list.search(q).isEmpty, q) }
+    }
+
+    /// Find bilen med stavefejl, vælg et batteri, og se, at tallet følger med
+    func testDBil() {
+        continueAfterFailure = false
+        app.launchArguments = ["-to-steder"]; app.launch()
+        XCTAssert(app.buttons["Steder"].firstMatch.waitForExistence(timeout: 120)); sleep(4)
+        app.buttons["Steder"].firstMatch.tap(); sleep(2); app.buttons["Indstillinger for Hjemme"].firstMatch.tap(); sleep(3)
+        let find = app.buttons["find-bil"].firstMatch
+        for _ in 0..<4 where !find.isHittable { app.swipeUp(velocity: .slow); sleep(2) }
+        shot("g1-felt"); find.tap(); sleep(4); shot("g2-tom")
+        let box = app.searchFields.firstMatch
+        XCTAssert(box.waitForExistence(timeout: 20)); type(box, "telsa modle 3 2022"); sleep(3); shot("g3-soegning")
+        XCTAssert(app.buttons["bil-0"].firstMatch.label.contains("Tesla Model 3"), app.buttons["bil-0"].firstMatch.label)
+        let row = app.buttons["batteri-0-3"].firstMatch; print("RESULTAT valgt: \(row.label)"); row.tap(); sleep(3); shot("g4-valgt")
+        XCTAssertEqual(app.textFields["batteri"].firstMatch.value as? String, "75"); XCTAssert(find.label.contains("Tesla Model 3, Long Range"), find.label)
+        app.buttons["Gem"].firstMatch.tap(); sleep(2); app.buttons["Færdig"].firstMatch.tap(); sleep(3); shot("g5-forside")
+        XCTAssert(app.descendants(matching: .any)["batteri-til"].firstMatch.exists, "Batteriet kom ikke på forsiden")
+    }
+
     /// iPad, på begge leder. Kør med [ipad] i beskeden
     func testDPad() throws {
         continueAfterFailure = true

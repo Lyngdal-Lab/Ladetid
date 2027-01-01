@@ -50,20 +50,8 @@ Ladetid er et privat hobbyprojekt og dækker Danmark. Prognosen er et bud og kan
 
 ## Nyt i denne version (4000)
 
-VÆLG I PROCENT
-Skriv batteriets størrelse ind under Steder. Så kan du trække fra den procent, bilen har nu, til den, du vil have. Appen regner selv ud, hvor længe bilen skal lade, og hvad det koster. Du kan stadig vælge ladetimer, som du plejer.
-
-APPLE WATCH
-Se prisen nu, det næste døgn og den bedste ladetid på uret. Du kan også lægge prisen på din urskive. Uret bruger de steder, du har valgt på telefonen.
-
-IPAD
-Ladetid er nu også lavet til den store skærm. Det bedste tidspunkt og ugens dage står ved siden af hinanden, og kurven fylder hele bredden.
-
-FRISTEN GÆLDER OVERALT
-Vælger du, hvornår bilen senest skal være færdig, følger widgetten, varslerne og uret nu med. Når fristen er passeret, viser de igen ugens billigste tidspunkt.
-
-TYDELIGERE FARVER
-Under grafen kan du nu se, hvilke priser farverne står for.
+FIND DIN BIL
+Skriv din bil under Steder, så finder appen selv batteriets størrelse. Der er over 250 elbilmodeller på listen, og det gør ikke noget, hvis du staver forkert. Søgningen foregår på din telefon.
 
 ## Besked til Apples kontrol (App Review Notes)
 
