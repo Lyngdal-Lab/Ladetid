@@ -473,8 +473,12 @@ struct GraphCard: View {
                 } else if let b = s.best {
                     Text("\(kr(b.price)) kr/kWh").font(.title3.weight(.semibold))
                     let t = (s.place.hasCar ? "Bedste ladetid" : "Billigst") + ", \(dayNameLong(b.start, from: s.date)) kl. \(b.span)"
-                    // Tippet om at zoome kommer kun med, når der er plads til det hele
-                    ViewThatFits(in: .horizontal) { Text(t + ". Zoom ind med to fingre."); Text(t) }.font(.footnote).opacity(0.75)
+                    // Den længste udgave, der er plads til
+                    ViewThatFits(in: .horizontal) {
+                        Text(t + ". Zoom ind med to fingre.")
+                        Text("\(dayNameLong(b.start, from: s.date).capFirst) kl. \(b.span). Zoom ind med to fingre.")
+                        Text(t)
+                    }.font(.footnote).opacity(0.75)
                 } else {
                     Text("Tryk på en time").font(.title3.weight(.semibold))
                     Text("for at se prisen og usikkerheden").font(.footnote).opacity(0.75)
