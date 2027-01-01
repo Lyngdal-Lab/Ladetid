@@ -13,3 +13,4 @@ for _ in range(12):   # det tager Apple lidt tid
     time.sleep(10)
 print("EFTER:", version()["versionString"], version()["appStoreState"])
 # Trukket tilbage efter Rasmus' ønske: version 1.1, 30.12.2026
+# Trukket tilbage efter Rasmus' ønske, erstattes af 1.4: version 1.3, 1.1.2027
