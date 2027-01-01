@@ -10,6 +10,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Ladetid">
 <link rel="apple-touch-icon" sizes="180x180" href="ikon-180.png"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" sizes="512x512" href="ikon-512.png"><title>Ladetid</title>
+<!-- Safari på iPhone og iPad viser selv et banner med appen -->
+<meta name="apple-itunes-app" content="app-id=6852688027">
 <style>
 /* Udseende. Farverne står her øverst: først lyst, så mørkt udseende.
    bg baggrund, card kort, ink tekst, mut dæmpet tekst, line streger, c blå, c2 lyseblå,
@@ -772,6 +774,26 @@ td + td,
 th + th {
   padding-left: 10px;
 }
+/* Link til App Store */
+#store {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: inherit;
+  text-decoration: none;
+}
+#store img {
+  border-radius: 12px;
+}
+#store b,
+#store small {
+  display: block;
+}
+#store small {
+  margin-top: 2px;
+  font-size: 14px;
+  opacity: 0.75;
+}
 /* Knapperne under "Eksempel for Vestdanmark" */
 #ex button {
   display: inline-block;
@@ -818,6 +840,8 @@ th + th {
 <div class="row"><span>Antal ladetimer</span><div class="step"><button data-d="-1" aria-label="Færre timer">−</button><output id="n"></output><button data-d="1" aria-label="Flere timer">+</button></div></div>
 <div class="row"><label for="dl">Færdig senest</label><span style="display:flex;gap:8px;justify-content:flex-end"><select id="dl"></select><select id="dh" aria-label="Klokkeslæt" hidden></select></span></div>
 <p class="m" id="need" style="padding-top:8px"></p></section>
+<!-- Link til appen. Skjult på Android, hvor den ikke findes -->
+<a class="sec" id="store" href="https://apps.apple.com/dk/app/id6852688027"><img src="ikon-180.png" alt="" width="52" height="52"><span><b>Hent appen til iPhone</b><small>Gratis i App Store. Med widget og beskeder, når strømmen er billig.</small></span></a>
 <!-- Priser: g = Graf, hi = Historik, w = 7 dage -->
 <section class="sec"><div style="display:flex;justify-content:space-between;align-items:center"><h2>Priser</h2><div class="seg"><button id="v1" aria-pressed="true">Graf</button><button id="v2" aria-pressed="false">7 dage</button><button id="v3" aria-pressed="false">Historik</button></div></div>
 <div id="read"></div>
@@ -831,7 +855,7 @@ th + th {
 <div id="w" hidden><div id="heat"></div><div id="scale"></div><div class="ends"><span id="smin"></span><span id="smax"></span></div><p class="m" style="margin-top:8px">Rammen er bedste periode.</p></div>
 </section>
 <!-- Bedste periode hver dag. Udfyldes af draw() -->
-<section class="sec"><h2 style="margin-bottom:8px">Bedste periode hver dag</h2><p class="m">Dagen er den, bilen er klar til.</p><div id="days"></div></section>
+<section class="sec"><h2 style="margin-bottom:8px">Bedste periode hver dag</h2><p class="m" id="dayn">Dagen er den, bilen er klar til.</p><div id="days"></div></section>
 <!-- Udfyldes af drawReview() -->
 <section class="sec"><h2 style="margin-bottom:8px">Hvad påvirker prisen lige nu?</h2><div id="fac"></div></section>
 
@@ -1174,6 +1198,24 @@ const curvePath = p => {
     })
     .join('');
 };
+// "Bedste periode hver dag": altid hele ugen. Fristen styrer kun rådet øverst. Dagen er den, bilen er klar til. Så kan
+// kl. 23-05 og kl. 00-06 sammenlignes. best er rådet øverst, eller null, hvis fristen ikke kan nås
+function drawDays(windows, best, hours) {
+  const bestPerDay = {};
+  windows.forEach(w => {
+    const z = dateKey(w.e - 1);
+    if (!bestPerDay[z] || w.p < bestPerDay[z].p) bestPerDay[z] = w;
+  });
+  // På rådets egen dag står rådet, også når en frist eller en usikker pris gør, at det ikke er det allerbilligste
+  if (best) bestPerDay[dateKey(best.e - 1)] = best;
+  $('dayn').textContent = 'Dagen er den, bilen er klar til.' + (deadline ? ' Fristen gælder kun rådet øverst.' : '');
+  $('days').innerHTML = Object.values(bestPerDay)
+    .map(
+      w =>
+        `<button class="day ${w == best ? 'best' : ''}" data-i="${w.i}"><span><b>${capitalize(relativeDay(w.e - 1))}</b><small>${dayMonth(w.e - 1)}, ${w.k ? 'kendt pris' : hours[w.i].known ? 'delvis prognose' : 'prognose'}</small></span><span>kl. ${spanText(w)}${dateKey(w.s) == dateKey(w.e - 1) ? '' : `<small style="display:block">fra ${relativeDay(w.s)}</small>`}</span><em>${kr(w.p)}${w.k ? '' : `<small>${kr(w.lo)}–${kr(w.hi)}</small>`}</em></button>`,
+    )
+    .join('');
+}
 // Har man ikke selv valgt netselskab, er priserne kun et eksempel. Det står øverst, til man har valgt
 function showExample() {
   $('ex').hidden = !!saved.ok && !saved.ask;
@@ -1248,7 +1290,7 @@ function draw() {
     $('h').textContent = 'Kan ikke nås';
     $('nums').innerHTML = '';
     $('note').textContent = `Der skal bruges ${count} timer. Vælg en senere frist, eller færre timer.`;
-    $('days').innerHTML = '';
+    drawDays(windows, null, hours);
     return;
   }
   // lowest: billigst af alle. bestKnown: billigst af dem med kendt pris. best: rådet. Er prognosen kun lidt billigere end en
@@ -1415,13 +1457,6 @@ function draw() {
   $('heat').onclick = e => {
     if (e.target.dataset.i) showHour(+e.target.dataset.i);
   };
-  // --- "Bedste periode hver dag" --- Et tryk på en dag flytter grafen dertil
-  const bestPerDay = {};
-  allowed.forEach(w => {
-    // Dagen er den, bilen er klar til. Så kan kl. 23-05 og kl. 00-06 sammenlignes
-    const z = dateKey(w.e - 1);
-    if (!bestPerDay[z] || w.p < bestPerDay[z].p) bestPerDay[z] = w;
-  });
   const scrollToHour = i =>
     $('sc').scrollTo({ left: Math.max(0, x(i) - axisWidth - 60), behavior: firstDraw ? 'auto' : 'smooth' });
   // Kurven viser det tidspunkt, der er foreslået øverst. Den ruller kun, når forslaget er nyt, eller efter et knib
@@ -1429,12 +1464,8 @@ function draw() {
   else if (shownBest != best.s) scrollToHour(best.i);
   keepPlace = null;
   shownBest = best.s;
-  $('days').innerHTML = Object.values(bestPerDay)
-    .map(
-      w =>
-        `<button class="day ${w.s == best.s ? 'best' : ''}" data-i="${w.i}"><span><b>${capitalize(relativeDay(w.e - 1))}</b><small>${dayMonth(w.e - 1)}, ${w.k ? 'kendt pris' : hours[w.i].known ? 'delvis prognose' : 'prognose'}</small></span><span>kl. ${spanText(w)}${dateKey(w.s) == dateKey(w.e - 1) ? '' : `<small style="display:block">fra ${relativeDay(w.s)}</small>`}</span><em>${kr(w.p)}${w.k ? '' : `<small>${kr(w.lo)}–${kr(w.hi)}</small>`}</em></button>`,
-    )
-    .join('');
+  drawDays(windows, best, hours);
+  // Et tryk på en dag flytter grafen dertil
   if (!$('hi').hidden) drawHistory();
   $('days').onclick = e => {
     const b = e.target.closest('.day');
@@ -1447,6 +1478,7 @@ function draw() {
   };
   firstDraw = false;
 }
+$('store').hidden = /android/i.test(navigator.userAgent);
 // Skift mellem Graf (1), 7 dage (2) og Historik (3)
 const showView = v => {
   $('g').hidden = v != 1;
