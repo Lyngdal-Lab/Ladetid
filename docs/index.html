@@ -1218,7 +1218,7 @@ function draw() {
   const mornings = hours.filter(r => hourOf(r.t) == deadlineHour && r.t > Date.now()).map(r => r.t);
   $('dl').innerHTML =
     '<option value="0">Når som helst</option>' +
-    mornings.map(t => `<option value="${t}">${capitalize(relativeDay(t))}${deadline ? '' : ' kl. ' + hourText(t)}</option>`).join('');
+    mornings.map(t => `<option value="${t}">${capitalize(/^næste/.test(relativeDay(t)) ? weekday(t, 'short') + ' ' + dayMonth(t) : relativeDay(t))}${deadline ? '' : ' kl. ' + hourText(t)}</option>`).join('');
   if (!mornings.includes(deadline)) deadline = 0;
   $('dl').value = deadline;
   $('dh').hidden = !deadline; // klokkeslættet fylder kun, når der er en frist
