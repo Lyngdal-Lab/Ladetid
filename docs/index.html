@@ -972,7 +972,8 @@ const relativeDay = t => {
 // Med dato: "i morgen" eller "fredag 8/1"
 const dayWithDate = t => (/^i /.test(relativeDay(t)) ? relativeDay(t) : weekday(t) + ' ' + dayMonth(t));
 // "02–06" for en periode med start s og slut e
-const spanText = w => hourText(w.s) + '–' + hourText(w.e);
+const clockText = t => hourText(t) + (t % HOUR ? '.' + String(Math.round((t % HOUR) / 6e4)).padStart(2, '0') : '');
+const spanText = w => clockText(w.s) + '–' + clockText(w.e);
 
 // ==================== Grænser, du kan ændre ====================
 // WARN_PRICE   advarselstrekanten kræver mindst denne prognosepris (kr/kWh alt inkl.) og lidt vind.
@@ -1270,18 +1271,22 @@ function draw() {
   // --- Find den billigste periode ---
   // Prøv alle perioder på count timer i træk. i = nummer på første time, s = start, e = slut, p/lo/hi = snit,
   // k = alle timer har kendt pris.
-  const windows = [];
+  // Starter man nu, midt i en time, slutter man også midt i en time. gone = de hele fem minutter, der er gået af timen.
+  const windows = [],
+    gone = Math.max(0, Math.floor((Date.now() - hours[0].t) / 3e5) * 3e5);
   for (let i = 0; i + count <= hours.length; i++) {
     const w = hours.slice(i, i + count),
-      a = k => w.reduce((s, r) => s + r[k], 0) / count;
+      next = hours[i + count],
+      late = i == 0 && gone > 0 && next, // den del af timen, der er gået, lægges til i den anden ende
+      a = k => (w.reduce((s, r) => s + r[k], 0) + (late ? ((next[k] - w[0][k]) * gone) / HOUR : 0)) / count;
     windows.push({
       i,
-      s: w[0].t,
-      e: w[count - 1].t + HOUR,
+      s: w[0].t + (late ? gone : 0),
+      e: w[count - 1].t + HOUR + (late ? gone : 0),
       p: a('p'),
       lo: a('lo'),
       hi: a('hi'),
-      k: w.every(r => r.known),
+      k: w.every(r => r.known) && (!late || next.known),
     });
   }
   const cheapest = a => a.reduce((x, y) => (y.p < x.p ? y : x)),
@@ -1316,7 +1321,7 @@ function draw() {
       : !best.k && bestKnown
         ? `Vil du være sikker på prisen, så lad ${dayWithDate(bestKnown.s)} kl. ${spanText(bestKnown)} til ${kr(bestKnown.p)} kr/kWh.`
         : saving >= 1
-          ? `Ca. ${Math.round(saving)} kr billigere end at starte kl. ${hourText(startNow.s)}.`
+          ? `Ca. ${Math.round(saving)} kr billigere end at starte nu.`
           : '') + maybe;
   // --- Grafen ---
   // Den er bygget som SVG-tekst. x(i) og y(pris) giver pladsen på tegningen.
