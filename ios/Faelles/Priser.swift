@@ -108,6 +108,11 @@ struct Place: Codable, Identifiable, Equatable {
     var kw = 11.0  // bilens ladeeffekt. 0 = ingen elbil
     var hasCar: Bool { kw > 0 }
 
+    /// "Færdig senest". Ligger her, så forsiden, widgetten, varslerne og uret regner med den samme frist. nil = når som helst i ugen.
+    /// En frist, der er passeret, tæller ikke. Så går alle selv tilbage til ugens billigste tidspunkt
+    var deadline: Date?
+    func deadline(at now: Date) -> Date? { deadline.flatMap { $0 > now ? $0 : nil } }
+
     // Bilens batteri. Valgfrit, og nil hos alle, der ikke har skrevet det ind.
     // Spørgsmålstegnene skal blive stående. Uden dem kan telefonen ikke læse steder, der er gemt af en ældre udgave
     var battery: Double?  // kWh
@@ -210,8 +215,9 @@ struct Snapshot {
         return out
     }
 
-    /// deadline: bilen skal være færdig senest her. nil = når som helst i ugen
-    init?(_ f: Forecast, place: Place, at date: Date, deadline: Date? = nil) {
+    /// Rådet følger stedets ladetimer og frist
+    init?(_ f: Forecast, place: Place, at date: Date) {
+        let deadline = place.deadline(at: date)
         guard let rows = f.areas[place.area]?.rows else { return nil }
         let all: [Hour] = rows.compactMap { r in
             let t = Date(timeIntervalSince1970: r[0])

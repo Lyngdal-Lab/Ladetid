@@ -115,12 +115,11 @@ struct PlacePage: View {
     let load: () async -> Void
     /// Den periode, der er valgt i tabellen og bliver vist i grafen
     @State var focus: Focus?
-    @State var deadline: Date?
     /// .regular på en iPad. Smalle vinduer på iPad ser ud som på telefonen
     @Environment(\.horizontalSizeClass) var width
 
     var body: some View {
-        if let s = Snapshot(forecast, place: place, at: now, deadline: deadline.flatMap { $0 > now ? $0 : nil }) {
+        if let s = Snapshot(forecast, place: place, at: now) {
             ScrollViewReader { scroll in
                 ScrollView {
                     VStack(spacing: 14) {
@@ -132,13 +131,13 @@ struct PlacePage: View {
                         if width == .regular {
                             // iPad: rådet og ugens dage ved siden af hinanden, og grafen i hele bredden
                             HStack(alignment: .top, spacing: 14) {
-                                BestCard(s: s, place: $place, deadline: $deadline)
+                                BestCard(s: s, place: $place)
                                 daily(s, scroll)
                             }
                             graph(s)
                             links(s).frame(maxWidth: 520)
                         } else {
-                            BestCard(s: s, place: $place, deadline: $deadline)
+                            BestCard(s: s, place: $place)
                             graph(s)
                             daily(s, scroll)
                             links(s)
@@ -254,7 +253,6 @@ struct BestCard: View {
     let s: Snapshot
     @Binding var place: Place
     var hours: Int { place.hours }
-    @Binding var deadline: Date?
     @State var picking = false  // er arket med fristen åbent?
     @AppStorage("fristtime") var clock = 7  // klokkeslættet i "Færdig senest"
 
@@ -330,14 +328,14 @@ struct BestCard: View {
                 Spacer(minLength: 8)
                 Button { picking = true } label: {
                     HStack(spacing: 6) {
-                        Text(deadline.map { "\(dayNameLong($0, from: s.date).capFirst) kl. \(two(dk.component(.hour, from: $0)))" } ?? "Når som helst")
+                        Text(place.deadline(at: s.date).map { "\(dayNameLong($0, from: s.date).capFirst) kl. \(two(dk.component(.hour, from: $0)))" } ?? "Når som helst")
                         Image(systemName: "chevron.down").font(.caption.weight(.bold))
                     }
                     .font(.subheadline.weight(.semibold)).foregroundStyle(ink).lineLimit(1).fixedSize()
                     .padding(.horizontal, 14).frame(minHeight: 36).background(.white.opacity(0.92), in: Capsule())
                 }
                 .buttonStyle(.plain)
-                .sheet(isPresented: $picking) { DeadlineSheet(s: s, deadline: $deadline, clock: $clock) }
+                .sheet(isPresented: $picking) { DeadlineSheet(s: s, deadline: Binding(get: { place.deadline(at: s.date) }, set: { place.deadline = $0 }), clock: $clock) }
                 .accessibilityIdentifier("frist")
             }
         }

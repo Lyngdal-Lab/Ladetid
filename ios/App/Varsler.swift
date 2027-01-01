@@ -88,7 +88,7 @@ struct AlertsPage: View {
                 Section {
                     Toggle(car ? "Godt ladetidspunkt" : "Billig strøm", isOn: ask($good)).accessibilityIdentifier("varsel-lad")
                 } footer: {
-                    Text("Når ugens billigste tidspunkt nærmer sig. Det samme, som står øverst på forsiden.")
+                    Text("Når det billigste tidspunkt nærmer sig. Det samme, som står øverst på forsiden, også når du har valgt en frist.")
                 }
                 Section {
                     Toggle("Høj elpris", isOn: ask($high)).accessibilityIdentifier("varsel-dyr")

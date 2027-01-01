@@ -27,12 +27,15 @@ func notices(_ f: Forecast, place: Place, good: Bool, high: Bool, limit: Double,
     // "Prognose" står først, for telefonen klipper slutningen af
     let unsure = " Lavet \(dk.component(.day, from: now))/\(dk.component(.month, from: now)), så åbn appen for de nyeste priser."
 
+    // Er der en frist, er det ikke nødvendigvis ugens billigste tidspunkt
+    let why = place.deadline(at: now).map { "Billigst, når \(place.hasCar ? "bilen" : "det") skal være \(place.hasCar ? "klar" : "færdigt") \(dayNameLong($0, from: noticeTime(s.best?.start ?? now))) kl. \(two(dk.component(.hour, from: $0)))." } ?? "Ugens billigste tidspunkt."
+
     if good, let b = s.best, b.start > now {
         let ca = b.known ? "" : "ca. ", kwh = place.kwh
         let cost = place.hasCar ? ", i alt \(ca)\(Int((b.price * kwh).rounded())) kr for \(Int(kwh.rounded())) kWh" : ""
         out.append(Notice(id: "lad-\(Int(b.start.timeIntervalSince1970))", fire: noticeTime(b.start),
                           title: (place.hasCar ? "Lad bilen " : "Billig strøm ") + when(b.start, b.end),
-                          body: (b.known ? "" : "Prognose: ") + "\(ca)\(kr(b.price)) kr/kWh\(cost). Ugens billigste tidspunkt." + (b.known ? "" : unsure)))
+                          body: (b.known ? "" : "Prognose: ") + "\(ca)\(kr(b.price)) kr/kWh\(cost). \(why)" + (b.known ? "" : unsure)))
     }
     if high {
         for (_, day) in Dictionary(grouping: s.hours, by: { dk.startOfDay(for: $0.start) }) {

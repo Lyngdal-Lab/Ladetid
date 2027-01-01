@@ -121,7 +121,7 @@ struct UrForside: View {
             Spacer(minLength: 4)
             if let b = s.best {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(s.place.hasCar ? "Bedst at lade" : "Billigst").font(.caption2).opacity(0.75)
+                    Text((s.place.hasCar ? "Bedst at lade" : "Billigst") + (s.place.deadline(at: s.date).map { " før \(dayName($0, from: s.date)) kl. \(two(dk.component(.hour, from: $0)))" } ?? "")).font(.caption2).opacity(0.75)
                     Text("\(day(b.start, s.date)) kl. \(b.span)").font(.headline)
                     Text("\(b.known ? "" : "ca. ")" + (s.place.hasCar ? "\(whole(b.price * s.place.kwh)) kr, " : "") + "\(kr(b.price)) kr/kWh").font(.caption2).opacity(0.85)
                 }

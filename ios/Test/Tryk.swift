@@ -174,6 +174,21 @@ final class Tryk: XCTestCase {
         XCTAssertEqual(field.value as? String, "75"); shot("c6-felt")
     }
 
+    /// Fristen skal være der endnu, når appen har været lukket, for widgetten og varslerne bruger den
+    func testDFrist() {
+        continueAfterFailure = false
+        app.launchArguments = ["-to-steder"]; app.launch()
+        let menu = app.buttons["frist"].firstMatch
+        XCTAssert(menu.waitForExistence(timeout: 120), "Ingen forside"); sleep(5); menu.tap(); sleep(3)
+        app.pickerWheels.element(boundBy: 0).adjust(toPickerWheelValue: "I morgen"); sleep(2); app.buttons["frist-ok"].firstMatch.tap(); sleep(3)
+        let chosen = menu.label; XCTAssert(chosen.contains("I morgen"), chosen)
+        app.terminate(); app.launchArguments = []; app.launch()
+        XCTAssert(menu.waitForExistence(timeout: 120)); sleep(5); shot("f1-efter-genstart"); XCTAssertEqual(menu.label, chosen)
+        // Eksemplet på widgetten skal vise det samme tidspunkt som forsiden
+        app.terminate(); app.launchArguments = ["-widget"]; app.launch(); sleep(15); shot("f2-widget")
+        print("RESULTAT frist husket: \(chosen)")
+    }
+
     /// iPad, på begge leder. Kør med [ipad] i beskeden
     func testDPad() throws {
         continueAfterFailure = true
@@ -258,6 +273,13 @@ final class Tryk: XCTestCase {
         var n = plan(at(0, 12)) { (26..<30).contains($0) ? 0.5 : 2 }
         XCTAssertEqual(n.map(\.fire), [at(0, 20)]); XCTAssertEqual(n.first?.title, "Lad bilen i nat kl. 02–06")
         XCTAssertEqual(n.first?.body, "0,50 kr/kWh, i alt 22 kr for 44 kWh. Ugens billigste tidspunkt.")
+        // Med en frist skal varslet og widgetten følge den, og en passeret frist må ikke tælle
+        var due = Place(); due.deadline = at(2, 7)
+        let week = forecast { (26..<30).contains($0) ? 1 : (98..<102).contains($0) ? 0.5 : 2 }  // billigst dag 4, næstbilligst i nat
+        XCTAssertEqual(Snapshot(week, place: Place(), at: at(0, 12))!.best?.start, at(4, 2)); XCTAssertEqual(Snapshot(week, place: due, at: at(0, 12))!.best?.start, at(1, 2))
+        XCTAssertEqual(Snapshot(week, place: due, at: at(2, 7))!.best?.start, at(4, 2))
+        n = notices(week, place: due, good: true, high: false, limit: 3, now: at(0, 12))
+        XCTAssertEqual(n.map(\.fire), [at(0, 20)]); XCTAssert(n.first?.body.contains("Billigst, når bilen skal være klar") == true, n.first?.body ?? ""); print("RESULTAT fristvarsel: \(n.first?.body ?? "")")
         // Billigst midt på dagen: en time før. Dagen er kun forudsagt, og det skal stå der
         n = plan(at(0, 12)) { (84..<88).contains($0) ? 0.5 : 2 }
         XCTAssertEqual(n.map(\.fire), [at(3, 11)]); XCTAssertEqual(n.first?.title, "Lad bilen i dag kl. 12–16"); XCTAssert(n.first!.body.hasPrefix("Prognose: ca. 0,50 kr/kWh")); XCTAssert(n.first!.body.contains("Lavet 30/12"))
