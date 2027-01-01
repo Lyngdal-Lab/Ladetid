@@ -312,6 +312,11 @@ final class Tryk: XCTestCase {
         let week = forecast { (26..<30).contains($0) ? 1 : (98..<102).contains($0) ? 0.5 : 2 }  // billigst dag 4, næstbilligst i nat
         XCTAssertEqual(Snapshot(week, place: Place(), at: at(0, 12))!.best?.start, at(4, 2)); XCTAssertEqual(Snapshot(week, place: due, at: at(0, 12))!.best?.start, at(1, 2))
         XCTAssertEqual(Snapshot(week, place: due, at: at(2, 7))!.best?.start, at(4, 2))
+        // Hele ugen skal stå under "Bedste periode hver dag", også med en frist, der ikke kan nås
+        let all = Snapshot(week, place: Place(), at: at(0, 12))!.daily, some = Snapshot(week, place: due, at: at(0, 12))!
+        XCTAssertEqual(some.daily.count, all.count); XCTAssert(all.count >= 6); XCTAssert(some.daily.contains { $0.start == some.best?.start }); XCTAssert(some.daily.contains { $0.start == at(4, 2) })
+        var late = Place(); late.deadline = at(0, 14)
+        XCTAssertNil(Snapshot(week, place: late, at: at(0, 12))!.best); XCTAssertEqual(Snapshot(week, place: late, at: at(0, 12))!.daily.count, all.count)
         n = notices(week, place: due, good: true, high: false, limit: 3, now: at(0, 12))
         XCTAssertEqual(n.map(\.fire), [at(0, 20)]); XCTAssert(n.first?.body.contains("Billigst, når bilen skal være klar") == true, n.first?.body ?? ""); print("RESULTAT fristvarsel: \(n.first?.body ?? "")")
         // Billigst midt på dagen: en time før. Dagen er kun forudsagt, og det skal stå der

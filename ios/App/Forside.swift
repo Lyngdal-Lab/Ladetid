@@ -812,7 +812,7 @@ struct Separator: View {
     }
 }
 
-/// Den billigste periode hver dag, som på hjemmesiden. Bruger de timer og den frist, der er valgt øverst
+/// Den billigste periode hver dag i hele ugen, som på hjemmesiden. Bruger de timer, der er valgt øverst, men ikke fristen
 struct DailyCard: View {
     let s: Snapshot
     let open: (Window) -> Void
@@ -820,7 +820,7 @@ struct DailyCard: View {
         if !s.daily.isEmpty {
             let car = s.place.hasCar, kwh = s.place.kwh
             Card(title: "Bedste periode hver dag", symbol: s.place.bestSymbol) {
-                Text((car ? "Dagen er den, bilen er klar til. Prisen er for ca. \(whole(kwh)) kWh. " : "") + "Tryk på en dag for at se den i grafen.").font(.footnote).opacity(0.7)
+                Text((car ? "Dagen er den, bilen er klar til. Prisen er for ca. \(whole(kwh)) kWh. " : "") + "Tryk på en dag for at se den i grafen." + (s.place.deadline(at: s.date) == nil ? "" : " Fristen gælder kun rådet øverst.")).font(.footnote).opacity(0.7)
                 VStack(spacing: 0) {
                     ForEach(s.daily, id: \.start) { w in
                         let best = w.start == s.best?.start

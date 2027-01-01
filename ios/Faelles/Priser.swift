@@ -261,13 +261,13 @@ struct Snapshot {
 
         let n = max(1, place.hours)
         // Alle perioder på n timer i træk
-        let windows = (0..<max(0, ahead.count - n + 1)).map { i -> Window in
+        let week = (0..<max(0, ahead.count - n + 1)).map { i -> Window in
             let w = ahead[i..<i + n]
             func mean(_ k: KeyPath<Hour, Double>) -> Double { w.map { $0[keyPath: k] }.reduce(0, +) / Double(n) }
             return Window(start: w.first!.start, end: w.last!.start.addingTimeInterval(3600),
                           price: mean(\.price), lo: mean(\.lo), hi: mean(\.hi), known: w.allSatisfy(\.known))
         }
-        .filter { deadline == nil || $0.end <= deadline! }
+        let windows = week.filter { deadline == nil || $0.end <= deadline! }
         let lowest = windows.min { $0.price < $1.price }
         bestKnown = windows.filter(\.known).min { $0.price < $1.price }
         // En prognose kan tage fejl. Er den kun lidt billigere, er en kendt pris det bedste råd. Gælder kun bilen:
@@ -278,8 +278,13 @@ struct Snapshot {
             best = lowest; maybe = nil
         }
         // En periode hører til den dag, den slutter. Så kan kl. 23-05 og kl. 00-06 sammenlignes, for de gør bilen klar til den samme dag
-        daily = Dictionary(grouping: windows) { dk.startOfDay(for: $0.ready) }
-            .compactMap { $1.min { $0.price < $1.price } }
+        // Hele ugen er altid med. Fristen styrer kun rådet, og på rådets egen dag står rådet
+        let advice = best
+        daily = Dictionary(grouping: week) { dk.startOfDay(for: $0.ready) }
+            .compactMap { day, all in
+                if let b = advice, dk.isDate(b.ready, inSameDayAs: day) { return b }
+                return all.min { $0.price < $1.price }
+            }
             .sorted { $0.start < $1.start }
     }
 }
