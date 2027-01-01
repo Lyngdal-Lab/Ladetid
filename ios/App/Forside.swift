@@ -323,7 +323,7 @@ struct BestCard: View {
                 round("plus", "Flere timer", hours < place.maxHours) { place.charge(hours: hours + 1) }
             }
             // Kun for dem, der har skrevet batteriets størrelse ind under Steder
-            if place.hasBattery { BatteryBar(place: $place, ink: ink) }
+            if place.hasBattery { BatteryBar(place: $place, ink: ink, colors: priceColors) }
             Divider().overlay(.white.opacity(0.2))
             HStack {
                 Text("Færdig senest").font(.body.weight(.medium)).lineLimit(1).minimumScaleFactor(0.8)
@@ -344,6 +344,12 @@ struct BestCard: View {
         .sensoryFeedback(.selection, trigger: hours)
     }
 
+    /// Farverne fra grafen for de timer, bilen lader i, i rækkefølge. Uden et råd er batteriet hvidt
+    var priceColors: [Color] {
+        let c = s.best.map { b in s.hours.filter { $0.start >= b.start && $0.start < b.end }.map { barColor($0.price) } } ?? []
+        return c.isEmpty ? [.white, .white] : c.count == 1 ? [c[0], c[0]] : c
+    }
+
     /// Mørk skrift på de hvide knapper. Hvidt er kun brugt til det, man kan trykke på
     let ink = Color(red: 0.10, green: 0.25, blue: 0.20)
     func round(_ symbol: String, _ name: String, _ on: Bool, _ action: @escaping () -> Void) -> some View {
@@ -361,6 +367,7 @@ struct BestCard: View {
 struct BatteryBar: View {
     @Binding var place: Place
     let ink: Color
+    let colors: [Color]  // en farve for hver time, der lades
     private let height = 40.0
 
     var body: some View {
@@ -378,7 +385,7 @@ struct BatteryBar: View {
                     ZStack(alignment: .leading) {
                         Rectangle().fill(.white.opacity(0.12))
                         Rectangle().fill(.white.opacity(0.35)).frame(width: x)
-                        Rectangle().fill(.white.opacity(0.85)).frame(width: max(0, y - x)).offset(x: x)
+                        LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing).frame(width: max(0, y - x)).offset(x: x)
                     }
                     .clipShape(RoundedRectangle(cornerRadius: 10))
                     .overlay { RoundedRectangle(cornerRadius: 10).stroke(.white.opacity(0.5), lineWidth: 1) }
@@ -465,7 +472,9 @@ struct GraphCard: View {
                     Text("\(dayNameLong(h.start, from: s.date).capFirst) kl. \(two(h.hour)), " + (h.known ? "kendt pris" : "prognose, sandsynligvis \(kr(h.lo))–\(kr(h.hi))") + (h.risk ? ". Risiko for over 4 kr" : "")).font(.footnote).opacity(0.75)
                 } else if let b = s.best {
                     Text("\(kr(b.price)) kr/kWh").font(.title3.weight(.semibold))
-                    Text((s.place.hasCar ? "Bedste ladetid" : "Billigst") + ", \(dayNameLong(b.start, from: s.date)) kl. \(b.span). Zoom ind med to fingre.").font(.footnote).opacity(0.75).minimumScaleFactor(0.75)
+                    let t = (s.place.hasCar ? "Bedste ladetid" : "Billigst") + ", \(dayNameLong(b.start, from: s.date)) kl. \(b.span)"
+                    // Tippet om at zoome kommer kun med, når der er plads til det hele
+                    ViewThatFits(in: .horizontal) { Text(t + ". Zoom ind med to fingre."); Text(t) }.font(.footnote).opacity(0.75)
                 } else {
                     Text("Tryk på en time").font(.title3.weight(.semibold))
                     Text("for at se prisen og usikkerheden").font(.footnote).opacity(0.75)
