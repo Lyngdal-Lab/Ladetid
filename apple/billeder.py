@@ -4,7 +4,8 @@ from pathlib import Path
 import requests
 from api import ask
 
-SIZES = {"stor": "APP_IPHONE_67", "mellem": "APP_IPHONE_61"}   # 1320x2868 og 1206x2622
+SIZES = {"stor": "APP_IPHONE_67", "mellem": "APP_IPHONE_61",   # 1320x2868 og 1206x2622
+         "ipad": "APP_IPAD_PRO_3GEN_129", "ur": "APP_WATCH_SERIES_10"}   # 2064x2752 og 416x496
 app = ask("GET", "apps?filter[bundleId]=dk.lyngdallab.ladetid")["data"][0]["id"]
 version = ask("GET", f"apps/{app}/appStoreVersions?limit=1")["data"][0]
 assert version["attributes"]["appStoreState"] in ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED"), "Versionen er ikke en kladde"

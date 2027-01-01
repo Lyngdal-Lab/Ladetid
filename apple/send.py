@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 from api import ask
 
+PICS = {"APP_IPHONE_67": 6, "APP_IPHONE_61": 6, "APP_IPAD_PRO_3GEN_129": 3, "APP_WATCH_SERIES_10": 3}   # skal passe med billeder.py
 app = ask("GET", "apps?filter[bundleId]=dk.lyngdallab.ladetid")["data"][0]["id"]
 number = re.search(r'MARKETING_VERSION: "(.+?)"', (Path(__file__).parents[1] / "ios/project.yml").read_text())[1]
 w = ask("GET", f"apps/{app}/appStoreVersions?limit=1&include=build")
@@ -14,7 +15,7 @@ pics = {s["attributes"]["screenshotDisplayType"]: [p["attributes"]["assetDeliver
         for s in ask("GET", f"appStoreVersionLocalizations/{text['id']}/appScreenshotSets")["data"]}
 c = ask("GET", f"appStoreVersions/{v['id']}/appStoreReviewDetail")["data"]["attributes"]
 checks = {"version": a["versionString"] == number, "kladde": a["appStoreState"] in ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED"), "manuel udgivelse": a["releaseType"] == "MANUAL",
-          "build": len(build) == 1, "nyt i versionen": bool(text["attributes"].get("whatsNew")), "billeder": len(pics) == 2 and all(p == ["COMPLETE"] * 6 for p in pics.values()),
+          "build": len(build) == 1, "nyt i versionen": bool(text["attributes"].get("whatsNew")), "billeder": pics == {k: ["COMPLETE"] * n for k, n in PICS.items()},
           "kontakt": all(c.get(k) for k in ("contactFirstName", "contactLastName", "contactPhone", "contactEmail", "notes"))}
 print("KONTROL:", number, "build", build, checks, pics)
 assert all(checks.values()), "Noget mangler. Intet er sendt"

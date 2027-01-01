@@ -175,8 +175,9 @@ final class Tryk: XCTestCase {
     }
 
     /// iPad, på begge leder. Kør med [ipad] i beskeden
-    func testDPad() {
+    func testDPad() throws {
         continueAfterFailure = true
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "Kun til iPad")
         XCUIDevice.shared.orientation = .portrait
         app.launchArguments = ["-demo", "-batteri"]; app.launch()
         let menu = app.buttons["frist"].firstMatch, day = app.buttons["bedst-3"].firstMatch, graph = app.descendants(matching: .any)["graf"].firstMatch

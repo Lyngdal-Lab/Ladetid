@@ -15,7 +15,7 @@ jobs:
           curl -sSL -o /tmp/x.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip
           unzip -q /tmp/x.zip -d /tmp && /tmp/xcodegen/bin/xcodegen
           xcrun simctl list devices available | grep -i watch
-          linje=$(xcrun simctl list devices available | grep -E "Apple Watch (Series|SE)" | tail -1)
+          linje=$(xcrun simctl list devices available | grep -E "Apple Watch Series [0-9]+ \(46mm\)" | tail -1)
           echo "ID=$(echo "$linje" | grep -oE "[0-9A-F-]{36}")" >> $GITHUB_ENV; echo "$linje"
       - name: Byg
         run: |

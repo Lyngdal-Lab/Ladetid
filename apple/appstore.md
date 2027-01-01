@@ -26,7 +26,7 @@ SE HELE UGEN
 Dagens priser er de rigtige priser fra elbørsen. Morgendagens priser kommer i løbet af eftermiddagen. Resten af ugen er en prognose, som blandt andet bygger på vejrudsigten og det forventede elforbrug.
 
 FIND DEN BILLIGSTE LADETID
-Vælg, hvor mange timer bilen skal lade, og hvornår den senest skal være klar. Så finder appen det billigste tidsrum. Har du ikke elbil, finder den det billigste tidspunkt til vask, opvask og tørretumbling.
+Vælg, hvor mange timer bilen skal lade, eller fra hvilken til hvilken procent, og hvornår den senest skal være klar. Så finder appen det billigste tidsrum. Har du ikke elbil, finder den det billigste tidspunkt til vask, opvask og tørretumbling.
 
 DIN PRIS, IKKE KUN SPOTPRISEN
 Prisen er med moms, afgifter og dit netselskabs tarif. Skriv din adresse, så finder appen netselskabet. Du kan selv lægge elselskabets tillæg til. Abonnementer er ikke med.
@@ -37,36 +37,27 @@ Få besked, når ugens billigste ladetid nærmer sig, eller når prisen bliver h
 FLERE STEDER
 Opret fx både hjemmet og sommerhuset. Tryk på navnet for at skifte, både i appen og i widgetten.
 
-WIDGET
-Se prisen og den bedste ladetid på hjemmeskærmen og låseskærmen.
+WIDGET, APPLE WATCH OG IPAD
+Se prisen og den bedste ladetid på hjemmeskærmen, låseskærmen og urskiven. Appen er også lavet til iPad.
 
 ÆRLIG OM USIKKERHEDEN
 Appen viser, hvor sikker prognosen er, og hvor godt den har ramt de seneste dage, også når den har taget fejl.
 
 UDEN LOGIN OG REKLAMER
-Dine steder gemmes kun på din telefon. Adressen bruges kun til at finde netselskabet og gemmes ikke i appen.
+Dine steder gemmes kun på dine egne enheder. Adressen bruges kun til at finde netselskabet og gemmes ikke i appen.
 
 Ladetid er et privat hobbyprojekt og dækker Danmark. Prognosen er et bud og kan tage fejl. Det er altid regningen fra dit elselskab, der gælder.
 
 ## Nyt i denne version (4000)
 
-VARSLER
-Få besked, når ugens billigste ladetid nærmer sig, eller når prisen bliver høj. Du slår dem til med klokken nederst på forsiden og vælger selv grænsen.
+VÆLG I PROCENT
+Skriv batteriets størrelse ind under Steder. Så kan du trække fra den procent, bilen har nu, til den, du vil have. Appen regner selv ud, hvor længe bilen skal lade, og hvad det koster. Du kan stadig vælge ladetimer, som du plejer.
 
-NY KURVE
-Elprisen vises nu som en kurve for hele ugen, der skifter farve med prisen. Zoom ind med to fingre for at se de enkelte timer.
+APPLE WATCH
+Se prisen nu, det næste døgn og den bedste ladetid på uret. Du kan også lægge prisen på din urskive. Uret bruger de steder, du har valgt på telefonen.
 
-NY FORSIDE
-Det bedste tidspunkt at lade står nu øverst, med prisen for hele opladningen. Du vælger dag og klokkeslæt, bilen skal være færdig, med to hjul.
-
-BEDSTE PERIODE HVER DAG
-Se det billigste tidsrum for hver dag i ugen, og tryk på det for at se det i grafen.
-
-BEDRE PROGNOSE
-Prognosen bygger nu på 51 udgaver af vejrudsigten i stedet for én. I vores test gjorde det den ca. 3 % mere præcis.
-
-OGSÅ NYT
-Se, om det kan betale sig at vente, og hvad der påvirker prisen lige nu, blandt andet afbrudte kabler til udlandet.
+IPAD
+Ladetid er nu også lavet til den store skærm. Det bedste tidspunkt og ugens dage står ved siden af hinanden, og kurven fylder hele bredden.
 
 ## Besked til Apples kontrol (App Review Notes)
 
@@ -80,10 +71,13 @@ No login or sample files are needed.
 - On the first screen, type "Algade 1, 4500" and tap "Find", or choose any company in the "Netselskab" list, for example Cerius. Then tap "Kom i gang".
 - The front page shows the current price, a graph of the whole week and the cheapest time. Tap an hour in the graph for details, or pinch to zoom.
 - Choose the number of hours and the deadline ("Færdig senest").
+- Optional: tap the list icon at the bottom right, then the settings icon next to a place, and type a battery size, for example 75. The front page then shows a slider for the current and the wanted battery percentage. The app does not connect to the car.
 - Tap the place name to add or switch places.
 - "Om prognosen" shows forecast accuracy, data sources, help and the privacy policy.
 - Tap the bell at the bottom left to turn on local notifications: one before the cheapest charging time and one before high prices. They are scheduled on the device. Background App Refresh is only used to fetch new prices, so the notifications stay correct.
 - Home Screen and Lock Screen widgets are included.
+- iPad: same features in a two-column layout, in all orientations.
+- Apple Watch: shows the price, the next 24 hours and the cheapest time for each day, plus watch face complications. Set up a place on the iPhone first. The places are then sent to the watch with WatchConnectivity, and the watch downloads the prices itself.
 
 EXTERNAL SERVICES
 - GitHub Pages: hosts the price and forecast file the app downloads.
