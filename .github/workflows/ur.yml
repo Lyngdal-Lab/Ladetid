@@ -1,0 +1,34 @@
+# Bygger appen til Apple Watch og tager billeder på et simuleret ur. Kører med [ur] i beskeden.
+name: Ur
+on: {push: {branches: [iphone]}}
+permissions: {contents: write}
+jobs:
+  ur:
+    if: contains(github.event.head_commit.message, '[ur]')
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    defaults: {run: {working-directory: ios}}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo mdutil -a -i off || true
+          curl -sSL -o /tmp/x.zip https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip
+          unzip -q /tmp/x.zip -d /tmp && /tmp/xcodegen/bin/xcodegen
+          xcrun simctl list devices available | grep -i watch
+          linje=$(xcrun simctl list devices available | grep -E "Apple Watch (Series|SE)" | tail -1)
+          echo "ID=$(echo "$linje" | grep -oE "[0-9A-F-]{36}")" >> $GITHUB_ENV; echo "$linje"
+      - name: Byg
+        run: |
+          set -o pipefail; mkdir -p billeder
+          xcodebuild build -project Ladetid.xcodeproj -scheme LadetidUr -destination "id=$ID" -derivedDataPath ud -quiet 2>&1 | tee billeder/byg.txt | grep -E "error|warning: |BUILD" || test ${PIPESTATUS[0]} = 0
+      - name: Billeder
+        run: |
+          xcrun simctl boot $ID; xcrun simctl bootstatus $ID
+          xcrun simctl install $ID ud/Build/Products/Debug-watchsimulator/LadetidUr.app
+          foto() { xcrun simctl terminate $ID dk.lyngdallab.ladetid.watchkitapp || true; xcrun simctl launch $ID dk.lyngdallab.ladetid.watchkitapp "${@:2}"; sleep 25; xcrun simctl io $ID screenshot billeder/$1.png; }
+          foto 0-varm -demo; foto 1-nu -demo; foto 2-kurve -demo -side2; foto 3-dage -demo -side3; foto 4-uden
+      - if: always()
+        run: |
+          rm -rf /tmp/b && cp -r billeder /tmp/b && cd /tmp/b && git init -q && git checkout -qb billeder-ur && git add .
+          git -c user.name=elpris-bot -c user.email=elpris-bot@users.noreply.github.com commit -qm "Skærmbilleder af uret"
+          for i in 1 2 3 4 5; do git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" billeder-ur && break; sleep 20; done

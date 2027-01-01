@@ -31,7 +31,10 @@ final class Places: ObservableObject {
         // Flyt stederne fra den første testudgave over i det fælles rum, så widgetten også kan se dem
         if welcomed, !Demo.has("-demo") { save(); WidgetCenter.shared.reloadAllTimelines() }
     }
-    private func save() { SavedPlaces(list: list, current: current, welcomed: welcomed).save() }
+    private func save() {
+        let s = SavedPlaces(list: list, current: current, welcomed: welcomed)
+        s.save(); WatchLink.shared.send(s)
+    }
     /// Gemmer et nyt eller ændret sted
     func keep(_ p: Place) {
         if let i = list.firstIndex(where: { $0.id == p.id }) { list[i] = p } else { list.append(p) }

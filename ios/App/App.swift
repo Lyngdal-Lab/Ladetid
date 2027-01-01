@@ -4,7 +4,10 @@ import UserNotifications
 
 @main
 struct LadetidApp: App {
-    init() { UNUserNotificationCenter.current().delegate = AlertsWhileOpen.shared }
+    init() {
+        UNUserNotificationCenter.current().delegate = AlertsWhileOpen.shared
+        WatchLink.shared.start()
+    }
     var body: some Scene {
         WindowGroup { Front() }
             .backgroundTask(.appRefresh(Alerts.task)) { await Alerts.refresh() }  // nye priser til varslerne

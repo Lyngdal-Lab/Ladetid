@@ -2,7 +2,8 @@
 import os, sys, time
 from api import ask
 
-IDS = {"dk.lyngdallab.ladetid": "Ladetid", "dk.lyngdallab.ladetid.widget": "Ladetid widget"}   # skal passe med ios/project.yml
+IDS = {"dk.lyngdallab.ladetid": "Ladetid", "dk.lyngdallab.ladetid.widget": "Ladetid widget",
+       "dk.lyngdallab.ladetid.watchkitapp": "Ladetid ur", "dk.lyngdallab.ladetid.watchkitapp.widget": "Ladetid urskive"}   # skal passe med ios/project.yml
 
 if sys.argv[1:] == ["hold"]:   # holdets id til underskriften, skjult i loggen
     hold = ask("GET", "bundleIds?limit=200")["data"][0]["attributes"]["seedId"]
