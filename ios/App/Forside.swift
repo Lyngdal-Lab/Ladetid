@@ -548,7 +548,12 @@ struct GraphCard: View {
                 }
             }
             HStack(spacing: 12) {
-                key("Billig til dyr") { Capsule().fill(LinearGradient(colors: [0.5, 1.4, 2.6, 3.6].map(barColor), startPoint: .leading, endPoint: .trailing)).frame(width: 28, height: 8) }
+                // Farverne har faste priser, så grøn altid er billigt, også når resten af ugen er dyr
+                HStack(spacing: 5) {
+                    Text("0,50").opacity(0.8)
+                    Capsule().fill(LinearGradient(stops: [0.5, 1.4, 2.6, 3.6].map { .init(color: barColor($0), location: ($0 - 0.5) / 3.1) }, startPoint: .leading, endPoint: .trailing)).frame(width: 44, height: 8)
+                    Text("3,60 kr").opacity(0.8)
+                }
                 if !week { key("Usikkerhed") { RoundedRectangle(cornerRadius: 3).fill(barColor(1.4).opacity(0.35)).frame(width: 14, height: 12) } }
                 key(s.place.hasCar ? "Bedste ladetid" : "Billigst") {
                     if week {
