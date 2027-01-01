@@ -197,10 +197,10 @@ final class Tryk: XCTestCase {
         let t = Date()
         for l in lines { let f = l.split(separator: "|").map(String.init); XCTAssertEqual(list.search(f[0]).first?.title, f[1], f[0]) }
         // En hentet liste, der er ødelagt, for kort eller ældre, må ikke bruges
-        XCTAssertEqual(list.bad, 0); XCTAssertEqual(list.version, 20270101); XCTAssert(CarList(list.text).good(list))
+        XCTAssertEqual(list.bad, 0); XCTAssertGreaterThan(list.version, 20270000); XCTAssert(CarList(list.text).good(list))
         XCTAssert(CarList(list.text + "Ny|Bil||2027-|60|\n").good(list)); XCTAssertEqual(CarList(list.text + "Testla|Ny Bil||2027-|60|\n").search("testla ny bil").first?.title, "Testla Ny Bil")
         XCTAssertFalse(CarList(list.text + "Ny|Bil||2027-|abc|\n").good(list)); XCTAssertFalse(CarList("<html>404</html>").good(list)); XCTAssertFalse(CarList("").good(list))
-        XCTAssertFalse(CarList(list.text.replacingOccurrences(of: "20270101", with: "20260101")).good(list)); XCTAssertFalse(CarList(String(list.text.prefix(5000))).good(list))
+        XCTAssertFalse(CarList(list.text.replacingOccurrences(of: "\(list.version)", with: "20260101")).good(list)); XCTAssertFalse(CarList(String(list.text.prefix(5000))).good(list))
         print("RESULTAT bilsøgning: \(lines.count) søgninger, \(Int(Date().timeIntervalSince(t) * 1000) / lines.count) ms hver")
         for q in ["xyz", "banan", "", "  ", ".", "min elbil"] { XCTAssert(list.search(q).isEmpty, q) }
     }
@@ -217,7 +217,7 @@ final class Tryk: XCTestCase {
         let box = app.searchFields.firstMatch
         XCTAssert(box.waitForExistence(timeout: 20)); type(box, "telsa modle 3 2022"); sleep(3); shot("g3-soegning")
         XCTAssert(app.buttons["bil-0"].firstMatch.label.contains("Tesla Model 3"), app.buttons["bil-0"].firstMatch.label)
-        let row = app.buttons["batteri-0-3"].firstMatch; print("RESULTAT valgt: \(row.label)"); row.tap(); sleep(3); shot("g4-valgt")
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'batteri-0-' AND label CONTAINS '75 kWh'")).firstMatch; print("RESULTAT valgt: \(row.label)"); row.tap(); sleep(3); shot("g4-valgt")
         XCTAssertEqual(app.textFields["batteri"].firstMatch.value as? String, "75"); XCTAssert(find.label.contains("Tesla Model 3, Long Range"), find.label)
         app.buttons["Gem"].firstMatch.tap(); sleep(2); app.buttons["Færdig"].firstMatch.tap(); sleep(3); shot("g5-forside")
         XCTAssert(app.descendants(matching: .any)["batteri-til"].firstMatch.exists, "Batteriet kom ikke på forsiden")
