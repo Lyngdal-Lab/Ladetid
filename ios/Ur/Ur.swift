@@ -122,7 +122,7 @@ struct UrForside: View {
             if let b = s.best {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(s.place.hasCar ? "Bedst at lade" : "Billigst").font(.caption2).opacity(0.75)
-                    Text("\(dayName(b.start, from: s.date).capFirst) kl. \(b.span)").font(.headline)
+                    Text("\(day(b.start, s.date)) kl. \(b.span)").font(.headline)
                     Text("\(b.known ? "" : "ca. ")" + (s.place.hasCar ? "\(whole(b.price * s.place.kwh)) kr, " : "") + "\(kr(b.price)) kr/kWh").font(.caption2).opacity(0.85)
                 }
                 .padding(.horizontal, 10).padding(.vertical, 6).frame(maxWidth: .infinity, alignment: .leading)
@@ -131,6 +131,12 @@ struct UrForside: View {
         }
         .lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(.white)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// "I dag", "I morgen" eller "Fre. 8/1". Datoen er med, så næste fredag ikke bliver forvekslet med i dag
+    func day(_ d: Date, _ now: Date) -> String {
+        let n = dayName(d, from: now).capFirst
+        return n.hasSuffix(".") ? "\(n) \(dk.component(.day, from: d))/\(dk.component(.month, from: d))" : n
     }
 
     func days(_ s: Snapshot) -> some View {
