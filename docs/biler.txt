@@ -1,0 +1,495 @@
+# version: 20270101
+# Elbiler solgt i Danmark og deres brugbare batteri i kWh. En linje pr. batteri. Appen henter den nyeste udgave fra docs/biler.txt på grenen main.
+# Felter: mærke|model|udgave|årgange|kWh|andre navne. Tom slutårgang = sælges stadig.
+# Bygger delvist på Open EV Data (https://github.com/KilowattApp/open-ev-data). Copyright (c) 2024 Tijs Teulings, MIT med krav om kildeangivelse.
+Abarth|500e||2023-|37.8|
+Abarth|600e||2024-|50.8|
+Aiways|U5||2020-|60|
+Aiways|U6||2022-|60|
+Alfa Romeo|Junior Elettrica||2024-|50.8|milano
+Alpine|A290||2024-|52|
+Alpine|A390||2025-|89|
+Audi|A2 e-tron|50 kWh|2026-|50|
+Audi|A2 e-tron|58 kWh|2026-|58|
+Audi|A2 e-tron|79 kWh|2026-|79|
+Audi|A6 e-tron|Lille batteri|2024-|75.8|avant sportback
+Audi|A6 e-tron|Performance og quattro|2024-|94.9|s6 avant sportback
+Audi|Q4 e-tron|35|2021-2023|52|sportback
+Audi|Q4 e-tron|40, 45, 50 og 55|2021-|77|sportback quattro
+Audi|Q4 e-tron|Lille batteri|2025-|59|sportback
+Audi|Q6 e-tron|Lille batteri|2024-|75.8|sportback
+Audi|Q6 e-tron|Performance og quattro|2024-|94.9|sq6 sportback
+Audi|Q8 e-tron|50 quattro|2022-2025|89|sportback
+Audi|Q8 e-tron|55 quattro|2022-2025|106|sq8 sportback
+Audi|e-tron|50 quattro|2019-2022|64.7|sportback
+Audi|e-tron|55 quattro|2019-2022|86.5|sportback s
+Audi|e-tron GT||2021-2024|85|rs
+Audi|e-tron GT||2024-|97|rs s performance
+BMW|i3|60 Ah|2013-2016|18.8|
+BMW|i3|94 Ah|2016-2018|27.2|i3s
+BMW|i3|120 Ah|2018-2022|37.9|i3s
+BMW|i3|50 xDrive (ny sedan)|2026-|108.7|neue klasse limousine
+BMW|i4|eDrive35|2022-|67.1|
+BMW|i4|eDrive40, xDrive40 og M50|2021-|81|m60
+BMW|i5||2023-|81.2|edrive40 xdrive40 m60 touring
+BMW|i7||2022-|101.7|xdrive60 edrive50 m70
+BMW|i7|Ny udgave|2026-|112.5|xdrive
+BMW|iX|xDrive40|2021-2025|71|
+BMW|iX|xDrive45|2025-|94.8|
+BMW|iX|xDrive50 og M60|2021-2025|105.2|
+BMW|iX|xDrive60 og M70|2025-|109|
+BMW|iX1||2022-|64.7|edrive20 xdrive30
+BMW|iX2||2023-|64.7|edrive20 xdrive30
+BMW|iX3||2020-2025|74|
+BMW|iX3|40|2026-|82.6|neue klasse
+BMW|iX3|50 xDrive|2026-|108.7|neue klasse
+BYD|Atto 2|Active og Boost|2025-|45.1|
+BYD|Atto 2|Comfort|2025-|64.8|
+BYD|Atto 3||2022-2025|60.5|yuan plus
+BYD|Atto 3 Evo||2026-|74.8|
+BYD|Dolphin|Active og Boost|2023-|44.9|
+BYD|Dolphin|Comfort og Design|2023-|60.5|
+BYD|Dolphin Surf|Active|2025-|30|seagull
+BYD|Dolphin Surf|Boost og Comfort|2025-|43.2|seagull
+BYD|Han||2022-|85.4|
+BYD|Seal|Comfort|2025-|61.4|
+BYD|Seal|Design og Excellence|2023-|82.5|
+BYD|Seal U|Comfort|2024-|71.8|
+BYD|Seal U|Design|2024-|87|
+BYD|Sealion 7|Comfort og Design|2024-|82.5|
+BYD|Sealion 7|Excellence|2024-|91.3|
+BYD|Tang||2021-2024|86.4|
+BYD|Tang|Flagship|2024-|108.8|
+Cadillac|Lyriq||2024-|102|
+Changan|Deepal S05||2025-|68.8|
+Changan|Deepal S07||2025-|80|
+Citroën|C-Zero||2010-2020|14.5|
+Citroën|ë-Berlingo||2021-2024|46.3|berlingo
+Citroën|ë-Berlingo||2024-|50|berlingo
+Citroën|ë-C3|Urban Range|2025-|30|
+Citroën|ë-C3|Comfort Range|2024-|44|
+Citroën|ë-C3 Aircross|Standard|2024-|44|
+Citroën|ë-C3 Aircross|Lang rækkevidde|2025-|54|extended
+Citroën|ë-C4|50 kWh|2021-|46.3|
+Citroën|ë-C4|54 kWh|2023-|50.8|
+Citroën|ë-C4 X|50 kWh|2022-|46.3|
+Citroën|ë-C4 X|54 kWh|2023-|50.8|
+Citroën|ë-C5 Aircross|Comfort Range|2025-|73.7|
+Citroën|ë-C5 Aircross|Long Range|2025-|96.9|
+Citroën|ë-SpaceTourer|50 kWh|2020-|46.3|jumpy
+Citroën|ë-SpaceTourer|75 kWh|2020-|68|jumpy
+Cupra|Born|58 kWh|2021-|58|150 kw 170 kw
+Cupra|Born|77 kWh og VZ|2022-|77|e-boost 79 kwh
+Cupra|Raval|Lille batteri|2026-|37|
+Cupra|Raval|Stort batteri|2026-|51.7|endurance vz
+Cupra|Tavascan|Lille batteri|2025-|58|
+Cupra|Tavascan|Endurance og VZ|2024-|77|
+DS|3 E-Tense||2019-2022|46.3|crossback
+DS|3 E-Tense||2023-|50.8|
+DS|N°4 E-Tense||2025-|58.2|nr 4 no4
+DS|N°8|Standard|2025-|73.7|nr 8 no8
+DS|N°8|Long Range|2025-|97.2|nr 8 no8
+Dacia|Spring||2021-|25|electric 45 65
+Dongfeng|Box||2024-|40|nammi
+Exlantix|ES||2025-|97.7|
+Exlantix|ET||2025-|97.7|
+Fiat|500e|24 kWh|2020-|21.3|cabrio
+Fiat|500e|42 kWh|2020-|37.3|cabrio 3+1
+Fiat|600e||2023-|50.8|
+Fiat|E-Ulysse|50 kWh|2022-|46.3|
+Fiat|E-Ulysse|75 kWh|2022-|68|
+Fiat|Grande Panda||2025-|43.8|
+Firefly|Firefly||2025-|41|nio
+Fisker|Ocean|Sport|2023-2024|71|
+Fisker|Ocean|Ultra, Extreme og One|2023-2024|106.5|
+Ford|Capri|Standard Range|2024-|52|
+Ford|Capri|Extended Range|2024-|77|awd rwd
+Ford|E-Tourneo Courier||2024-|43.6|
+Ford|E-Tourneo Custom||2024-|65|
+Ford|Explorer|Standard Range|2024-|52|
+Ford|Explorer|Extended Range|2024-|77|awd rwd
+Ford|Focus Electric||2017-2018|33.5|
+Ford|Mustang Mach-E|Standard Range|2021-|70|
+Ford|Mustang Mach-E|Extended Range og GT|2021-2022|88|
+Ford|Mustang Mach-E|Extended Range, GT og Rally|2022-|91|
+Ford|Puma Gen-E||2024-|43.6|
+GAC|Aion UT||2026-|60|
+GAC|Aion V||2025-|75.3|
+GWM|ORA 03|48 kWh|2022-|45.4|funky cat good cat great wall
+GWM|ORA 03|63 kWh og GT|2023-|59.3|funky cat good cat great wall
+GWM|ORA 07|Pure|2024-|64.3|great wall
+GWM|ORA 07|Pro og GT|2024-|83.5|great wall
+Genesis|G80||2022-|82.5|electrified
+Genesis|GV60||2022-2025|74|
+Genesis|GV60||2025-|80|
+Genesis|GV70||2022-2025|74|electrified
+Genesis|GV70||2025-|80|electrified
+Honda|e||2020-2023|28.5|advance
+Honda|e:Ny1||2023-|61.9|
+Hongqi|E-HS9|84 kWh|2021-|76|
+Hongqi|E-HS9|99 kWh|2021-|92|
+Hongqi|EH7||2024-|85|
+Hongqi|EHS7||2024-|85|
+Hyundai|Inster|Standard Range|2025-|39|
+Hyundai|Inster|Long Range|2025-|46|cross
+Hyundai|Ioniq 3|Standard Range|2026-|40|
+Hyundai|Ioniq 3|Long Range|2026-|58|
+Hyundai|Ioniq 5|58 kWh|2021-2024|54|standard range
+Hyundai|Ioniq 5|63 kWh|2024-|60|standard range
+Hyundai|Ioniq 5|72,6 kWh|2021-2022|70|long range project 45
+Hyundai|Ioniq 5|77,4 kWh|2022-2024|74|long range
+Hyundai|Ioniq 5|84 kWh og N|2024-|80|long range
+Hyundai|Ioniq 6|53 kWh|2023-2025|50|standard range
+Hyundai|Ioniq 6|63 kWh|2025-|60|standard range
+Hyundai|Ioniq 6|77,4 kWh|2022-2025|74|long range
+Hyundai|Ioniq 6|84 kWh og N|2025-|80|long range
+Hyundai|Ioniq 9||2025-|106|
+Hyundai|Ioniq Electric|28 kWh|2016-2019|28|
+Hyundai|Ioniq Electric|38 kWh|2019-2022|38.3|
+Hyundai|Kona Electric|39 kWh|2018-2023|39.2|
+Hyundai|Kona Electric|48 kWh|2023-|48.4|
+Hyundai|Kona Electric|64 kWh|2018-2023|64|
+Hyundai|Kona Electric|65 kWh|2023-|65.4|
+Hyundai|Staria Electric||2026-|80|
+Jaecoo|J5 EV||2026-|58.9|
+Jaguar|I-Pace||2018-2024|84.7|ev320 ev400
+Jeep|Avenger||2023-|50.8|
+Jeep|Compass|Standard|2025-|73.7|
+Jeep|Compass|Long Range|2025-|96.9|
+KGM|Korando e-Motion||2022-2024|56|ssangyong
+KGM|Musso EV||2025-|80.6|ssangyong
+KGM|Torres EVX|73 kWh|2024-|72|ssangyong
+KGM|Torres EVX|81 kWh|2025-|80.6|ssangyong
+Kia|EV2|42 kWh|2026-|40|standard range
+Kia|EV2|61 kWh|2026-|58|long range
+Kia|EV3|58 kWh|2024-|55|standard range
+Kia|EV3|81 kWh|2024-|78|long range gt
+Kia|EV4|58 kWh|2025-|55|standard range fastback
+Kia|EV4|81 kWh|2025-|78|long range fastback
+Kia|EV5|60 kWh|2025-|58|standard range
+Kia|EV5|81 kWh|2025-|78|long range
+Kia|EV6|58 kWh|2021-2024|54|standard range
+Kia|EV6|63 kWh|2024-|60|standard range
+Kia|EV6|77,4 kWh|2021-2024|74|long range gt
+Kia|EV6|84 kWh|2024-|80|long range gt
+Kia|EV9|76 kWh|2024-|73|
+Kia|EV9|99,8 kWh|2023-|96|gt-line
+Kia|Niro EV||2022-|64.8|e-niro
+Kia|PV5|52 kWh|2025-|48|passenger
+Kia|PV5|71 kWh|2025-|67|passenger
+Kia|Soul EV|27 kWh|2014-2017|27|
+Kia|Soul EV|30 kWh|2017-2019|30|
+Kia|e-Niro|39 kWh|2018-2022|39.2|niro
+Kia|e-Niro|64 kWh|2018-2022|64|niro
+Kia|e-Soul|39 kWh|2019-|39.2|soul
+Kia|e-Soul|64 kWh|2019-|64|soul
+Lancia|Ypsilon||2024-|48.1|
+Leapmotor|B05|56 kWh|2026-|55|
+Leapmotor|B05|67 kWh|2026-|65|
+Leapmotor|B10|56 kWh|2025-|55|
+Leapmotor|B10|67 kWh|2025-|65|
+Leapmotor|C10|RWD|2024-|69.9|
+Leapmotor|C10|AWD|2025-|81.9|
+Leapmotor|T03||2024-|37.3|
+Lexus|ES||2026-|72|350e 500e
+Lexus|RZ||2023-2025|64|300e 450e
+Lexus|RZ||2025-|72|350e 500e 550e
+Lexus|UX 300e|54 kWh|2020-2022|50|
+Lexus|UX 300e|73 kWh|2023-|64|
+Lotus|Eletre||2023-|109|
+Lotus|Emeya||2024-|102|
+Lynk & Co|02||2025-|66|
+MG|Cyberster||2024-|74.4|
+MG|IM5|Standard Range|2026-|73.5|
+MG|IM5|100 kWh|2026-|96.5|long range performance
+MG|IM6|Standard Range|2026-|73.5|
+MG|IM6|100 kWh|2026-|96.5|long range performance
+MG|MG4|51 kWh|2022-|50.8|standard range
+MG|MG4|64 kWh|2022-|61.7|long range xpower
+MG|MG4|77 kWh|2023-|74.4|extended range
+MG|MG4 Urban|43 kWh|2026-|42|standard range
+MG|MG4 Urban|54 kWh|2026-|53|long range
+MG|MG5|Standard Range|2022-2025|46|
+MG|MG5|Long Range|2022-2025|57.4|
+MG|MGS5|49 kWh|2025-|47|s5
+MG|MGS5|64 kWh|2025-|62|s5
+MG|MGS6||2026-|74.4|s6
+MG|Marvel R||2021-2024|65|
+MG|ZS EV|44,5 kWh|2019-2021|42.5|
+MG|ZS EV|Standard Range|2021-2024|49|
+MG|ZS EV|Long Range|2021-2024|68.3|
+Maserati|GranTurismo Folgore||2023-|83|grancabrio
+Maserati|Grecale Folgore||2024-|95|
+Maxus|Euniq 5||2020-2023|52|
+Maxus|Mifa 9||2022-|84|
+Maxus|eTerron 9||2025-|97|
+Mazda|6e|69 kWh|2025-|65|
+Mazda|6e|80 kWh|2025-|77|long range
+Mazda|CX-6e||2026-|77|
+Mazda|MX-30||2020-|30|
+Mercedes|AMG GT 4-dørs||2026-|106|electric
+Mercedes|B 250 e||2014-2017|28|b-klasse electric drive
+Mercedes|C-Klasse EQ|Lille batteri|2026-|85|c 300 electric
+Mercedes|C-Klasse EQ|C 400 4MATIC|2026-|94|electric
+Mercedes|CLA|200|2025-|58|eq shooting brake electric
+Mercedes|CLA|250+ og 350 4MATIC|2025-|85|eq shooting brake electric
+Mercedes|EQA|250, 300 og 350|2021-2026|66.5|4matic
+Mercedes|EQA|250+|2023-2026|70.5|
+Mercedes|EQB|250, 300 og 350|2021-2026|66.5|4matic
+Mercedes|EQB|250+|2023-2026|70.5|
+Mercedes|EQC||2019-2023|80|400 4matic
+Mercedes|EQE|300, 350 og AMG|2022-|90|4matic 43 53 suv
+Mercedes|EQE|350+ (96 kWh)|2023-|96|suv
+Mercedes|EQS||2021-2023|107.8|450+ 580 amg 53 suv
+Mercedes|EQS|118 kWh|2023-|118|450+ 580 suv maybach
+Mercedes|EQS|Ny udgave|2026-|122|450+ 580
+Mercedes|EQT||2023-|45|citan
+Mercedes|EQV||2020-|90|
+Mercedes|G 580||2024-|116|eq g-klasse
+Mercedes|GLA|200|2026-|58|eq electric
+Mercedes|GLA|250+ og 350 4MATIC|2026-|85|eq electric
+Mercedes|GLB|200|2026-|58|eq electric
+Mercedes|GLB|250|2026-|71|eq electric
+Mercedes|GLB|250+ og 350 4MATIC|2026-|85|eq electric
+Mercedes|GLC EQ|Lille batteri|2026-|85|electric
+Mercedes|GLC EQ|400 4MATIC|2026-|94|electric
+Mercedes|VLE||2026-|115|
+Mercedes|eVito Tourer|60 kWh|2022-|60|
+Mercedes|eVito Tourer|90 kWh|2021-|90|
+Mini|Aceman|E|2024-|38.5|
+Mini|Aceman|SE og JCW|2024-|49.2|
+Mini|Cooper E||2024-|36.6|electric 3-dørs
+Mini|Cooper SE||2020-2023|28.9|electric 3-dørs
+Mini|Cooper SE||2024-|49.2|electric 3-dørs jcw
+Mini|Countryman||2024-|64.6|e se all4
+Mitsubishi|Eclipse Cross EV||2025-|87|
+Mitsubishi|i-MiEV||2010-2020|14.5|
+NIO|EL6|75 kWh|2023-|73.5|
+NIO|EL6|100 kWh|2023-|90|
+NIO|EL7|75 kWh|2022-|73.5|
+NIO|EL7|100 kWh|2022-|90|
+NIO|EL8|75 kWh|2024-|73.5|
+NIO|EL8|100 kWh|2024-|90|
+NIO|ET5|75 kWh|2022-|73.5|touring
+NIO|ET5|100 kWh|2022-|90|touring
+NIO|ET7|75 kWh|2022-|73.5|
+NIO|ET7|100 kWh|2022-|90|
+Nissan|Ariya|63 kWh|2022-|63|
+Nissan|Ariya|87 kWh|2022-|87|e-4orce nismo
+Nissan|Leaf|24 kWh|2011-2017|22|
+Nissan|Leaf|30 kWh|2015-2017|28|
+Nissan|Leaf|40 kWh|2018-2024|39|
+Nissan|Leaf|e+ (62 kWh)|2019-2024|59|
+Nissan|Leaf|52 kWh (ny)|2026-|52.9|
+Nissan|Leaf|75 kWh (ny)|2026-|75.1|
+Nissan|Micra|40 kWh|2025-|40|
+Nissan|Micra|52 kWh|2025-|52|
+Nissan|Townstar EV||2022-|45|
+Nissan|e-NV200|24 kWh|2014-2018|22|evalia
+Nissan|e-NV200|40 kWh|2018-2021|37|evalia
+Omoda|5 EV||2024-|61|e5
+Opel|Ampera-e||2017-2020|58|
+Opel|Astra Electric||2023-2025|50.8|sports tourer
+Opel|Astra Electric||2026-|55.4|sports tourer
+Opel|Combo Electric||2024-|50|
+Opel|Combo Life Electric||2021-2024|46.3|combo-e
+Opel|Corsa Electric|50 kWh|2020-|46.3|corsa-e
+Opel|Corsa Electric|51 kWh|2023-|48.1|corsa-e
+Opel|Frontera Electric|44 kWh|2024-|44|
+Opel|Frontera Electric|54 kWh|2025-|54|lang rækkevidde
+Opel|Grandland Electric|73 kWh|2024-|73|
+Opel|Grandland Electric|82 kWh|2024-|82|
+Opel|Grandland Electric|97 kWh|2025-|96.9|
+Opel|Mokka Electric|50 kWh|2020-2023|46.3|mokka-e
+Opel|Mokka Electric|54 kWh|2023-|50.8|mokka-e
+Opel|Zafira Electric|50 kWh|2021-|46.3|zafira-e life
+Opel|Zafira Electric|75 kWh|2021-|68|zafira-e life
+Peugeot|e-2008|50 kWh|2019-2023|46.3|2008
+Peugeot|e-2008|54 kWh|2023-|50.8|2008
+Peugeot|e-208|50 kWh|2019-|46.3|208
+Peugeot|e-208|51 kWh|2023-|48.1|208
+Peugeot|e-208|GTi|2026-|50.8|208
+Peugeot|e-3008|73 kWh|2024-|73|3008
+Peugeot|e-3008|97 kWh|2024-|96.9|3008 long range
+Peugeot|e-308||2023-2025|50.8|308 sw
+Peugeot|e-308||2026-|55.4|308 sw
+Peugeot|e-408||2024-|58.2|408
+Peugeot|e-5008|73 kWh|2024-|73|5008
+Peugeot|e-5008|97 kWh|2024-|96.9|5008 long range
+Peugeot|e-Rifter||2021-2024|46.3|
+Peugeot|e-Rifter||2024-|50|
+Peugeot|e-Traveller|50 kWh|2020-|46.3|expert
+Peugeot|e-Traveller|75 kWh|2020-|68|expert
+Peugeot|iOn||2010-2020|14.5|
+Polestar|2|Standard Range|2021-2022|61|
+Polestar|2|Standard Range|2022-|67|
+Polestar|2|Long Range|2020-2023|75|
+Polestar|2|Long Range|2023-|79|
+Polestar|3||2024-2025|107|
+Polestar|3|Rear Motor|2026-|88|
+Polestar|3|Dual Motor og Performance|2026-|102|
+Polestar|4||2024-|94|coupe suv
+Polestar|5||2026-|106|
+Porsche|Cayenne Electric||2026-|108.7|
+Porsche|Macan Electric||2024-|95|4s turbo gts
+Porsche|Taycan|Performance Battery|2020-2024|71|4s
+Porsche|Taycan|Performance Battery Plus|2020-2024|83.7|4s turbo cross turismo sport turismo
+Porsche|Taycan|Performance Battery|2024-|82.3|
+Porsche|Taycan|Performance Battery Plus|2024-|97|4s turbo gts cross turismo sport turismo
+Renault|4 E-Tech|40 kWh|2025-|40|r4
+Renault|4 E-Tech|52 kWh|2025-|52|r4
+Renault|5 E-Tech|40 kWh|2024-|40|r5
+Renault|5 E-Tech|52 kWh|2024-|52|r5
+Renault|Fluence Z.E.||2011-2014|22|
+Renault|Kangoo E-Tech||2022-|45|
+Renault|Kangoo Z.E.|33 kWh|2017-2021|31|
+Renault|Megane E-Tech|40 kWh|2022-|40|
+Renault|Megane E-Tech|60 kWh|2022-|60|
+Renault|Megane E-Tech|67 kWh|2026-|67|
+Renault|Scenic E-Tech|60 kWh|2024-|60|
+Renault|Scenic E-Tech|87 kWh|2024-|87|
+Renault|Twingo E-Tech||2026-|27.5|
+Renault|Twingo Electric||2020-2024|21.3|z.e.
+Renault|Zoe|22 kWh|2013-2017|22|q210 r240
+Renault|Zoe|41 kWh|2017-2019|41|ze40 r90 q90 r110
+Renault|Zoe|52 kWh|2019-2024|52|ze50 r110 r135
+Rolls-Royce|Spectre||2023-|102|
+Seat|Mii Electric||2020-2021|32.3|
+Seres|3||2021-2024|51|
+Skoda|Citigo-e iV||2020-2021|32.3|
+Skoda|Elroq|50|2024-|52|
+Skoda|Elroq|60|2024-|59|
+Skoda|Elroq|85, 85x og RS|2024-|77|
+Skoda|Enyaq|50|2021-|52|iv
+Skoda|Enyaq|60|2021-|58|iv coupé
+Skoda|Enyaq|80, 80x og RS|2021-2023|77|iv coupé
+Skoda|Enyaq|85, 85x og RS|2023-|77|coupé
+Skoda|Epiq|35 og 40|2026-|37|
+Skoda|Epiq|55|2026-|51.7|
+Skoda|Peaq|60|2026-|59|
+Skoda|Peaq|90|2026-|86|
+Skyworth|K|Standard Range|2023-|68|skywell be11
+Skyworth|K|Long Range|2023-|81|skywell be11
+Smart|#1|Pro og Pure|2023-|47|
+Smart|#1|Pro+, Premium, Pulse og Brabus|2022-|62|
+Smart|#3|Pro|2024-|47|
+Smart|#3|Pro+, Premium, Pulse og Brabus|2023-|62|
+Smart|#5|Pro|2025-|74.4|
+Smart|#5|Pro+, Premium, Pulse og Brabus|2025-|94|
+Smart|EQ forfour||2017-2021|16.7|electric drive
+Smart|EQ fortwo||2017-2024|16.7|electric drive cabrio
+Subaru|E-Outback||2026-|71|
+Subaru|Solterra||2022-2025|64|
+Subaru|Solterra||2025-|69|
+Subaru|Uncharted|Lille batteri|2026-|54|
+Subaru|Uncharted|Stort batteri|2026-|72|
+Suzuki|e Vitara|49 kWh|2025-|47.8|
+Suzuki|e Vitara|61 kWh|2025-|59.8|
+Tesla|Model 3|Standard Range Plus|2019-2021|50|sr+
+Tesla|Model 3|Long Range og Performance|2019-2020|73.5|dual motor awd
+Tesla|Model 3|RWD|2021-|57.5|baghjulstræk standard highland
+Tesla|Model 3|Long Range|2021-2025|75|dual motor awd rwd highland
+Tesla|Model 3|Performance|2021-|79|highland
+Tesla|Model 3|Premium|2025-|79|long range
+Tesla|Model S|60|2013-2017|62|60d
+Tesla|Model S|70|2015-2016|67|70d
+Tesla|Model S|75|2016-2019|72.5|75d
+Tesla|Model S|85|2013-2016|77.5|85d p85 p85d
+Tesla|Model S|90|2015-2017|85.5|90d p90d
+Tesla|Model S|100, Long Range, Performance og Plaid|2016-|95|100d p100d raven dual motor
+Tesla|Model X|60|2016-2017|62|60d
+Tesla|Model X|75|2016-2019|72.5|75d
+Tesla|Model X|90|2016-2017|85.5|90d p90d
+Tesla|Model X|100, Long Range, Performance og Plaid|2016-|95|100d p100d raven dual motor
+Tesla|Model Y|RWD|2022-|58|baghjulstræk standard juniper
+Tesla|Model Y|Long Range og Performance|2021-2025|75|dual motor awd rwd juniper
+Tesla|Model Y|Premium og Performance|2025-|79|long range awd juniper
+Tesla|Roadster||2008-2012|53|
+Togg|T10F|Standard Range|2026-|52|
+Togg|T10F|Long Range|2026-|88|
+Togg|T10X|Standard Range|2026-|52|
+Togg|T10X|Long Range|2026-|88|
+Toyota|C-HR+|57,7 kWh|2025-|54|chr
+Toyota|C-HR+|77 kWh|2025-|72|chr
+Toyota|Proace City Verso Electric||2021-2024|46.3|
+Toyota|Proace City Verso Electric||2024-|50|
+Toyota|Proace Verso Electric|50 kWh|2021-|46.3|shuttle
+Toyota|Proace Verso Electric|75 kWh|2021-|68|shuttle
+Toyota|Urban Cruiser|49 kWh|2025-|47.8|
+Toyota|Urban Cruiser|61 kWh|2025-|59.8|
+Toyota|bZ4X||2022-2025|64|awd fwd
+Toyota|bZ4X|57,7 kWh|2025-|54|
+Toyota|bZ4X|73,1 kWh|2025-|69|awd fwd
+Toyota|bZ4X Touring||2026-|71|
+Volkswagen|ID. Buzz||2022-2024|77|pro
+Volkswagen|ID. Buzz|Pure|2024-|59|
+Volkswagen|ID. Buzz|Kort|2024-|79|pro gtx
+Volkswagen|ID. Buzz|Lang|2024-|86|pro gtx 7-personers
+Volkswagen|ID. Cross|Lille batteri|2026-|37|
+Volkswagen|ID. Cross|Stort batteri|2026-|51.7|
+Volkswagen|ID. Polo|Lille batteri|2026-|37|
+Volkswagen|ID. Polo|Stort batteri|2026-|51.7|
+Volkswagen|ID. Tiguan|58 kWh|2026-|58|
+Volkswagen|ID. Tiguan|79 kWh|2026-|79|
+Volkswagen|ID.3|Pure (45 kWh)|2020-2022|45|
+Volkswagen|ID.3|Pure (52 kWh)|2024-|52|
+Volkswagen|ID.3|Pro|2020-|58|performance 1st life style max
+Volkswagen|ID.3|Pro S|2020-|77|tour
+Volkswagen|ID.3|GTX|2024-|79|performance
+Volkswagen|ID.3 Neo|50 kWh|2026-|50|trend
+Volkswagen|ID.3 Neo|58 kWh|2026-|58|life style
+Volkswagen|ID.3 Neo|79 kWh|2026-|79|life style
+Volkswagen|ID.4|Pure|2021-|52|city
+Volkswagen|ID.4|Pro og GTX|2020-|77|performance 4motion max 1st
+Volkswagen|ID.5|Pure|2024-|52|
+Volkswagen|ID.5|Pro og GTX|2022-|77|performance
+Volkswagen|ID.7|Lille batteri|2026-|59|tourer pure
+Volkswagen|ID.7|Pro|2023-|77|tourer
+Volkswagen|ID.7|Pro S og GTX|2024-|86|tourer
+Volkswagen|e-Golf|24 kWh|2014-2017|21|
+Volkswagen|e-Golf|36 kWh|2017-2020|32|
+Volkswagen|e-up!|18,7 kWh|2013-2019|16|
+Volkswagen|e-up!|36,8 kWh|2019-2023|32.3|
+Volvo|C40|Single Motor|2022-2023|67|recharge
+Volvo|C40|Twin Motor|2021-2022|75|recharge p8
+Volvo|C40|Extended Range og Twin Motor|2023-2024|79|recharge
+Volvo|EC40|Single Motor|2024-|67|c40
+Volvo|EC40|Extended Range og Twin Motor|2024-|79|c40
+Volvo|ES90|Single Motor|2025-|88|
+Volvo|ES90|Twin Motor|2025-|102|
+Volvo|EX30|Single Motor|2023-|49|
+Volvo|EX30|Extended Range og Twin Motor|2023-|65|cross country performance
+Volvo|EX40|Single Motor|2024-|67|xc40
+Volvo|EX40|Extended Range og Twin Motor|2024-|79|xc40
+Volvo|EX60|P6|2026-|80|
+Volvo|EX60|P10|2026-|91|
+Volvo|EX60|P12|2026-|112|cross country
+Volvo|EX90|Single Motor|2024-|88|
+Volvo|EX90|Twin Motor|2024-2025|107|
+Volvo|EX90|Twin Motor|2026-|102|
+Volvo|XC40|Single Motor|2022-2023|67|recharge
+Volvo|XC40|Twin Motor (P8)|2020-2022|75|recharge awd
+Volvo|XC40|Extended Range og Twin Motor|2023-2024|79|recharge
+Voyah|Free||2022-|100|
+Xpeng|G6|Standard Range|2024-2025|66|
+Xpeng|G6|Long Range og Performance|2024-2025|87.5|
+Xpeng|G6|Standard Range|2025-|67.8|
+Xpeng|G6|Long Range og Performance|2025-|80|
+Xpeng|G9|Standard Range|2023-2025|75.8|
+Xpeng|G9|Long Range og Performance|2023-2025|93.1|
+Xpeng|G9|Standard Range|2025-|78.2|
+Xpeng|G9|Long Range og Performance|2025-|92.2|
+Xpeng|L03|Lille batteri|2026-|56|
+Xpeng|L03|Stort batteri|2026-|71|
+Xpeng|P5||2022-2024|60|
+Xpeng|P7||2021-|82.7|wing edition performance
+Xpeng|P7+|Standard Range|2026-|59.6|plus
+Xpeng|P7+|Long Range|2026-|74.9|plus
+Zeekr|001||2023-|94|
+Zeekr|7GT|Core|2026-|73|
+Zeekr|7GT|Long Range og Privilege|2026-|97|
+Zeekr|7X|Core|2025-|73|
+Zeekr|7X|Long Range og Privilege|2025-|95|
+Zeekr|X|Core|2025-|47|
+Zeekr|X|Long Range|2023-|64|
+Zeekr|X|Privilege|2023-|64|

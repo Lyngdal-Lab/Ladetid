@@ -1,0 +1,13 @@
+# Kontrollerer bilistens form, hver gang den bliver ændret. Fejler den, får ejeren besked fra GitHub.
+name: Biler
+on: {push: {branches: [main], paths: ["docs/biler.txt", "biler/**", ".github/workflows/biler.yml"]}}
+permissions: {contents: read}
+jobs:
+  tjek:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2}
+      - run: |
+          git show HEAD^:docs/biler.txt > /tmp/gammel.txt 2>/dev/null && python3 biler/tjek.py /tmp/gammel.txt || { test -s /tmp/gammel.txt && exit 1; python3 biler/tjek.py; }
+          node biler/proev.js
