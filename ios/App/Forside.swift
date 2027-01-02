@@ -293,6 +293,10 @@ struct BestCard: View {
                         .accessibilityLabel("Prognose").accessibilityHint(open ? "Skjuler usikkerheden" : "Viser, hvor meget prisen kan svinge")
                     }
                 }
+                if Demo.has("-sikker"), !open, !best.known, let k = s.bestKnown, best.start > s.date {
+                    Text("Sikker pris: \(dayNameLong(k.start, from: s.date)) kl. \(k.span), \(car ? "\(whole(k.price * kwh)) kr" : "\(kr(k.price)) kr/kWh")").font(.subheadline).opacity(0.9)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                }
                 if open, !best.known {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(car ? "\(whole(best.lo * kwh))–\(whole(best.hi * kwh)) kr" : "\(kr(best.lo))–\(kr(best.hi)) kr/kWh").font(.headline)
@@ -382,6 +386,9 @@ struct BatteryBar: View {
                 Text("+\(whole(b - a)) %").font(.headline).monospacedDigit().accessibilityIdentifier("batteri-tal")
                     .accessibilityLabel("Fra \(whole(a)) til \(whole(b)) procent")
             }
+            if place.fromSet != true {
+                Text("Træk den venstre prik hen, hvor bilens batteri er nu.").font(.footnote).opacity(0.75).accessibilityIdentifier("gaet")
+            }
             GeometryReader { g in
                 let w = Double(g.size.width), x = w * a / 100, y = w * b / 100
                 // Tegnes som kurven: først en sløret, bred streg og så en skarp. Lærredet er større end stregen, så gløden ikke bliver skåret af
@@ -406,7 +413,7 @@ struct BatteryBar: View {
                 // Står prikkerne tæt, rykker tallene fra hinanden, så de stadig kan læses
                 let apart = 80.0, push = max(0, apart - (y - x)) / 2
                 let left = min(w - 42 - apart, max(28, x - push)), right = max(left + apart, min(w - 42, y + push))
-                label("Nu", a, left); label("Lad til", b, right)
+                label(place.fromSet == true ? "Nu" : "Nu ca.", a, left); label("Lad til", b, right)
                 // Trykfladerne vender væk fra hinanden, så man rammer den rigtige prik
                 handle("Batteri nu", "batteri-nu", a, .trailing, w) { move(from: $0) }.offset(x: x - 33)
                 handle("Lad op til", "batteri-til", b, .leading, w) { move(to: $0) }.offset(x: y - 11)
@@ -422,7 +429,7 @@ struct BatteryBar: View {
     }
 
     /// Spring på 5 %. Der er altid mindst 5 % mellem prikkerne
-    func move(from v: Double) { set(max(0, min((place.to ?? 100) - 5, step(v))), place.to ?? 100) }
+    func move(from v: Double) { place.fromSet = true; set(max(0, min((place.to ?? 100) - 5, step(v))), place.to ?? 100) }
     func move(to v: Double) { set(place.from ?? 0, min(100, max((place.from ?? 0) + 5, step(v)))) }
     func step(_ v: Double) -> Double { (v / 5).rounded() * 5 }
     func set(_ a: Double, _ b: Double) {
@@ -684,7 +691,10 @@ struct GraphCard: View {
         for b in s.riskBlocks {
             let mark = c.resolve(Text(Image(systemName: "exclamationmark.triangle.fill")).font(.system(size: 17)).foregroundStyle(.yellow))
             let highest = s.hours[b].map(\.hi).max()!
-            c.draw(mark, at: CGPoint(x: (x(b.lowerBound) + x(b.upperBound + 1)) / 2, y: max(9, y(highest) - 11)))
+            let middle = (x(b.lowerBound) + x(b.upperBound + 1)) / 2
+            // Ordet "Prognose" står øverst til højre for den stiplede streg. Dér skal trekanten ned under ordet
+            let word = s.hours.firstIndex { !$0.known }.map { $0 > 0 && middle > x($0) - 10 && middle < x($0) + 72 } ?? false
+            c.draw(mark, at: CGPoint(x: middle, y: max(word ? 26 : 9, y(highest) - 11)))
         }
     }
 
@@ -726,7 +736,7 @@ struct DeadlineSheet: View {
                 .disabled(deadline == nil).opacity(deadline == nil ? 0.3 : 1)
             }
             .pickerStyle(.wheel).lineLimit(1).minimumScaleFactor(0.8)
-            Button { dismiss() } label: { Text("OK").font(.headline).frame(maxWidth: .infinity, minHeight: 34) }
+            Button { dismiss() } label: { Text("OK").font(.headline).foregroundStyle(.black).frame(maxWidth: .infinity, minHeight: 34) }
                 .buttonStyle(.borderedProminent).tint(.green).accessibilityIdentifier("frist-ok")
         }
         .padding(.horizontal, 20).padding(.bottom, 12)

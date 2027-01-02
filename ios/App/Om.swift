@@ -114,7 +114,7 @@ struct History: View {
                     .annotation(position: .top, spacing: 2) { Text("\(Int((r.mae * 100).rounded()))").font(.caption2) }
             }
             .chartYAxis(.hidden)
-            .chartXAxis { AxisMarks { v in if v.index % 2 == (reviews.count - 1) % 2 { AxisValueLabel() } } }
+            .chartXAxis { AxisMarks { v in if v.index % 2 == (reviews.count - 1) % 2 { AxisValueLabel { Text(v.as(String.self) ?? "").fixedSize() } } } }
             .frame(height: 130)
             .accessibilityIdentifier("traef-historik")
         }

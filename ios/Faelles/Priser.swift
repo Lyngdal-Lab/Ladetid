@@ -134,6 +134,7 @@ struct Place: Codable, Identifiable, Equatable {
     var battery: Double?  // kWh
     var car: String?  // navnet på bilen, hvis batteriet er valgt i billisten
     var from: Double?, to: Double?  // batteriet nu og målet, i procent
+    var fromSet: Bool?  // har man selv sat "nu"? Ellers er tallet appens gæt
     static let batteryRange = 10.0...200
     /// Så stor en del af strømmen fra stikket når ned i batteriet. Et skøn: 10 % går tabt
     static let efficiency = 0.9

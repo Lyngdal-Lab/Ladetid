@@ -255,6 +255,21 @@ final class Tryk: XCTestCase {
         open(); XCTAssertEqual(own.value as? String, "5,2"); print("RESULTAT ladeeffekt: færdig")
     }
 
+    /// Første start og forsiden med de ændringer, anmelderen foreslog
+    func testHAnmelder() {
+        app.launchArguments = ["-ny"]; app.launch()
+        XCTAssert(app.buttons["Kom i gang"].waitForExistence(timeout: 120), "Ingen velkomst"); sleep(6); shot("m1-velkomst")
+        XCTAssertFalse(app.buttons["Kom i gang"].isEnabled); XCTAssert(app.staticTexts["mangler"].exists)
+        app.swipeUp(); sleep(2); shot("m2-velkomst-ned")
+        app.terminate(); app.launchArguments = ["-demo", "-batteri", "-sikker"]; app.launch()
+        XCTAssert(app.staticTexts["gaet"].firstMatch.waitForExistence(timeout: 120), "Ingen hjælp til batteriet"); sleep(6); shot("m3-forside")
+        let now = app.descendants(matching: .any)["batteri-nu"].firstMatch, start = now.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.5))
+        start.press(forDuration: 0.1, thenDragTo: start.withOffset(CGVector(dx: 50, dy: 0))); sleep(2); shot("m4-trukket")
+        XCTAssertFalse(app.staticTexts["gaet"].exists, "Hjælpen blev stående")
+        app.swipeUp(velocity: .slow); sleep(3); shot("m5-graf")
+        print("RESULTAT anmelder: færdig")
+    }
+
     /// Opslaget af netselskab er nede: appen skal stadig kunne hjælpe
     func testGReserve() {
         app.launchArguments = ["-to-steder", "-opslag-nede"]
@@ -268,6 +283,7 @@ final class Tryk: XCTestCase {
         f.tap(); f.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 30)); type(f, "Adelgade 44, 8660"); app.buttons["Find"].firstMatch.tap()
         let hit = app.buttons.matching(identifier: "muligt").firstMatch
         XCTAssert(hit.waitForExistence(timeout: 60)); shot("k2-reserve"); print("RESULTAT reserve 8660: \(hit.label)")
+        XCTAssertFalse(app.staticTexts["TREFOR Øst (Bornholm)"].exists, "Det gamle netselskab blev stående")
         hit.tap(); sleep(2); shot("k3-reserve"); XCTAssert(answer.label.hasPrefix("Valgt: Dinel"), answer.label)
     }
 

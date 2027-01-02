@@ -22,6 +22,7 @@ final class Places: ObservableObject {
             s = SavedPlaces(list: [Place(), Place(name: "Sommerhus", grid: "5790000705184")], current: UUID(), welcomed: true)
         } else if Demo.has("-to-steder") {  // to steder, som bliver gemt. Bruges af prøverne
             s = SavedPlaces(list: [Place(), Place(name: "Sommerhus", grid: "5790000705184")], current: UUID(), welcomed: true)
+        } else if Demo.has("-ny") {  // som første gang, appen åbnes. Bruges af prøverne
         } else if let x = SavedPlaces.load() {
             s = x
         }
@@ -68,17 +69,22 @@ struct Welcome: View {
                 }
                 .listRowBackground(Color.clear)
                 GridFinder(forecast: forecast, grid: $place.grid)
-                Section {
-                    CarPicker(kw: $place.kw)
-                }
+                Section { CarPicker(kw: $place.kw) } footer: { CarPicker.help(place) }
                 if place.hasCar { BatteryField(place: $place) }
             }
             .safeAreaInset(edge: .bottom) {
-                Button { place.fitBattery(old: nil); places.list = [place]; places.current = place.id; places.welcomed = true } label: {
-                    Text("Kom i gang").font(.headline).frame(maxWidth: .infinity, minHeight: 34)
+                let ready = forecast?.grids[place.grid] != nil
+                VStack(spacing: 8) {
+                    if !ready {
+                        Text(forecast == nil ? "Henter priserne …" : "Find dit netselskab først").font(.subheadline).foregroundStyle(.secondary).accessibilityIdentifier("mangler")
+                    }
+                    Button { place.fitBattery(old: nil); places.list = [place]; places.current = place.id; places.welcomed = true } label: {
+                        Text("Kom i gang").font(.headline).frame(maxWidth: .infinity, minHeight: 34)
+                            .foregroundStyle(ready ? AnyShapeStyle(.black) : AnyShapeStyle(.secondary))  // sort på grøn er lettest at læse
+                    }
+                    .buttonStyle(.borderedProminent).tint(.green)
+                    .disabled(!ready)
                 }
-                .buttonStyle(.borderedProminent).tint(.green)
-                .disabled(forecast?.grids[place.grid] == nil)
                 .frame(maxWidth: 520).frame(maxWidth: .infinity)  // ikke en kæmpe knap på iPad
                 .padding(16).background(.bar)
             }
@@ -149,7 +155,7 @@ struct PlaceForm: View {
                     TextField("Fx Hjemme eller Sommerhus", text: $place.name).accessibilityIdentifier("navn")
                 }
                 GridFinder(forecast: forecast, grid: $place.grid)
-                Section { CarPicker(kw: $place.kw) }
+                Section { CarPicker(kw: $place.kw) } footer: { CarPicker.help(place) }
                 if place.hasCar { BatteryField(place: $place) }
                 Section {
                     HStack {
@@ -233,6 +239,10 @@ struct CarPicker: View {
     static let one: [(kw: Double, amp: Int)] = [(2.3, 10), (3.7, 16), (7.4, 32)]
     static let three: [(kw: Double, amp: Int)] = [(4.1, 6), (5.5, 8), (6.9, 10), (11, 16), (22, 32)]
     static let limits = 1.0...50.0
+    /// Forklaringen under valget. 11 kW er valgt på forhånd, men passer ikke til alle biler
+    static func help(_ p: Place) -> some View {
+        Text(p.hasCar ? "Så hurtigt lader din bil hjemme. Mange nyere elbiler lader med 11 kW, men nogle kan kun klare fx 7,4 eller 3,7. Er du i tvivl, så se, hvad bilen eller laderen viser, mens den lader." : "Uden elbil viser appen, hvornår strømmen er billigst.")
+    }
     /// "5,2" eller "5.2". nil, hvis det ikke kan være en ladeeffekt
     static func parse(_ t: String) -> Double? {
         Double(t.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")).flatMap { limits.contains($0) ? $0 : nil }
@@ -376,6 +386,7 @@ struct GridFinder: View {
         let text = address
         typing = false  // tastaturet skal ikke dække for svaret
         search.stop(); busy = true; message = ""; nearby = []
+        grid = ""  // en ny søgning. Lykkes den ikke, skal det gamle netselskab ikke blive stående
         if let hit { chosen = hit.title; address = hit.title }
         Task {
             message = await answer(hit, text); busy = false
