@@ -1,0 +1,564 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project Ladetid.xcodeproj -scheme Ladetid -destination id=C64CD6DE-06DF-4E9D-9CE0-084F51672E89 -derivedDataPath ud -resultBundlePath tryk.xcresult "-only-testing:LadetidTest/Tryk/testAPlan" "-only-testing:LadetidTest/Tryk/testHAnmelder" "-only-testing:LadetidTest/Tryk/testGReserve" "-only-testing:LadetidTest/Tryk/test3Om"
+
+Writing result bundle at path:
+	/Users/runner/work/Ladetid/Ladetid/ios/tryk.xcresult
+
+2027-01-02 21:16:20.593645+0000 LadetidTest-Runner[19561:62053] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2027-01-02 21:16:34.732.
+Test Suite 'LadetidTest.xctest' started at 2027-01-02 21:16:34.733.
+Test Suite 'Tryk' started at 2027-01-02 21:16:34.733.
+Test Case '-[LadetidTest.Tryk test3Om]' started.
+    t =     0.00s Start Test at 2027-01-02 21:16:34.736
+    t =     0.18s Set Up
+    t =     0.18s Open dk.lyngdallab.ladetid
+    t =     0.56s     Launch dk.lyngdallab.ladetid
+2027-01-02 21:16:39.198 xcodebuild[17215:56423] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2027-01-02 21:16:39.198 xcodebuild[17215:56423] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     8.87s         Setting up automation session
+    t =    12.46s         Wait for dk.lyngdallab.ladetid to idle
+    t =    24.18s Waiting 120.0s for "Hvad påvirker prisen lige nu?" StaticText to exist
+    t =    25.20s     Checking `Expect predicate `existsNoRetry == 1` for object "Hvad påvirker prisen lige nu?" StaticText`
+    t =    25.20s         Checking existence of `"Hvad påvirker prisen lige nu?" StaticText`
+    t =    53.18s Added attachment named 'c1-om'
+    t =    53.19s Waiting 5.0s for "nyhed" Button to exist
+    t =    54.20s     Checking `Expect predicate `existsNoRetry == 1` for object "nyhed" Button`
+    t =    54.20s         Checking existence of `"nyhed" Button`
+    t =    56.36s Find the "nyhed" Button
+RESULTAT nyhed Vind i Danmark: Vind i Danmark, 19 % i dag
+    t =    58.54s Get number of matches for: Elements matching predicate 'label CONTAINS "Vind i Danmark"'
+    t =    59.30s Waiting 5.0s for "nyhed" Button to exist
+    t =    60.31s     Checking `Expect predicate `existsNoRetry == 1` for object "nyhed" Button`
+    t =    60.31s         Checking existence of `"nyhed" Button`
+    t =    61.82s Find the "nyhed" Button
+RESULTAT nyhed Kabler til udlandet: Kabler til udlandet, Norge, Holland, Tyskland
+    t =    63.07s Get number of matches for: Elements matching predicate 'label CONTAINS "Kabler til udlandet"'
+    t =    63.57s Waiting 5.0s for "nyhed" Button to exist
+    t =    64.61s     Checking `Expect predicate `existsNoRetry == 1` for object "nyhed" Button`
+    t =    64.61s         Checking existence of `"nyhed" Button`
+    t =    65.43s Find the "nyhed" Button
+RESULTAT nyhed Gas og CO₂: Gas og CO₂, 66,2 €/MWh
+    t =    66.30s Get number of matches for: Elements matching predicate 'label CONTAINS "Gas og CO₂"'
+    t =    66.79s Waiting 5.0s for "nyhed" Button to exist
+    t =    67.84s     Checking `Expect predicate `existsNoRetry == 1` for object "nyhed" Button`
+    t =    67.85s         Checking existence of `"nyhed" Button`
+    t =    70.25s Find the "nyhed" Button
+RESULTAT nyhed Fransk atomkraft: Fransk atomkraft ude af drift, 13,0 GW
+    t =    72.24s Get number of matches for: Elements matching predicate 'label CONTAINS "Fransk atomkraft"'
+    t =    72.69s Tap "nyhed" Button
+    t =    72.69s     Wait for dk.lyngdallab.ladetid to idle
+    t =    72.77s     Find the "nyhed" Button
+    t =    74.81s     Check for interrupting elements affecting "nyhed" Button
+    t =    75.23s     Synthesize event
+    t =    75.88s     Wait for dk.lyngdallab.ladetid to idle
+    t =    78.57s Added attachment named 'c1a-foldet-ud'
+    t =    78.58s Find the "nyhed" Button
+RESULTAT foldet ud: Kabler til udlandet, Norge, Holland, Tyskland, Holland: højst 43 % af normal kapacitet den 4. januar (planlagt). Norge: højst 49 % af normal kapacitet til 31. januar (uventet). Tyskland fra Jylland: højst 75 % af normal kapacitet fra 4. til 22. januar (planlagt)., Så er der mindre plads til at sælge strøm, når det blæser, og til at købe, når det er stille. Kilde: ENTSO-E, CC BY 4.0. Gør ikke prognosen bedre, så det bruges ikke.
+    t =    80.30s Find the "nyhed" Button
+    t =    82.18s Tap "nyhed" Button
+    t =    82.18s     Wait for dk.lyngdallab.ladetid to idle
+    t =    82.38s     Find the "nyhed" Button
+    t =    84.26s     Check for interrupting elements affecting "nyhed" Button
+    t =    85.58s     Synthesize event
+    t =    86.50s     Wait for dk.lyngdallab.ladetid to idle
+    t =    89.13s Checking existence of `"prognose-graf" Any`
+    t =    93.02s Find the "prognose-graf" Any
+    t =    96.16s Checking existence of `"prognose-graf" CollectionView`
+    t =    99.33s Find the "prognose-graf" CollectionView
+    t =   102.41s Checking existence of `"prognose-graf" CollectionView`
+    t =   105.47s Find the "prognose-graf" CollectionView
+    t =   108.48s Checking existence of `"prognose-graf" CollectionView`
+    t =   110.62s Find the "prognose-graf" CollectionView
+    t =   112.68s Checking existence of `"prognose-graf" CollectionView`
+    t =   114.60s Find the "prognose-graf" CollectionView
+    t =   116.72s Waiting 10.0s for "dage-foer" Any to exist
+    t =   117.73s     Checking `Expect predicate `existsNoRetry == 1` for object "dage-foer" Any`
+    t =   117.73s         Checking existence of `"dage-foer" Any`
+    t =   119.56s Find the "dage-foer" Any
+    t =   122.17s Tap "Tidligere prognose" Button
+    t =   122.17s     Wait for dk.lyngdallab.ladetid to idle
+    t =   122.26s     Find the "Tidligere prognose" Button
+    t =   124.55s     Check for interrupting elements affecting "chevron.left" Button
+    t =   124.87s     Synthesize event
+    t =   125.29s     Wait for dk.lyngdallab.ladetid to idle
+    t =   128.82s Find the "dage-foer" StaticText
+    t =   132.45s Added attachment named 'c1b-pil'
+    t =   132.46s Swipe right "prognose-graf" Any
+    t =   132.46s     Wait for dk.lyngdallab.ladetid to idle
+    t =   132.54s     Find the "prognose-graf" Any
+    t =   135.79s     Check for interrupting elements affecting "prognose-graf" CollectionView
+    t =   136.34s     Synthesize event
+    t =   137.27s     Wait for dk.lyngdallab.ladetid to idle
+    t =   140.97s Added attachment named 'c1c-stryg'
+    t =   140.97s Find the "dage-foer" StaticText
+RESULTAT bladr: 2 dage før -> 3 dage før -> 4 dage før
+    t =   146.95s Find the "dage-foer" StaticText
+    t =   151.78s Swipe up Target Application 'dk.lyngdallab.ladetid'
+    t =   151.78s     Wait for dk.lyngdallab.ladetid to idle
+    t =   151.88s     Find the Target Application 'dk.lyngdallab.ladetid'
+    t =   152.48s     Check for interrupting elements affecting "Ladetid" Application
+    t =   152.96s     Synthesize event
+    t =   153.50s     Wait for dk.lyngdallab.ladetid to idle
+    t =   159.34s Added attachment named 'c2-om'
+    t =   159.35s Swipe up Target Application 'dk.lyngdallab.ladetid'
+    t =   159.35s     Wait for dk.lyngdallab.ladetid to idle
+    t =   159.44s     Find the Target Application 'dk.lyngdallab.ladetid'
+    t =   159.72s     Check for interrupting elements affecting "Ladetid" Application
+    t =   160.01s     Synthesize event
+    t =   160.60s     Wait for dk.lyngdallab.ladetid to idle
+    t =   166.65s Added attachment named 'c2b-vente'
+    t =   166.66s Checking existence of `"Sådan bliver prisen forudsagt" Button`
+    t =   167.85s Swipe up Target Application 'dk.lyngdallab.ladetid'
+    t =   167.85s     Wait for dk.lyngdallab.ladetid to idle
+    t =   167.92s     Find the Target Application 'dk.lyngdallab.ladetid'
+    t =   168.18s     Check for interrupting elements affecting "Ladetid" Application
+    t =   168.52s     Synthesize event
+    t =   169.11s     Wait for dk.lyngdallab.ladetid to idle
+    t =   173.08s Checking existence of `"Sådan bliver prisen forudsagt" Button`
+    t =   174.39s Find the "Sådan bliver prisen forudsagt" Button
+    t =   176.53s Checking existence of `"Sådan bliver prisen forudsagt" Button`
+    t =   178.08s Find the "Sådan bliver prisen forudsagt" Button
+    t =   179.65s Checking existence of `"Sådan bliver prisen forudsagt" Button`
+    t =   181.44s Find the "Sådan bliver prisen forudsagt" Button
+    t =   183.57s Checking existence of `"Sådan bliver prisen forudsagt" Button`
+    t =   185.60s Find the "Sådan bliver prisen forudsagt" Button
+    t =   187.93s Checking existence of `"Sådan bliver prisen forudsagt" Button`
+    t =   189.69s Find the "Sådan bliver prisen forudsagt" Button
+    t =   192.29s Checking existence of `"Sådan bliver prisen forudsagt" Button`
+    t =   194.96s Find the "Sådan bliver prisen forudsagt" Button
+    t =   197.69s Checking existence of `"Sådan bliver prisen forudsagt" Button`
+    t =   201.05s Find the "Sådan bliver prisen forudsagt" Button
+    t =   203.95s Checking existence of `"Sådan bliver prisen forudsagt" Button`
+    t =   206.12s Find the "Sådan bliver prisen forudsagt" Button
+    t =   208.08s Checking existence of `"Sådan bliver prisen forudsagt" Button`
+    t =   209.84s Find the "Sådan bliver prisen forudsagt" Button
+    t =   211.94s Waiting 20.0s for "Sådan bliver prisen forudsagt" Button to exist
+    t =   212.96s     Checking `Expect predicate `existsNoRetry == 1` for object "Sådan bliver prisen forudsagt" Button`
+    t =   212.96s         Checking existence of `"Sådan bliver prisen forudsagt" Button`
+    t =   214.72s Tap "Sådan bliver prisen forudsagt" Button
+    t =   214.72s     Wait for dk.lyngdallab.ladetid to idle
+    t =   214.82s     Find the "Sådan bliver prisen forudsagt" Button
+    t =   217.50s     Check for interrupting elements affecting "Sådan bliver prisen forudsagt" Button
+    t =   218.04s     Synthesize event
+    t =   218.60s     Wait for dk.lyngdallab.ladetid to idle
+    t =   223.51s Added attachment named 'c4-side'
+    t =   223.51s Tap Button (First Match)
+    t =   223.51s     Wait for dk.lyngdallab.ladetid to idle
+    t =   223.59s     Find the Button (First Match)
+    t =   223.77s     Check for interrupting elements affecting "BackButton" Button
+    t =   224.13s     Synthesize event
+    t =   224.57s     Wait for dk.lyngdallab.ladetid to idle
+    t =   229.10s Checking existence of `"Det kan den ikke" Button`
+    t =   231.03s Find the "Det kan den ikke" Button
+    t =   233.25s Checking existence of `"Det kan den ikke" Button`
+    t =   235.20s Find the "Det kan den ikke" Button
+    t =   236.69s Checking existence of `"Det kan den ikke" Button`
+    t =   238.09s Find the "Det kan den ikke" Button
+    t =   240.03s Checking existence of `"Det kan den ikke" Button`
+    t =   241.81s Find the "Det kan den ikke" Button
+    t =   243.55s Checking existence of `"Det kan den ikke" Button`
+    t =   245.31s Find the "Det kan den ikke" Button
+    t =   247.60s Checking existence of `"Det kan den ikke" Button`
+    t =   249.68s Find the "Det kan den ikke" Button
+    t =   251.95s Checking existence of `"Det kan den ikke" Button`
+    t =   253.87s Find the "Det kan den ikke" Button
+    t =   255.89s Checking existence of `"Det kan den ikke" Button`
+    t =   257.45s Find the "Det kan den ikke" Button
+    t =   258.96s Checking existence of `"Det kan den ikke" Button`
+    t =   260.30s Find the "Det kan den ikke" Button
+    t =   262.37s Checking existence of `"Det kan den ikke" Button`
+    t =   264.56s Find the "Det kan den ikke" Button
+    t =   266.12s Waiting 20.0s for "Det kan den ikke" Button to exist
+    t =   267.14s     Checking `Expect predicate `existsNoRetry == 1` for object "Det kan den ikke" Button`
+    t =   267.14s         Checking existence of `"Det kan den ikke" Button`
+    t =   268.80s Tap "Det kan den ikke" Button
+    t =   268.80s     Wait for dk.lyngdallab.ladetid to idle
+    t =   268.88s     Find the "Det kan den ikke" Button
+    t =   271.25s     Check for interrupting elements affecting "Det kan den ikke" Button
+    t =   271.80s     Synthesize event
+    t =   272.28s     Wait for dk.lyngdallab.ladetid to idle
+    t =   277.65s Added attachment named 'c5-side'
+    t =   277.65s Tap Button (First Match)
+    t =   277.65s     Wait for dk.lyngdallab.ladetid to idle
+    t =   277.73s     Find the Button (First Match)
+    t =   277.89s     Check for interrupting elements affecting "BackButton" Button
+    t =   278.18s     Synthesize event
+    t =   278.59s     Wait for dk.lyngdallab.ladetid to idle
+    t =   282.74s Checking existence of `"Kilder og licenser" Button`
+    t =   284.40s Find the "Kilder og licenser" Button
+    t =   285.81s Checking existence of `"Kilder og licenser" Button`
+    t =   287.22s Find the "Kilder og licenser" Button
+    t =   288.80s Checking existence of `"Kilder og licenser" Button`
+    t =   289.98s Find the "Kilder og licenser" Button
+    t =   291.53s Checking existence of `"Kilder og licenser" Button`
+    t =   293.08s Find the "Kilder og licenser" Button
+    t =   294.90s Checking existence of `"Kilder og licenser" Button`
+    t =   296.34s Find the "Kilder og licenser" Button
+    t =   298.01s Checking existence of `"Kilder og licenser" Button`
+    t =   299.68s Find the "Kilder og licenser" Button
+    t =   301.42s Checking existence of `"Kilder og licenser" Button`
+    t =   303.51s Find the "Kilder og licenser" Button
+    t =   305.68s Checking existence of `"Kilder og licenser" Button`
+    t =   307.28s Find the "Kilder og licenser" Button
+    t =   308.95s Checking existence of `"Kilder og licenser" Button`
+    t =   310.94s Find the "Kilder og licenser" Button
+    t =   313.28s Checking existence of `"Kilder og licenser" Button`
+    t =   316.92s Find the "Kilder og licenser" Button
+    t =   320.59s Waiting 20.0s for "Kilder og licenser" Button to exist
+    t =   321.60s     Checking `Expect predicate `existsNoRetry == 1` for object "Kilder og licenser" Button`
+    t =   321.60s         Checking existence of `"Kilder og licenser" Button`
+    t =   324.72s Tap "Kilder og licenser" Button
+    t =   324.72s     Wait for dk.lyngdallab.ladetid to idle
+    t =   324.81s     Find the "Kilder og licenser" Button
+    t =   327.56s     Check for interrupting elements affecting "Kilder og licenser" Button
+    t =   328.05s     Synthesize event
+    t =   328.56s     Wait for dk.lyngdallab.ladetid to idle
+    t =   388.67s         App event loop idle notification not received, will attempt to continue.
+    t =   392.96s Added attachment named 'c6-side'
+    t =   392.96s Tap Button (First Match)
+    t =   392.96s     Wait for dk.lyngdallab.ladetid to idle
+    t =   424.86s     Find the Button (First Match)
+    t =   426.81s     Check for interrupting elements affecting "BackButton" Button
+    t =   427.36s     Synthesize event
+    t =   427.80s     Wait for dk.lyngdallab.ladetid to idle
+    t =   432.20s Checking existence of `"Privatlivspolitik" Button`
+    t =   434.93s Find the "Privatlivspolitik" Button
+    t =   437.05s Checking existence of `"Privatlivspolitik" Button`
+    t =   438.54s Find the "Privatlivspolitik" Button
+    t =   439.84s Checking existence of `"Privatlivspolitik" Button`
+    t =   441.27s Find the "Privatlivspolitik" Button
+    t =   442.52s Checking existence of `"Privatlivspolitik" Button`
+    t =   443.68s Find the "Privatlivspolitik" Button
+    t =   444.92s Checking existence of `"Privatlivspolitik" Button`
+    t =   447.14s Find the "Privatlivspolitik" Button
+    t =   449.23s Checking existence of `"Privatlivspolitik" Button`
+    t =   451.17s Find the "Privatlivspolitik" Button
+    t =   453.17s Checking existence of `"Privatlivspolitik" Button`
+    t =   455.14s Find the "Privatlivspolitik" Button
+    t =   457.41s Checking existence of `"Privatlivspolitik" Button`
+    t =   458.67s Find the "Privatlivspolitik" Button
+    t =   460.06s Checking existence of `"Privatlivspolitik" Button`
+    t =   461.39s Find the "Privatlivspolitik" Button
+    t =   462.81s Checking existence of `"Privatlivspolitik" Button`
+    t =   464.11s Find the "Privatlivspolitik" Button
+    t =   465.58s Waiting 20.0s for "Privatlivspolitik" Button to exist
+    t =   466.60s     Checking `Expect predicate `existsNoRetry == 1` for object "Privatlivspolitik" Button`
+    t =   466.60s         Checking existence of `"Privatlivspolitik" Button`
+    t =   467.99s Tap "Privatlivspolitik" Button
+    t =   467.99s     Wait for dk.lyngdallab.ladetid to idle
+    t =   468.09s     Find the "Privatlivspolitik" Button
+    t =   469.25s     Check for interrupting elements affecting "Privatlivspolitik" Button
+    t =   469.82s     Synthesize event
+    t =   470.26s     Wait for dk.lyngdallab.ladetid to idle
+    t =   476.05s Added attachment named 'c7-side'
+    t =   476.05s Tap Button (First Match)
+    t =   476.05s     Wait for dk.lyngdallab.ladetid to idle
+    t =   476.14s     Find the Button (First Match)
+    t =   476.38s     Check for interrupting elements affecting "BackButton" Button
+    t =   476.91s     Synthesize event
+    t =   477.38s     Wait for dk.lyngdallab.ladetid to idle
+    t =   481.57s Checking existence of `"Hjælp og kontakt" Button`
+    t =   483.38s Find the "Hjælp og kontakt" Button
+    t =   485.05s Checking existence of `"Hjælp og kontakt" Button`
+    t =   486.51s Find the "Hjælp og kontakt" Button
+    t =   487.80s Checking existence of `"Hjælp og kontakt" Button`
+    t =   489.13s Find the "Hjælp og kontakt" Button
+    t =   490.36s Checking existence of `"Hjælp og kontakt" Button`
+    t =   491.57s Find the "Hjælp og kontakt" Button
+    t =   492.70s Checking existence of `"Hjælp og kontakt" Button`
+    t =   493.78s Find the "Hjælp og kontakt" Button
+    t =   494.95s Checking existence of `"Hjælp og kontakt" Button`
+    t =   496.21s Find the "Hjælp og kontakt" Button
+    t =   497.61s Checking existence of `"Hjælp og kontakt" Button`
+    t =   499.56s Find the "Hjælp og kontakt" Button
+    t =   500.84s Checking existence of `"Hjælp og kontakt" Button`
+    t =   502.13s Find the "Hjælp og kontakt" Button
+    t =   503.54s Checking existence of `"Hjælp og kontakt" Button`
+    t =   504.85s Find the "Hjælp og kontakt" Button
+    t =   506.31s Checking existence of `"Hjælp og kontakt" Button`
+    t =   507.66s Find the "Hjælp og kontakt" Button
+    t =   509.11s Waiting 20.0s for "Hjælp og kontakt" Button to exist
+    t =   510.11s     Checking `Expect predicate `existsNoRetry == 1` for object "Hjælp og kontakt" Button`
+    t =   510.11s         Checking existence of `"Hjælp og kontakt" Button`
+    t =   511.38s Tap "Hjælp og kontakt" Button
+    t =   511.38s     Wait for dk.lyngdallab.ladetid to idle
+    t =   511.49s     Find the "Hjælp og kontakt" Button
+    t =   512.78s     Check for interrupting elements affecting "Hjælp og kontakt" Button
+    t =   513.35s     Synthesize event
+    t =   513.77s     Wait for dk.lyngdallab.ladetid to idle
+    t =   519.42s Added attachment named 'c8-side'
+    t =   519.42s Tap Button (First Match)
+    t =   519.42s     Wait for dk.lyngdallab.ladetid to idle
+    t =   519.51s     Find the Button (First Match)
+    t =   519.67s     Check for interrupting elements affecting "BackButton" Button
+    t =   519.98s     Synthesize event
+    t =   520.41s     Wait for dk.lyngdallab.ladetid to idle
+    t =   524.81s Checking existence of `"Nettariffer i hele landet" Button`
+    t =   525.96s Find the "Nettariffer i hele landet" Button
+    t =   527.09s Checking existence of `"Nettariffer i hele landet" Button`
+    t =   528.29s Find the "Nettariffer i hele landet" Button
+    t =   529.44s Checking existence of `"Nettariffer i hele landet" Button`
+    t =   530.69s Find the "Nettariffer i hele landet" Button
+    t =   531.86s Checking existence of `"Nettariffer i hele landet" Button`
+    t =   532.76s Find the "Nettariffer i hele landet" Button
+    t =   533.79s Checking existence of `"Nettariffer i hele landet" Button`
+    t =   534.75s Find the "Nettariffer i hele landet" Button
+    t =   535.91s Checking existence of `"Nettariffer i hele landet" Button`
+    t =   537.14s Find the "Nettariffer i hele landet" Button
+    t =   538.33s Checking existence of `"Nettariffer i hele landet" Button`
+    t =   539.49s Find the "Nettariffer i hele landet" Button
+    t =   540.85s Checking existence of `"Nettariffer i hele landet" Button`
+    t =   542.03s Find the "Nettariffer i hele landet" Button
+    t =   543.31s Checking existence of `"Nettariffer i hele landet" Button`
+    t =   544.50s Find the "Nettariffer i hele landet" Button
+    t =   545.76s Checking existence of `"Nettariffer i hele landet" Button`
+    t =   546.88s Find the "Nettariffer i hele landet" Button
+    t =   548.16s Checking existence of `"Nettariffer i hele landet" Button`
+    t =   549.42s Tap "Nettariffer i hele landet" Button
+    t =   549.42s     Wait for dk.lyngdallab.ladetid to idle
+    t =   549.51s     Find the "Nettariffer i hele landet" Button
+    t =   550.43s     Check for interrupting elements affecting "Nettariffer i hele landet" Button
+    t =   551.27s     Synthesize event
+    t =   551.71s     Wait for dk.lyngdallab.ladetid to idle
+    t =   556.14s Tap "Vinter" Button
+    t =   556.14s     Wait for dk.lyngdallab.ladetid to idle
+    t =   556.24s     Find the "Vinter" Button
+    t =   557.54s     Check for interrupting elements affecting "Vinter" Button
+    t =   558.13s     Synthesize event
+    t =   558.62s     Wait for dk.lyngdallab.ladetid to idle
+    t =   561.04s Added attachment named 'i1-vinter'
+    t =   561.05s Find the "egen-tarif" Any
+    t =   563.51s Tap "Sommer" Button
+    t =   563.51s     Wait for dk.lyngdallab.ladetid to idle
+    t =   563.60s     Find the "Sommer" Button
+    t =   564.77s     Check for interrupting elements affecting "Sommer" Button
+    t =   565.19s     Synthesize event
+    t =   565.83s     Wait for dk.lyngdallab.ladetid to idle
+    t =   568.26s Added attachment named 'i2-sommer'
+    t =   568.26s Checking existence of `"egen-tarif" Other`
+    t =   570.40s Find the "egen-tarif" Other
+    t =   573.14s Find the "egen-tarif" Other
+RESULTAT nettarif: Dinel. Lav 9, høj 26, spids 77 øre. Dit netselskab, nr. 10 af 32 | Dinel. Lav 8, høj 12, spids 30 øre. Dit netselskab, nr. 6 af 32, sommer 2026
+    t =   575.44s Tap Button (First Match)
+    t =   575.44s     Wait for dk.lyngdallab.ladetid to idle
+    t =   575.53s     Find the Button (First Match)
+    t =   575.74s     Check for interrupting elements affecting "BackButton" Button
+    t =   576.29s     Synthesize event
+    t =   576.75s     Wait for dk.lyngdallab.ladetid to idle
+    t =   581.31s Checking existence of `"Hvorfor Ladetid?" StaticText`
+    t =   584.40s Checking existence of `"Hvorfor Ladetid?" StaticText`
+    t =   587.38s Checking existence of `"Hvorfor Ladetid?" StaticText`
+    t =   589.11s Checking existence of `"Hvorfor Ladetid?" StaticText`
+    t =   591.01s Swipe up Target Application 'dk.lyngdallab.ladetid'
+    t =   591.01s     Wait for dk.lyngdallab.ladetid to idle
+    t =   591.11s     Find the Target Application 'dk.lyngdallab.ladetid'
+    t =   591.62s     Check for interrupting elements affecting "Ladetid" Application
+    t =   592.13s     Synthesize event
+    t =   592.69s     Wait for dk.lyngdallab.ladetid to idle
+    t =   597.16s Added attachment named 'c9-hvorfor'
+    t =   597.16s Checking existence of `"Hvorfor Ladetid?" StaticText`
+RESULTAT om: færdig
+    t =   598.61s Tear Down
+Test Case '-[LadetidTest.Tryk test3Om]' passed (598.826 seconds).
+Test Case '-[LadetidTest.Tryk testAPlan]' started.
+    t =     0.00s Start Test at 2027-01-02 21:26:33.563
+    t =     0.09s Set Up
+RESULTAT fristvarsel: 1,00 kr/kWh, i alt 44 kr for 44 kWh. Billigst, når bilen skal være klar fredag kl. 07.
+RESULTAT varselplan: færdig
+    t =     0.53s Tear Down
+Test Case '-[LadetidTest.Tryk testAPlan]' passed (0.540 seconds).
+Test Case '-[LadetidTest.Tryk testGReserve]' started.
+    t =     0.00s Start Test at 2027-01-02 21:26:34.109
+    t =     0.18s Set Up
+    t =     0.20s Open dk.lyngdallab.ladetid
+    t =     0.29s     Launch dk.lyngdallab.ladetid
+    t =     0.29s         Terminate dk.lyngdallab.ladetid:20332
+2027-01-02 21:26:35.509 xcodebuild[17215:56423] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2027-01-02 21:26:35.509 xcodebuild[17215:56423] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     2.44s         Setting up automation session
+    t =     6.30s         Wait for dk.lyngdallab.ladetid to idle
+    t =    11.09s Waiting 120.0s for "Steder" Button to exist
+    t =    12.10s     Checking `Expect predicate `existsNoRetry == 1` for object "Steder" Button`
+    t =    12.10s         Checking existence of `"Steder" Button`
+    t =    12.72s Tap "Steder" Button
+    t =    12.72s     Wait for dk.lyngdallab.ladetid to idle
+    t =    12.80s     Find the "Steder" Button
+    t =    13.28s     Check for interrupting elements affecting "list.bullet" Button
+    t =    13.55s     Synthesize event
+    t =    13.96s     Wait for dk.lyngdallab.ladetid to idle
+    t =    15.47s Tap "Tilføj sted" Button
+    t =    15.47s     Wait for dk.lyngdallab.ladetid to idle
+    t =    16.28s     Find the "Tilføj sted" Button
+    t =    17.27s     Check for interrupting elements affecting "Tilføj sted" Button
+    t =    17.63s     Synthesize event
+    t =    18.07s     Wait for dk.lyngdallab.ladetid to idle
+    t =    22.83s Tap "adresse" TextField
+    t =    22.84s     Wait for dk.lyngdallab.ladetid to idle
+    t =    22.94s     Find the "adresse" TextField
+    t =    25.05s     Check for interrupting elements affecting "adresse" TextField
+    t =    25.74s     Synthesize event
+    t =    26.24s     Wait for dk.lyngdallab.ladetid to idle
+    t =    29.63s Waiting 15.0s for Keyboard (First Match) to exist
+    t =    30.64s     Checking `Expect predicate `existsNoRetry == 1` for object Keyboard (First Match)`
+    t =    30.64s         Checking existence of `Keyboard (First Match)`
+    t =    32.75s Type 'Store Torv 1, 3700' into "adresse" TextField
+    t =    32.75s     Wait for dk.lyngdallab.ladetid to idle
+    t =    32.86s     Find the "adresse" TextField
+    t =    40.41s     Check for interrupting elements affecting "adresse" TextField
+    t =    41.24s     Synthesize event
+    t =    41.86s     Wait for dk.lyngdallab.ladetid to idle
+    t =    42.80s Find the "adresse" TextField
+    t =    44.29s Find the "adresse" TextField
+    t =    45.56s Find the "adresse" TextField
+    t =    46.96s Find the "adresse" TextField
+    t =    48.61s Find the "adresse" TextField
+    t =    50.12s Find the "adresse" TextField
+    t =    51.81s Find the "adresse" TextField
+    t =    53.46s Find the "adresse" TextField
+    t =    55.09s Find the "adresse" TextField
+    t =    56.73s Tap "Find" Button
+    t =    56.73s     Wait for dk.lyngdallab.ladetid to idle
+    t =    56.86s     Find the "Find" Button
+    t =    58.82s     Check for interrupting elements affecting "Find" Button
+    t =    59.44s     Synthesize event
+    t =    59.91s     Wait for dk.lyngdallab.ladetid to idle
+    t =    60.61s Waiting 60.0s for "svar" StaticText to exist
+    t =    61.63s     Checking `Expect predicate `existsNoRetry == 1` for object "svar" StaticText`
+    t =    61.63s         Checking existence of `"svar" StaticText`
+    t =    63.69s Find the "svar" StaticText
+RESULTAT reserve 3700: Opslaget svarer ikke lige nu. Ud fra postnummer 3700 er det TREFOR Øst (Bornholm), og det er valgt. Tjek det på din elregning.
+    t =    66.01s Added attachment named 'k1-reserve'
+    t =    66.01s Find the "svar" StaticText
+    t =    67.63s Tap "adresse" TextField
+    t =    67.63s     Wait for dk.lyngdallab.ladetid to idle
+    t =    67.71s     Find the "adresse" TextField
+    t =    69.07s     Check for interrupting elements affecting "adresse" TextField
+    t =    69.76s     Synthesize event
+    t =    70.18s     Wait for dk.lyngdallab.ladetid to idle
+    t =    71.05s Type '...' into "adresse" TextField
+    t =    71.06s     Wait for dk.lyngdallab.ladetid to idle
+    t =    71.43s     Find the "adresse" TextField
+    t =    74.44s     Check for interrupting elements affecting "adresse" TextField
+    t =    75.24s     Synthesize event
+    t =    76.06s     Wait for dk.lyngdallab.ladetid to idle
+    t =    78.48s Tap "adresse" TextField
+    t =    78.48s     Wait for dk.lyngdallab.ladetid to idle
+    t =    78.62s     Find the "adresse" TextField
+    t =    81.31s     Check for interrupting elements affecting "adresse" TextField
+    t =    82.21s     Synthesize event
+    t =    82.68s     Wait for dk.lyngdallab.ladetid to idle
+    t =    83.02s Waiting 15.0s for Keyboard (First Match) to exist
+    t =    84.04s     Checking `Expect predicate `existsNoRetry == 1` for object Keyboard (First Match)`
+    t =    84.04s         Checking existence of `Keyboard (First Match)`
+    t =    86.16s Type 'Adelgade 44, 8660' into "adresse" TextField
+    t =    86.16s     Wait for dk.lyngdallab.ladetid to idle
+    t =    86.53s     Find the "adresse" TextField
+    t =    89.04s     Check for interrupting elements affecting "adresse" TextField
+    t =    89.94s     Synthesize event
+    t =    90.57s     Wait for dk.lyngdallab.ladetid to idle
+    t =    90.82s Find the "adresse" TextField
+    t =    92.28s Find the "adresse" TextField
+    t =    93.87s Find the "adresse" TextField
+    t =    95.53s Find the "adresse" TextField
+    t =    97.06s Find the "adresse" TextField
+    t =    98.55s Find the "adresse" TextField
+    t =   100.19s Find the "adresse" TextField
+    t =   101.56s Find the "adresse" TextField
+    t =   103.03s Find the "adresse" TextField
+    t =   104.84s Tap "Find" Button
+    t =   104.84s     Wait for dk.lyngdallab.ladetid to idle
+    t =   104.96s     Find the "Find" Button
+    t =   106.74s     Check for interrupting elements affecting "Find" Button
+    t =   107.38s     Synthesize event
+    t =   107.85s     Wait for dk.lyngdallab.ladetid to idle
+    t =   108.41s Waiting 60.0s for "muligt" Button to exist
+    t =   109.45s     Checking `Expect predicate `existsNoRetry == 1` for object "muligt" Button`
+    t =   109.45s         Checking existence of `"muligt" Button`
+    t =   111.01s Added attachment named 'k2-reserve'
+    t =   111.02s Find the "muligt" Button
+RESULTAT reserve 8660: Dinel
+    t =   112.40s Checking existence of `"TREFOR Øst (Bornholm)" StaticText`
+    t =   113.11s Tap "muligt" Button
+    t =   113.11s     Wait for dk.lyngdallab.ladetid to idle
+    t =   113.19s     Find the "muligt" Button
+    t =   114.53s     Check for interrupting elements affecting "muligt" Button
+    t =   115.07s     Synthesize event
+    t =   115.48s     Wait for dk.lyngdallab.ladetid to idle
+    t =   118.08s Added attachment named 'k3-reserve'
+    t =   118.08s Find the "svar" StaticText
+    t =   119.77s Tear Down
+Test Case '-[LadetidTest.Tryk testGReserve]' passed (119.978 seconds).
+Test Case '-[LadetidTest.Tryk testHAnmelder]' started.
+    t =     0.00s Start Test at 2027-01-02 21:28:34.087
+    t =     0.08s Set Up
+    t =     0.08s Open dk.lyngdallab.ladetid
+    t =     0.16s     Launch dk.lyngdallab.ladetid
+    t =     0.16s         Terminate dk.lyngdallab.ladetid:42901
+2027-01-02 21:28:35.415 xcodebuild[17215:56423] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2027-01-02 21:28:35.415 xcodebuild[17215:56423] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =     2.22s         Setting up automation session
+    t =     6.50s         Wait for dk.lyngdallab.ladetid to idle
+    t =    11.04s Waiting 120.0s for "Kom i gang" Button to exist
+    t =    12.06s     Checking `Expect predicate `existsNoRetry == 1` for object "Kom i gang" Button`
+    t =    12.06s         Checking existence of `"Kom i gang" Button`
+    t =    18.88s Added attachment named 'm1-velkomst'
+    t =    18.88s Find the "Kom i gang" Button
+    t =    19.04s Checking existence of `"mangler" StaticText`
+    t =    19.17s Swipe up Target Application 'dk.lyngdallab.ladetid'
+    t =    19.17s     Wait for dk.lyngdallab.ladetid to idle
+    t =    19.24s     Find the Target Application 'dk.lyngdallab.ladetid'
+    t =    19.36s     Check for interrupting elements affecting "Ladetid" Application
+    t =    19.49s     Synthesize event
+    t =    20.03s     Wait for dk.lyngdallab.ladetid to idle
+    t =    22.88s Added attachment named 'm2-velkomst-ned'
+    t =    22.89s Terminate dk.lyngdallab.ladetid:47414
+    t =    23.96s Open dk.lyngdallab.ladetid
+    t =    24.14s     Launch dk.lyngdallab.ladetid
+2027-01-02 21:28:58.280 xcodebuild[17215:56423] [MT] IDELaunchParametersSnapshot: The operation couldn’t be completed. (DebuggerLLDB.DebuggerVersionStore.StoreError error 0.)
+2027-01-02 21:28:58.280 xcodebuild[17215:56423] [MT] IDELaunchParametersSnapshot: no debugger version
+    t =    24.61s         Setting up automation session
+    t =    28.22s         Wait for dk.lyngdallab.ladetid to idle
+    t =    34.08s Waiting 120.0s for "gaet" StaticText to exist
+    t =    35.09s     Checking `Expect predicate `existsNoRetry == 1` for object "gaet" StaticText`
+    t =    35.09s         Checking existence of `"gaet" StaticText`
+    t =    41.93s Added attachment named 'm3-forside'
+    t =    41.93s Press "batteri-nu" Any[0.70, 0.50] for 0.1 seconds, then drag to "batteri-nu" Any[0.70, 0.50] -> (50.0, 0.0) with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =    41.93s     Wait for dk.lyngdallab.ladetid to idle
+    t =    42.02s     Find the "batteri-nu" Any
+    t =    42.38s     Check for interrupting elements affecting "batteri-nu" Other
+    t =    42.98s     Synthesize event
+    t =    43.04s         Find the "batteri-nu" Other
+    t =    43.55s         Find the "batteri-nu" Other
+    t =    44.04s         Find the "batteri-nu" Other
+    t =    44.42s         Find the "batteri-nu" Other
+    t =    44.87s         Find the "batteri-nu" Other
+    t =    45.78s     Wait for dk.lyngdallab.ladetid to idle
+    t =    48.47s Added attachment named 'm4-trukket'
+    t =    48.48s Checking existence of `"gaet" StaticText`
+    t =    48.77s Swipe up Target Application 'dk.lyngdallab.ladetid'
+    t =    48.77s     Wait for dk.lyngdallab.ladetid to idle
+    t =    48.84s     Find the Target Application 'dk.lyngdallab.ladetid'
+    t =    49.05s     Check for interrupting elements affecting "Ladetid" Application
+    t =    49.29s     Synthesize event
+    t =    49.92s     Wait for dk.lyngdallab.ladetid to idle
+    t =    55.47s Added attachment named 'm5-graf'
+RESULTAT anmelder: færdig
+    t =    55.48s Tear Down
+Test Case '-[LadetidTest.Tryk testHAnmelder]' passed (55.683 seconds).
+Test Suite 'Tryk' passed at 2027-01-02 21:29:29.769.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 775.027 (775.036) seconds
+Test Suite 'LadetidTest.xctest' passed at 2027-01-02 21:29:29.771.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 775.027 (775.038) seconds
+Test Suite 'Selected tests' passed at 2027-01-02 21:29:29.772.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 775.027 (775.041) seconds
+2027-01-02 21:29:31.697 xcodebuild[17215:56423] [MT] IDETestOperationsObserverDebug: 803.811 elapsed -- Testing started completed.
+2027-01-02 21:29:31.697 xcodebuild[17215:56423] [MT] IDETestOperationsObserverDebug: 0.001 sec, +0.001 sec -- start
+2027-01-02 21:29:31.697 xcodebuild[17215:56423] [MT] IDETestOperationsObserverDebug: 803.811 sec, +803.810 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/Ladetid/Ladetid/ios/tryk.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
