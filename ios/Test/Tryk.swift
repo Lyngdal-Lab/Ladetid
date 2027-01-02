@@ -21,6 +21,16 @@ final class Tryk: XCTestCase {
         if f.value as? String != text { print("RESULTAT tastatur: skrev \(f.value ?? "") i stedet for \(text)") }
     }
 
+    /// Er netselskabet fundet? Er Green Power Denmarks opslag nede, vælges det første i reserven, så resten af prøven kan køre
+    func answered(_ answer: XCUIElement) -> Bool {
+        if answer.label.hasPrefix("Fundet") { return true }
+        guard answer.label.hasPrefix("Opslaget svarer ikke") else { return false }
+        print("RESULTAT opslaget er nede, reserven bruges")
+        let hit = app.buttons.matching(identifier: "muligt").firstMatch
+        if hit.waitForExistence(timeout: 5) { hit.tap(); sleep(2) }
+        return answer.label.hasPrefix("Valgt") || answer.label.contains("det er valgt")
+    }
+
     /// Skriver en adresse, og venter på svaret
     func find(_ address: String) {
         let f = app.textFields["adresse"].firstMatch
@@ -30,7 +40,7 @@ final class Tryk: XCTestCase {
         let answer = app.staticTexts["svar"].firstMatch
         _ = answer.waitForExistence(timeout: 40)
         print("RESULTAT adresse \(address): \(answer.exists ? answer.label : "intet svar")")
-        if !answer.exists || !answer.label.hasPrefix("Fundet") { shot("fejl-adresse"); XCTFail("Fandt ikke " + address) }
+        if !answer.exists || !answered(answer) { shot("fejl-adresse"); XCTFail("Fandt ikke " + address) }
     }
 
     /// Stedets navn øverst på forsiden
@@ -310,7 +320,7 @@ final class Tryk: XCTestCase {
             let answer = app.staticTexts["svar"].firstMatch
             _ = answer.waitForExistence(timeout: 40)
             print("RESULTAT svar til \(text): \(answer.exists ? answer.label : "intet svar")"); shot("f\(i)-svar")
-            XCTAssert(answer.exists && answer.label.hasPrefix("Fundet"), "Fandt ikke " + text)
+            XCTAssert(answer.exists && answered(answer), "Fandt ikke " + text)
             XCTAssertFalse(hit.exists, "Forslagene blev stående")
             app.buttons["Annuller"].tap(); sleep(3)
         }
