@@ -973,7 +973,11 @@ const relativeDay = t => {
 const dayWithDate = t => (/^i /.test(relativeDay(t)) ? relativeDay(t) : weekday(t) + ' ' + dayMonth(t));
 // "02–06" for en periode med start s og slut e
 const clockText = t => hourText(t) + (t % HOUR ? '.' + String(Math.round((t % HOUR) / 6e4)).padStart(2, '0') : '');
-const spanText = w => clockText(w.s) + '–' + clockText(w.e);
+// Midnat til sidst skrives "24", så "00–24" er hele døgnet og ikke "00–00"
+const spanText = w => {
+  const to = clockText(w.e);
+  return clockText(w.s) + '–' + (to == '00' ? '24' : to) + (w.e - w.s >= 86e6 && to != '00' ? ' (24 t)' : '');
+};
 
 // ==================== Grænser, du kan ændre ====================
 // WARN_PRICE   advarselstrekanten kræver mindst denne prognosepris (kr/kWh alt inkl.) og lidt vind.
