@@ -21,7 +21,7 @@ Selve prognosemodellen ligger ikke her. Filerne i `data/` og `.json`-filerne i `
 
 ## Data
 
-Energinet (Energi Data Service), [Open-Meteo](https://open-meteo.com/), ECMWF via Open-Meteo og [dynamical.org](https://dynamical.org) (CC BY 4.0), [MET Norway](https://api.met.no) i reserve (CC BY 4.0, omregnet), EDF (Licence Ouverte), Instrat (CO₂) og [Energy-Charts.info](https://www.energy-charts.info) (CC BY 4.0). Meldinger om afbrudte udlandsforbindelser kommer fra [ENTSO-E Transparency Platform](https://transparency.entsoe.eu) (CC BY 4.0). Appen henter selv de nyeste priser hos [Elprisen lige nu.dk](https://www.elprisenligenu.dk), når de mangler. Netselskabet findes ud fra adressen hos Green Power Denmark ([elnet.dk](https://elnet.dk)).
+Energinet (Energi Data Service), [Open-Meteo](https://open-meteo.com/), ECMWF via Open-Meteo og [dynamical.org](https://dynamical.org) (CC BY 4.0), [MET Norway](https://api.met.no) i reserve (CC BY 4.0, omregnet), EDF (Licence Ouverte), Instrat (CO₂) og [Energy-Charts.info](https://www.energy-charts.info) (CC BY 4.0). Meldinger om afbrudte udlandsforbindelser kommer fra [ENTSO-E Transparency Platform](https://transparency.entsoe.eu) (CC BY 4.0). Appen henter selv de nyeste priser hos [Elprisen lige nu.dk](https://www.elprisenligenu.dk), når de mangler. Netselskabet findes ud fra adressen hos Green Power Denmark ([elnet.dk](https://elnet.dk)). Reserven for netselskaber efter postnummer bygger på [danish-electricity-price](https://github.com/Dvinge/danish-electricity-price) (© 2026 Kasper Dvinge, MIT).
 
 ## Licens
 

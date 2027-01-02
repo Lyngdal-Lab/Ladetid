@@ -376,6 +376,14 @@ select {
   padding: 0 18px;
   height: 44px;
 }
+/* Mulige netselskaber, når opslaget er nede */
+#fform #fmul {
+  flex-wrap: wrap;
+  margin: 10px 0 0;
+}
+#fform #fmul[hidden] {
+  display: none;
+}
 #fform p {
   margin: 0;
   font-size: 14px;
@@ -855,7 +863,7 @@ th + th {
 <button id="fa" aria-expanded="false" aria-controls="fform">Find netselskab med min adresse</button>
 <form id="fform" hidden><label for="fadr">Vej, husnummer og postnummer</label>
 <div><input id="fadr" autocomplete="off" autocapitalize="words" enterkeyhint="search" placeholder="Algade 1, 4500"><button>Find</button></div>
-<p id="fres" class="m" role="status">Adressen sendes til Green Power Denmark for at finde netselskabet. Appen gemmer den ikke.</p></form>
+<p id="fres" class="m" role="status">Adressen sendes til Green Power Denmark for at finde netselskabet. Appen gemmer den ikke.</p><div id="fmul" hidden></div></form>
 <div class="row"><label for="kw">Ladeeffekt</label><select id="kw"><optgroup label="1 fase"><option value="2.3">2,3 kW · 10 A</option><option value="3.7">3,7 kW · 16 A</option><option value="7.4">7,4 kW · 32 A</option></optgroup><optgroup label="3 faser"><option value="4.1">4,1 kW · 6 A</option><option value="5.5">5,5 kW · 8 A</option><option value="6.9">6,9 kW · 10 A</option><option value="11">11 kW · 16 A</option><option value="22">22 kW · 32 A</option></optgroup><option value="own">Skriv selv</option></select></div>
 <div class="row" id="ownrow" hidden><label for="own">Din effekt i kW<br><span class="m">Det, bilen eller laderen viser</span></label><input id="own" type="number" inputmode="decimal" min="1" max="50" step="any" placeholder="5,2"></div>
 <div class="row"><label for="sup">Elselskabets tillæg<br><span class="m">øre/kWh inkl. moms. Nettariffen er allerede med</span></label><input id="sup" type="number" inputmode="decimal" min="0" max="200" step="any" placeholder="0"></div>
@@ -2026,6 +2034,7 @@ const resetFind = () => {
   $('fa').setAttribute('aria-expanded', false);
   $('fadr').value = '';
   $('fres').textContent = FIND_NOTE;
+  $('fmul').hidden = true;
 };
 $('fa').onclick = () => {
   const open = $('fform').hidden;
@@ -2043,8 +2052,54 @@ function splitAddress(s) {
   const m = rest.trim().match(/^(.*?[^\d\s].*?\s\d+)(?:\s?([a-zæøå])(?=[\s,]|$))?/i);
   return m && [(m[1] + (m[2] || '')).replace(/[.,/\\]/g, ' ').replace(/\s+/g, ' ').trim(), zip[1]];
 }
+// Vælger netselskabet på stedet
+function chooseGrid(id, zip) {
+  place.grid = id;
+  place.area = +zip < 5000 ? 'DK2' : 'DK1'; // Storebælt deler Danmark: postnumre under 5000 ligger øst for
+  chosenGrid();
+  savePlaces();
+  drawInfo();
+  draw();
+  $('grid').value = place.grid;
+  $('area').value = place.area;
+  $('fadr').value = '';
+  $('fadr').blur();
+}
+// Reserven, når opslaget er nede: de mulige netselskaber ud fra postnummeret. Listen er netselskaber.txt.
+// Er der kun ét, bliver det valgt. Ellers vises de som knapper. Giver teksten til brugeren
+async function nearbyGrids(zip) {
+  let ids = [];
+  try {
+    const q = await fetch('netselskaber.txt', { signal: AbortSignal.timeout(10000) }),
+      rows = (q.ok ? await q.text() : '').split('\n').filter(l => l && l[0] != '#').map(l => l.split(' '));
+    ids = (rows.find(r => +r[0] <= +zip && +zip <= +r[1]) || []).slice(2).filter(id => data?.grids[id]);
+  } catch {}
+  // "N1 (131)" -> "N1". Områderne har samme nettarif
+  const name = id => data.grids[id].name.replace(/ \(\d+\)$/, '');
+  if (!ids.length) return 'Opslaget svarer ikke lige nu. Prøv igen, eller vælg netselskabet i listen.';
+  if (ids.length == 1) {
+    chooseGrid(ids[0], zip);
+    return `Opslaget svarer ikke lige nu. Ud fra postnummer ${zip} er det ${name(ids[0])}, og det er valgt. Tjek det på din elregning.`;
+  }
+  $('fmul').replaceChildren(
+    ...ids.map(id => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = name(id);
+      b.onclick = () => {
+        chooseGrid(id, zip);
+        $('fmul').hidden = true;
+        $('fres').textContent = `Valgt: ${name(id)}. Det står på din elregning, hvis du er i tvivl.`;
+      };
+      return b;
+    }),
+  );
+  $('fmul').hidden = false;
+  return `Opslaget svarer ikke lige nu. I ${zip} er det som regel et af disse. Det rigtige står på din elregning.`;
+}
 $('fform').onsubmit = async e => {
   e.preventDefault();
+  $('fmul').hidden = true;
   const say = t => ($('fres').textContent = t),
     a = splitAddress($('fadr').value);
   if (!a) return say('Skriv vej, husnummer og postnummer, fx Algade 1, 4500.');
@@ -2058,23 +2113,14 @@ $('fform').onsubmit = async e => {
   } catch {
     r = 0;
   }
-  if (r === 0) return say('Opslaget svarer ikke lige nu. Prøv igen, eller vælg netselskabet i listen.');
+  if (r === 0) return say(await nearbyGrids(a[1]));
   if (!r?.name) return say('Adressen blev ikke fundet. Tjek stavningen, eller vælg netselskabet i listen.');
   // Kendes nummeret ikke, prøves navnet, fx "Tarm Elværk Net" -> "Tarm Elværk"
   const id =
     GRID_AREAS[r.def] ||
     Object.keys(data?.grids || {}).find(k => r.name.toLowerCase().startsWith(data.grids[k].name.toLowerCase()));
   if (!data?.grids[id]) return say(`Dit netselskab er ${r.name}, men det er ikke i appens liste endnu.`);
-  place.grid = id;
-  place.area = +a[1] < 5000 ? 'DK2' : 'DK1'; // Storebælt deler Danmark: postnumre under 5000 ligger øst for
-  chosenGrid();
-  savePlaces();
-  drawInfo();
-  draw();
-  $('grid').value = place.grid;
-  $('area').value = place.area;
-  $('fadr').value = '';
-  $('fadr').blur();
+  chooseGrid(id, a[1]);
   say(`Fundet: ${data.grids[id].name}, ${place.area == 'DK1' ? 'vest' : 'øst'} for Storebælt. Det er valgt nu.`);
 };
 // Opdater-knappen. Venter mindst 0,6 sekunder, så man når at se, at der sker noget
