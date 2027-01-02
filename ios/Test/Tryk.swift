@@ -312,6 +312,11 @@ final class Tryk: XCTestCase {
         let week = forecast { (26..<30).contains($0) ? 1 : (98..<102).contains($0) ? 0.5 : 2 }  // billigst dag 4, næstbilligst i nat
         XCTAssertEqual(Snapshot(week, place: Place(), at: at(0, 12))!.best?.start, at(4, 2)); XCTAssertEqual(Snapshot(week, place: due, at: at(0, 12))!.best?.start, at(1, 2))
         XCTAssertEqual(Snapshot(week, place: due, at: at(2, 7))!.best?.start, at(4, 2))
+        // Nettarif: de almindelige tider, og et netselskab med egne tider, hvor den lave først begynder kl. 3 (TREFOR)
+        let usual = Forecast.Grid(name: "", days: ["d": [1, 2, 3]])
+        XCTAssertEqual([0, 5, 6, 16, 17, 20, 21, 23].map { usual.tariff("d", $0) }, [1, 1, 2, 2, 3, 3, 2, 2]); XCTAssertNil(usual.tariff("x", 0))
+        let own = try! JSONDecoder().decode(Forecast.Grid.self, from: Data(#"{"name":"T","days":{"d":[1,2,3],"e":[1,2,3]},"hours":{"d":[2,2,2,1,1,1,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,2,2,2]}}"#.utf8))
+        XCTAssertEqual([0, 2, 3, 5, 6, 17, 21].map { own.tariff("d", $0) }, [2, 2, 1, 1, 2, 3, 2]); XCTAssertEqual(own.tariff("e", 0), 1)
         // Hele ugen skal stå under "Bedste periode hver dag", også med en frist, der ikke kan nås
         let all = Snapshot(week, place: Place(), at: at(0, 12))!.daily, some = Snapshot(week, place: due, at: at(0, 12))!
         XCTAssertEqual(some.daily.count, all.count); XCTAssert(all.count >= 6); XCTAssert(some.daily.contains { $0.start == some.best?.start }); XCTAssert(some.daily.contains { $0.start == at(4, 2) })

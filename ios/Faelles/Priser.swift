@@ -17,7 +17,16 @@ let dk: Calendar = {
 
 /// docs/data.json, kun de dele appen bruger
 struct Forecast: Decodable {
-    struct Grid: Decodable { let name: String; let days: [String: [Double]] }  // dag: [lav, høj, spids]
+    /// days er dag: [lav, høj, spids]. hours er alle 24 timer og kommer kun, når netselskabet har andre tider end kl. 0-6 og 17-21
+    struct Grid: Decodable {
+        let name: String, days: [String: [Double]]
+        var hours: [String: [Double]]?
+        func tariff(_ day: String, _ h: Int) -> Double? {
+            if let own = hours?[day], own.count == 24 { return own[h] }
+            guard let d = days[day], d.count == 3 else { return nil }
+            return d[h < 6 ? 0 : (17..<21).contains(h) ? 2 : 1]
+        }
+    }
     struct Area: Decodable {
         let rows: [[Double]]  // [tid, spot, lav, høj, kendt, lidt vind] uden moms
         var review: [Review] = []
@@ -64,8 +73,8 @@ extension Forecast {
     /// Det, der skal lægges til spotprisen med moms i en bestemt time: afgifter, nettarif og tillæg. nil = ukendt dag
     func addition(_ place: Place, at t: Date) -> Double? {
         let d = dayKey(t), h = dk.component(.hour, from: t)
-        guard let fee = fees[d], let tariff = grids[place.grid]?.days[d] else { return nil }
-        return (fee + tariff[h < 6 ? 0 : (17..<21).contains(h) ? 2 : 1]) * 1.25 + place.supplement / 100
+        guard let fee = fees[d], let tariff = grids[place.grid]?.tariff(d, h) else { return nil }
+        return (fee + tariff) * 1.25 + place.supplement / 100
     }
 }
 extension Forecast.Status {
