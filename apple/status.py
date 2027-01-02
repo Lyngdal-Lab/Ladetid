@@ -33,3 +33,5 @@ for x in (maybe(f"reviewSubmissions?filter[app]={a}&filter[platform]=IOS&limit=5
 # Kør med [status] i beskeden
 # læst 28.12.1250
 # Læst 31-12 kl. 09
+
+# Sidst aflæst 02.01.2027, da 1.4 blev frigivet
