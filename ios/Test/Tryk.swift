@@ -481,3 +481,4 @@ final class Tryk: XCTestCase {
         print("RESULTAT anbefal: knappen findes, vinduet er fotograferet")
     }
 }
+// Hele prøven køres før version 1.5 til App Store, 02.01.2027
