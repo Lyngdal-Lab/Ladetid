@@ -1031,14 +1031,19 @@ const savePlaces = () => {
 //   (spotpris + afgifter + nettarif) * 1,25 i moms + elselskabets tillæg
 // En række i data.json er [tid, spot, lav, høj, kendt, lidt vind], hvor priserne er kr/kWh uden moms.
 // Nettariffen er [lav, høj, spids]: lav kl. 0-6, spids kl. 17-21 og høj resten af døgnet.
+// Har netselskabet andre tider, står alle 24 timer i "hours", fx TREFOR, hvor den lave først begynder kl. 3.
+const gridTariff = (d, h) => {
+  const { days, hours } = data.grids[place.grid],
+    q = days[d] || Object.values(days)[0],
+    own = hours && (hours[d] || (!days[d] && Object.values(hours)[0]));
+  return own ? own[h] : q[h < 6 ? 0 : h >= 17 && h < 21 ? 2 : 1];
+};
 function priceRows() {
-  const gridDays = data.grids[place.grid].days;
   return data.areas[place.area].rows.map(([u, p, lo, hi, k, risk]) => {
     const t = u * 1e3,
       d = dateKey(t),
       h = hourOf(t),
-      q = gridDays[d],
-      a = (data.fees[d] + q[h < 6 ? 0 : h >= 17 && h < 21 ? 2 : 1]) * 1.25 + place.sup / 100;
+      a = (data.fees[d] + gridTariff(d, h)) * 1.25 + place.sup / 100;
     // En prognose viser aldrig under 0 kr. Med afgifter og nettarif sker det kun få timer om året, mest solrige
     // sommerdage. En kendt pris vises, som den er, også hvis den er negativ.
     const total = spot => (k ? spot * 1.25 + a : Math.max(0, spot * 1.25 + a));
@@ -1081,15 +1086,11 @@ function drawReview() {
       '<p class="m">Den første måling kommer, når de rigtige priser for et døgn, der er lavet prognose for, bliver offentliggjort. Priserne for næste døgn kommer normalt først på eftermiddagen.</p>';
     return;
   }
-  const gridDays = data.grids[place.grid].days,
-    withTariff = ([u, p, lo, hi, a]) => {
+  const withTariff = ([u, p, lo, hi, a]) => {
       const t = u * 1e3,
         d = dateKey(t),
         h = hourOf(t),
-        q = gridDays[d] || Object.values(gridDays)[0],
-        x =
-          ((data.fees[d] ?? Object.values(data.fees)[0]) + q[h < 6 ? 0 : h >= 17 && h < 21 ? 2 : 1]) * 1.25 +
-          place.sup / 100;
+        x = ((data.fees[d] ?? Object.values(data.fees)[0]) + gridTariff(d, h)) * 1.25 + place.sup / 100;
       return { t, p: p * 1.25 + x, lo: lo * 1.25 + x, hi: hi * 1.25 + x, a: a * 1.25 + x };
     },
     hours = latest.rows.map(withTariff),
