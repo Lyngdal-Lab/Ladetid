@@ -50,20 +50,29 @@ Ladetid er et privat hobbyprojekt og dækker Danmark. Prognosen er et bud og kan
 
 ## Nyt i denne version (4000)
 
+FIND DIN BIL
+Skriv din bil under Steder, så finder appen selv batteriets størrelse. Der er over 250 elbilmodeller på listen, og det gør ikke noget, hvis du staver forkert. Nye modeller kommer på listen hver uge, og søgningen foregår på din telefon.
+
 FLERE LADEEFFEKTER
 Vælg mellem flere ladeeffekter med én eller tre faser, eller skriv selv den, din bil eller lader viser. Så passer tiden bedre, også hvis du lader med fx 5,2 kW.
 
-NETTARIFFER I HELE LANDET
-Under Om prognosen kan du se, hvad transporten af strøm koster hos netselskaberne, billigst øverst, vinter og sommer. Dit eget er markeret.
+BEDRE RÅD
+Appen foreslår kun at vente på en lavere pris, hvis der er nok at spare. Starter du opladningen nu, regner den fra lige nu og ikke fra timens begyndelse. Er det næste fredag og ikke i dag, står det nu tydeligt.
+
+HELE UGEN
+Bedste periode hver dag viser altid hele ugen, også når du har valgt, hvornår bilen skal være færdig.
 
 KENDT PRIS ELLER PROGNOSE I WIDGETTEN
 En stiplet streg viser, hvor de kendte priser holder op, og prognosen begynder. Den lille widget viser, når rådet bygger på en prognose.
 
+NETTARIFFER
+Har du TREFOR som netselskab, regner appen nu med, at den billige nattarif først begynder kl. 3. Under Om prognosen kan du se, hvad transporten af strøm koster hos netselskaberne, vinter og sommer. Dit eget er markeret.
+
 FIND DIT NETSELSKAB
 Svarer adresseopslaget ikke, foreslår appen de mulige netselskaber ud fra dit postnummer. Og det står tydeligere, at netselskabet ikke er det samme som dit elselskab.
 
-ELSELSKABETS TILLÆG
-Teksten forklarer nu bedre, hvad der skal stå i feltet. Nettariffen er allerede regnet med.
+RAMTE DEN?
+Under Om prognosen kan du nu se, hvor meget appen ramte ved siden af hvert af de seneste 14 døgn, også de dårlige.
 
 ## Besked til Apples kontrol (App Review Notes)
 
@@ -74,7 +83,7 @@ Ladetid helps private households in Denmark use electricity when it is cheapest.
 
 SETUP AND MAIN FEATURES
 No login or sample files are needed.
-- On the first screen, type "Algade 1, 4500" and tap "Find", or choose any company in the "Netselskab" list, for example Cerius. Then tap "Kom i gang".
+- On the first screen, type "Algade 1, 4500" and tap "Find", or choose any company in the "Netselskab" list, for example Cerius. Then tap "Kom i gang". The address lookup is an external service. If it does not answer, the app suggests the possible companies from the postal code.
 - The front page shows the current price, a graph of the whole week and the cheapest time. Tap an hour in the graph for details, or pinch to zoom.
 - Choose the number of hours and the deadline ("Færdig senest").
 - Optional: tap the list icon at the bottom right, then the settings icon next to a place, and search for a car, for example "Tesla Model 3", or type a battery size, for example 75. The car list is bundled with the app and updated from GitHub Pages. The search runs on the device. The front page then shows a slider for the current and the wanted battery percentage. The app does not connect to the car.
