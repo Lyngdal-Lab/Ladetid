@@ -141,7 +141,7 @@ struct MediumCard: View {
                 ZStack(alignment: .topLeading) {
                     Rectangle().fill(.clear).frame(width: 1).overlay {
                         GeometryReader { g in
-                            Path { p in p.move(to: CGPoint(x: 0.5, y: -9)); p.addLine(to: CGPoint(x: 0.5, y: g.size.height)) }
+                            Path { p in p.move(to: CGPoint(x: 0.5, y: -6)); p.addLine(to: CGPoint(x: 0.5, y: g.size.height)) }
                                 .stroke(.white.opacity(0.75), style: StrokeStyle(lineWidth: 1.2, dash: [3, 2.5]))
                         }
                     }

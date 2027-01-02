@@ -190,13 +190,13 @@ struct Hour: Identifiable {
     var hour: Int { dk.component(.hour, from: start) }
 }
 
-/// Tre timer samlet, til visningen "Døgn"
 /// Den første prognose efter de kendte priser. nil, hvis alt er kendt, eller alt er prognose. Dér står den stiplede streg i widgetten
 func firstForecast<T: Identifiable>(_ list: ArraySlice<T>, _ known: (T) -> Bool) -> T.ID? {
     guard let i = list.firstIndex(where: { !known($0) }), i > list.startIndex else { return nil }
     return list[i].id
 }
 
+/// Tre timer samlet, til visningen "Døgn"
 struct Block: Identifiable {
     let start: Date, end: Date, price: Double, known: Bool
     var id: Date { start }
