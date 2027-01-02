@@ -245,6 +245,15 @@ final class Tryk: XCTestCase {
         open(); XCTAssertEqual(own.value as? String, "5,2"); print("RESULTAT ladeeffekt: færdig")
     }
 
+    /// Widgetten i de tre visninger. Dage skal altid have den stiplede streg
+    func testFWidget() {
+        for (k, a) in [["-demo", "-widget", "-dage"], ["-demo", "-widget", "-doegn"], ["-demo", "-widget"]].enumerated() {
+            app.terminate(); app.launchArguments = a; app.launch()
+            XCTAssert(app.buttons["Døgn"].firstMatch.waitForExistence(timeout: 120)); sleep(6); shot("j\(k + 1)-widget")
+        }
+        print("RESULTAT widget: færdig")
+    }
+
     /// iPad, på begge leder. Kør med [ipad] i beskeden
     func testDPad() throws {
         continueAfterFailure = true
@@ -336,6 +345,11 @@ final class Tryk: XCTestCase {
         XCTAssertEqual(Snapshot(week, place: due, at: at(2, 7))!.best?.start, at(4, 2))
         // Midnat til sidst er "24", og et helt døgn må ikke stå som "00–00"
         XCTAssertEqual([timeSpan(at(1, 0), at(2, 0)), timeSpan(at(1, 20), at(2, 0)), timeSpan(at(1, 23), at(2, 5)), timeSpan(at(1, 5), at(2, 5))].map { $0.replacingOccurrences(of: "\u{2060}", with: "") }, ["00–24", "20–24", "23–05", "05–05 (24 t)"])
+        // Widgettens streg skal stå ved den første prognose, og kun når der også er kendte priser før den
+        struct K: Identifiable { let id: Int, known: Bool }
+        func mark(_ k: [Bool]) -> Int? { firstForecast(k.enumerated().map { K(id: $0.offset, known: $0.element) }.prefix(7)) { $0.known } }
+        XCTAssertEqual(mark([true, true, false, false]), 2); XCTAssertNil(mark([true, true])); XCTAssertNil(mark([false, false]))
+        XCTAssertNil(mark(Array(repeating: true, count: 7) + [false]))
         // Skiftet 1. april: hver time får tariffen for sin egen dato, også i ugen med sommertid. Oversigten må ikke kunne vælte priserne
         let fixed = #""updated":"","areas":{},"fees":{"2027-03-27":0,"2027-03-28":0,"2027-03-31":0,"2027-04-01":0},"grids":{"g":{"name":"G","days":{"2027-03-27":[1,3,9],"2027-03-28":[1,3,9],"2027-03-31":[1,3,9],"2027-04-01":[1,2,4]}}}"#
         let shift = try! JSONDecoder().decode(Forecast.self, from: Data("{\(fixed),\"tariffs\":{\"winter\":5}}".utf8))

@@ -94,17 +94,17 @@ struct MediumCard: View {
             HStack(spacing: 0) {
                 if mode == .blocks {
                     ForEach(s.blocks) { b in
-                        column(timeSpan(b.start, b.end), b.price, known: b.known,
+                        column(timeSpan(b.start, b.end), b.price, known: b.known, change: b.id == firstForecast(s.blocks.prefix(7), \.known),
                                best: s.best.map { $0.start < b.end && b.start < $0.end } ?? false)
                     }
                 } else if mode == .hours {
                     ForEach(s.hours.prefix(7)) { h in
-                        column(h.id == s.hours[0].id ? "Nu" : two(h.hour), h.price, known: h.known,
+                        column(h.id == s.hours[0].id ? "Nu" : two(h.hour), h.price, known: h.known, change: h.id == firstForecast(s.hours.prefix(7), \.known),
                                best: s.best.map { $0.hour <= h.start && h.start < $0.end } ?? false)
                     }
                 } else {
                     ForEach(s.days.prefix(7)) { d in
-                        column(dayName(d.start, from: s.date, short: true).capFirst, d.price, known: d.known,
+                        column(dayName(d.start, from: s.date, short: true).capFirst, d.price, known: d.known, change: d.id == firstForecast(s.days.prefix(7), \.known),
                                best: s.best.map { dk.isDate($0.start, inSameDayAs: d.start) } ?? false)
                     }
                 }
@@ -123,18 +123,34 @@ struct MediumCard: View {
         .monospacedDigit()
     }
 
-    /// Én kolonne: tid, symbol og pris. Prognoser er lidt svagere end kendte priser; ladetidspunktet får en lys ramme.
-    func column(_ title: String, _ price: Double, known: Bool, best: Bool) -> some View {
+    /// Én kolonne: tid, symbol og pris. Prognosen begynder ved en stiplet streg, som i grafen i appen, og står med tyndere skrift.
+    /// Ladetidspunktet får en lys ramme.
+    func column(_ title: String, _ price: Double, known: Bool, change: Bool, best: Bool) -> some View {
         let l = Level(price)
         return VStack(spacing: 3) {
             Text(title).font(.system(size: 11, weight: .semibold)).opacity(best ? 1 : 0.7)
             Image(systemName: best ? "powerplug.fill" : l.symbol).font(.system(size: 15)).foregroundStyle(best ? .white : l.color).frame(height: 18)
-            Text(kr(price)).font(.system(size: 13, weight: .semibold)).opacity(known || best ? 1 : 0.8)
+            Text(kr(price)).font(.system(size: 13, weight: known ? .semibold : .regular)).opacity(known || best ? 1 : 0.85)
         }
         .lineLimit(1).minimumScaleFactor(0.8)
         .frame(maxWidth: .infinity)
         .padding(.vertical, 4)
         .background(.white.opacity(best ? 0.18 : 0), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(alignment: .topLeading) {
+            if change {
+                ZStack(alignment: .topLeading) {
+                    Rectangle().fill(.clear).frame(width: 1).overlay {
+                        GeometryReader { g in
+                            Path { p in p.move(to: CGPoint(x: 0.5, y: -9)); p.addLine(to: CGPoint(x: 0.5, y: g.size.height)) }
+                                .stroke(.white.opacity(0.75), style: StrokeStyle(lineWidth: 1.2, dash: [3, 2.5]))
+                        }
+                    }
+                    Text("Prognose").font(.system(size: 9, weight: .semibold)).opacity(0.85).fixedSize().offset(x: 5, y: -10)
+                }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title): \(kr(price)) kroner\(known ? "" : ", prognose")\(best ? ", bedste ladetid" : "")")
     }
 
     func tab(_ title: String, _ m: Mode) -> some View {
@@ -163,7 +179,11 @@ struct SmallCard: View {
             Spacer()
             if let b = s.best {
                 Label("Lad \(dayName(b.start, from: s.date))", systemImage: "powerplug.fill").labelStyle(Tight()).font(.system(size: 13, weight: .medium))
-                Text("kl. \(b.span)").font(.system(size: 17, weight: .semibold))
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    Text("kl. \(b.span)").font(.system(size: 17, weight: .semibold))
+                    if !b.known { Text("prognose").font(.system(size: 11, weight: .medium)).opacity(0.75) }
+                }
+                .lineLimit(1).minimumScaleFactor(0.7)
             }
         }
         .foregroundStyle(.white)
