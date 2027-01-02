@@ -337,15 +337,15 @@ final class Tryk: XCTestCase {
         // Midnat til sidst er "24", og et helt døgn må ikke stå som "00–00"
         XCTAssertEqual([timeSpan(at(1, 0), at(2, 0)), timeSpan(at(1, 20), at(2, 0)), timeSpan(at(1, 23), at(2, 5)), timeSpan(at(1, 5), at(2, 5))].map { $0.replacingOccurrences(of: "\u{2060}", with: "") }, ["00–24", "20–24", "23–05", "05–05 (24 t)"])
         // Skiftet 1. april: hver time får tariffen for sin egen dato, også i ugen med sommertid. Oversigten må ikke kunne vælte priserne
-        let rest = #""updated":"","areas":{},"fees":{"2027-03-27":0,"2027-03-28":0,"2027-03-31":0,"2027-04-01":0},"grids":{"g":{"name":"G","days":{"2027-03-27":[1,3,9],"2027-03-28":[1,3,9],"2027-03-31":[1,3,9],"2027-04-01":[1,2,4]}}}"#
-        let shift = try! JSONDecoder().decode(Forecast.self, from: Data("{\(rest),\"tariffs\":{\"winter\":5}}".utf8))
+        let fixed = #""updated":"","areas":{},"fees":{"2027-03-27":0,"2027-03-28":0,"2027-03-31":0,"2027-04-01":0},"grids":{"g":{"name":"G","days":{"2027-03-27":[1,3,9],"2027-03-28":[1,3,9],"2027-03-31":[1,3,9],"2027-04-01":[1,2,4]}}}"#
+        let shift = try! JSONDecoder().decode(Forecast.self, from: Data("{\(fixed),\"tariffs\":{\"winter\":5}}".utf8))
         XCTAssert(shift.tariffs.isEmpty)
         func local(_ m: Int, _ d: Int, _ h: Int) -> Double? {
             shift.addition(Place(grid: "g"), at: dk.date(from: DateComponents(year: 2027, month: m, day: d, hour: h))!).map { $0 / 1.25 }
         }
         XCTAssertEqual([local(3, 31, 18), local(3, 31, 23), local(4, 1, 0), local(4, 1, 12), local(4, 1, 18)], [9, 3, 1, 2, 4])
         XCTAssertEqual([local(3, 27, 5), local(3, 28, 1), local(3, 28, 3), local(3, 28, 6), local(3, 28, 17)], [1, 1, 1, 3, 9])
-        let good = try! JSONDecoder().decode(Forecast.self, from: Data("{\(rest),\"tariffs\":{\"winter\":{\"day\":\"\",\"rows\":[{\"n\":\"G\",\"g\":[\"g\"],\"p\":[1,2,3],\"avg\":2,\"note\":\"\"}]}}}".utf8))
+        let good = try! JSONDecoder().decode(Forecast.self, from: Data("{\(fixed),\"tariffs\":{\"winter\":{\"day\":\"\",\"rows\":[{\"n\":\"G\",\"g\":[\"g\"],\"p\":[1,2,3],\"avg\":2,\"note\":\"\"}]}}}".utf8))
         XCTAssertEqual(good.tariffs["winter"]?.rows.first?.p, [1, 2, 3])
         // Nettarif: de almindelige tider, og et netselskab med egne tider, hvor den lave først begynder kl. 3 (TREFOR)
         let usual = Forecast.Grid(name: "", days: ["d": [1, 2, 3]])
