@@ -302,7 +302,7 @@ select {
   line-height: 44px;
   margin-top: 4px;
 }
-#sup {
+#own, #sup {
   font: inherit;
   font-weight: 600;
   color: inherit;
@@ -829,7 +829,8 @@ th + th {
 <form id="fform" hidden><label for="fadr">Vej, husnummer og postnummer</label>
 <div><input id="fadr" autocomplete="off" autocapitalize="words" enterkeyhint="search" placeholder="Algade 1, 4500"><button>Find</button></div>
 <p id="fres" class="m" role="status">Adressen sendes til Green Power Denmark for at finde netselskabet. Appen gemmer den ikke.</p></form>
-<div class="row"><label for="kw">Ladeeffekt</label><select id="kw"><option value="2.3">2,3 kW</option><option value="3.7">3,7 kW</option><option value="7.4">7,4 kW</option><option value="11">11 kW</option><option value="22">22 kW</option></select></div>
+<div class="row"><label for="kw">Ladeeffekt</label><select id="kw"><optgroup label="1 fase"><option value="2.3">2,3 kW · 10 A</option><option value="3.7">3,7 kW · 16 A</option><option value="7.4">7,4 kW · 32 A</option></optgroup><optgroup label="3 faser"><option value="4.1">4,1 kW · 6 A</option><option value="5.5">5,5 kW · 8 A</option><option value="6.9">6,9 kW · 10 A</option><option value="11">11 kW · 16 A</option><option value="22">22 kW · 32 A</option></optgroup><option value="own">Skriv selv</option></select></div>
+<div class="row" id="ownrow" hidden><label for="own">Din effekt i kW<br><span class="m">Det, bilen eller laderen viser</span></label><input id="own" type="number" inputmode="decimal" min="1" max="50" step="any" placeholder="5,2"></div>
 <div class="row"><label for="sup">Elselskabets tillæg<br><span class="m">øre/kWh inkl. moms</span></label><input id="sup" type="number" inputmode="decimal" min="0" max="200" step="any" placeholder="0"></div>
 <button id="done">Færdig</button><button id="del" hidden>Fjern stedet</button></section>
 <!-- Bedste tidspunkt at lade. Udfyldes af draw() -->
@@ -1853,6 +1854,11 @@ const settingTexts = () => {
 // Sætter det valgte steds værdier ind i felterne
 function fillSettings() {
   for (const k of ['name', 'area', 'grid', 'kw']) $(k).value = place[k];
+  // Et tal, der ikke er på listen, er skrevet selv
+  const listed = $('kw').value == place.kw;
+  if (!listed) $('kw').value = 'own';
+  $('own').value = listed ? '' : place.kw;
+  $('ownrow').hidden = listed;
   $('sup').value = place.sup || '';
   resetFind();
   settingTexts();
@@ -1932,12 +1938,29 @@ $('name').onchange = e => {
 for (const k of ['area', 'grid', 'kw', 'sup'])
   $(k).onchange = e => {
     const v = e.target.value;
+    if (k == 'kw') {
+      $('ownrow').hidden = v != 'own';
+      if (v == 'own') {
+        $('own').value = place.kw;
+        return $('own').focus();
+      }
+    }
     place[k] = k == 'kw' ? +v : k == 'sup' ? Math.max(0, +v || 0) : v;
     if (k == 'grid') chosenGrid();
     savePlaces();
     drawInfo();
     draw();
   };
+
+// Ladeeffekten, når man skriver den selv. Et tal uden for 1-50 kW bruges ikke
+$('own').onchange = e => {
+  const v = +e.target.value;
+  if (!(v >= 1 && v <= 50)) return (e.target.value = place.kw);
+  place.kw = v;
+  savePlaces();
+  drawInfo();
+  draw();
+};
 
 // --- Find netselskab ud fra adressen ---
 // Green Power Denmarks gratis opslag (elnet.dk) svarer fx {name: "Dinel A/S", def: "232"}. def er netområdets nummer.
