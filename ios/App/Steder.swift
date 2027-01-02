@@ -227,7 +227,8 @@ struct BatteryField: View {
 /// Ladeeffekten: de almindelige valg, eller et tal, man selv skriver, fx 5,2 kW
 struct CarPicker: View {
     @Binding var kw: Double
-    @State private var own = false, text = ""
+    @State private var own = false
+    @State private var text = ""
     /// (kW, ampere). Effekten er 230 V gange ampere gange antal faser
     static let one: [(kw: Double, amp: Int)] = [(2.3, 10), (3.7, 16), (7.4, 32)]
     static let three: [(kw: Double, amp: Int)] = [(4.1, 6), (5.5, 8), (6.9, 10), (11, 16), (22, 32)]
