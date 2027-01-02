@@ -224,12 +224,45 @@ struct BatteryField: View {
     }
 }
 
+/// Ladeeffekten: de almindelige valg, eller et tal, man selv skriver, fx 5,2 kW
 struct CarPicker: View {
     @Binding var kw: Double
+    @State private var own = false, text = ""
+    /// (kW, ampere). Effekten er 230 V gange ampere gange antal faser
+    static let one: [(kw: Double, amp: Int)] = [(2.3, 10), (3.7, 16), (7.4, 32)]
+    static let three: [(kw: Double, amp: Int)] = [(4.1, 6), (5.5, 8), (6.9, 10), (11, 16), (22, 32)]
+    static let limits = 1.0...50.0
+    /// "5,2" eller "5.2". nil, hvis det ikke kan være en ladeeffekt
+    static func parse(_ t: String) -> Double? {
+        Double(t.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")).flatMap { limits.contains($0) ? $0 : nil }
+    }
+    func number(_ x: Double) -> String { x.formatted(.number.locale(Locale(identifier: "da_DK"))) }
+    func options(_ list: [(kw: Double, amp: Int)]) -> some View { ForEach(list, id: \.kw) { Text("\(number($0.kw)) kW · \($0.amp) A").tag($0.kw) } }
+
     var body: some View {
-        Picker("Elbilens ladeeffekt", selection: $kw) {
+        Picker("Ladeeffekt", selection: Binding(get: { own ? -1 : kw }, set: { new in
+            own = new < 0
+            if own { text = kw > 0 ? number(kw) : "" } else { kw = new }
+        })) {
             Text("Ingen elbil").tag(0.0)
-            ForEach([2.3, 3.7, 7.4, 11, 22], id: \.self) { Text("\($0.formatted(.number.locale(Locale(identifier: "da_DK")))) kW").tag($0) }
+            Section("1 fase") { options(Self.one) }
+            Section("3 faser") { options(Self.three) }
+            Text("Skriv selv").tag(-1.0)
+        }
+        .accessibilityIdentifier("ladeeffekt")
+        // Et tal, der ikke er på listen, er skrevet selv
+        .onAppear { if kw > 0, !(Self.one + Self.three).contains(where: { $0.kw == kw }) { own = true; text = number(kw) } }
+        if own {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text("Din effekt")
+                    TextField("Fx 5,2", text: $text).keyboardType(.decimalPad).multilineTextAlignment(.trailing).accessibilityIdentifier("egeneffekt")
+                        .onChange(of: text) { if let x = Self.parse(text) { kw = x } }
+                    Text("kW").foregroundStyle(.secondary)
+                }
+                Text(text.isEmpty || Self.parse(text) != nil ? "Brug det tal, bilen eller laderen viser, mens den lader." : "Skriv et tal mellem 1 og 50.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
         }
     }
 }

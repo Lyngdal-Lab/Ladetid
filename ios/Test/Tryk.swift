@@ -223,6 +223,28 @@ final class Tryk: XCTestCase {
         XCTAssert(app.descendants(matching: .any)["batteri-til"].firstMatch.exists, "Batteriet kom ikke på forsiden")
     }
 
+    /// Ladeeffekten: et valg fra listen, og et tal man selv skriver. Tallet skal også være der bagefter
+    func testEEffekt() {
+        continueAfterFailure = false
+        app.launchArguments = ["-to-steder"]; app.launch()
+        func open() {
+            XCTAssert(app.buttons["Steder"].firstMatch.waitForExistence(timeout: 120)); sleep(4)
+            app.buttons["Steder"].firstMatch.tap(); sleep(2); app.buttons["Indstillinger for Hjemme"].firstMatch.tap(); sleep(3)
+            for _ in 0..<4 where !pick.isHittable { app.swipeUp(velocity: .slow); sleep(2) }
+        }
+        func save() { app.buttons["Gem"].firstMatch.tap(); sleep(2); app.buttons["Færdig"].firstMatch.tap(); sleep(3) }
+        func need(_ kwh: String) -> Bool { app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Ca. \(kwh) kWh")).firstMatch.waitForExistence(timeout: 20) }
+        var pick: XCUIElement { app.buttons["ladeeffekt"].firstMatch }
+        open(); pick.tap(); sleep(2); shot("h1-liste")
+        app.buttons["5,5 kW · 8 A"].firstMatch.tap(); sleep(2); save(); XCTAssert(need("22"), "4 timer med 5,5 kW")
+        open(); pick.tap(); sleep(2); app.buttons["Skriv selv"].firstMatch.tap(); sleep(2)
+        let own = app.textFields["egeneffekt"].firstMatch
+        XCTAssertEqual(own.value as? String, "5,5"); own.tap(); sleep(3)
+        own.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3)); sleep(2); own.typeText("5,2"); sleep(5); shot("h2-selv"); save()
+        XCTAssert(need("21"), "4 timer med 5,2 kW"); shot("h3-forside")
+        open(); XCTAssertEqual(own.value as? String, "5,2"); print("RESULTAT ladeeffekt: færdig")
+    }
+
     /// iPad, på begge leder. Kør med [ipad] i beskeden
     func testDPad() throws {
         continueAfterFailure = true
