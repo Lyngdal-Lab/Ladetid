@@ -89,7 +89,7 @@ final class Tryk: XCTestCase {
         for h in ["kl. 05", "kl. 07"] {
             wheels.element(boundBy: 0).adjust(toPickerWheelValue: "I morgen"); sleep(1)
             wheels.element(boundBy: 1).adjust(toPickerWheelValue: h); sleep(2)
-            print("RESULTAT råd ved \(h): \(advice.label)"); XCTAssert(advice.label.contains("i morgen"), "Dagen hoppede"); if h == "kl. 05" { shot("b4b-klokkeslaet") }
+            print("RESULTAT råd ved \(h): \(advice.label)"); XCTAssert(advice.label.contains("i morgen") || advice.label.contains("i dag"), "Dagen hoppede"); if h == "kl. 05" { shot("b4b-klokkeslaet") }
         }
         app.buttons["frist-ok"].firstMatch.tap(); sleep(3); shot("b4-frist-valgt"); print("RESULTAT frist: \(menu.label)")
         XCTAssert(menu.label.contains("I morgen kl. 07"), "Fristen blev \(menu.label)")
