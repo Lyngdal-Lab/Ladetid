@@ -50,20 +50,20 @@ Ladetid er et privat hobbyprojekt og dækker Danmark. Prognosen er et bud og kan
 
 ## Nyt i denne version (4000)
 
-FIND DIN BIL
-Skriv din bil under Steder, så finder appen selv batteriets størrelse. Der er over 250 elbilmodeller på listen, og det gør ikke noget, hvis du staver forkert. Nye modeller kommer på listen hver uge, og søgningen foregår på din telefon.
+FLERE LADEEFFEKTER
+Vælg mellem flere ladeeffekter med én eller tre faser, eller skriv selv den, din bil eller lader viser. Så passer tiden bedre, også hvis du lader med fx 5,2 kW.
 
-BEDRE RÅD
-Appen foreslår kun at vente på en lavere pris, hvis der er nok at spare. Starter du opladningen nu, regner den fra lige nu og ikke fra timens begyndelse. Er det næste fredag og ikke i dag, står det nu tydeligt. Et helt døgn står som 00–24.
+NETTARIFFER I HELE LANDET
+Under Om prognosen kan du se, hvad transporten af strøm koster hos netselskaberne, billigst øverst, vinter og sommer. Dit eget er markeret.
 
-HELE UGEN
-Bedste periode hver dag viser altid hele ugen, også når du har valgt, hvornår bilen skal være færdig.
+KENDT PRIS ELLER PROGNOSE I WIDGETTEN
+En stiplet streg viser, hvor de kendte priser holder op, og prognosen begynder. Den lille widget viser, når rådet bygger på en prognose.
 
-NETTARIF
-Har du TREFOR som netselskab, regner appen nu med, at den billige nattarif først begynder kl. 3.
+FIND DIT NETSELSKAB
+Svarer adresseopslaget ikke, foreslår appen de mulige netselskaber ud fra dit postnummer. Og det står tydeligere, at netselskabet ikke er det samme som dit elselskab.
 
-RAMTE DEN?
-Under Om prognosen kan du nu se, hvor meget appen ramte ved siden af hvert af de seneste 14 døgn, også de dårlige.
+ELSELSKABETS TILLÆG
+Teksten forklarer nu bedre, hvad der skal stå i feltet. Nettariffen er allerede regnet med.
 
 ## Besked til Apples kontrol (App Review Notes)
 
