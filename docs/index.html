@@ -766,6 +766,33 @@ th {
   color: var(--mut);
   font-weight: 500;
 }
+#tar td,
+#tar th {
+  padding: 4px 2px;
+}
+#tar td + td,
+#tar th + th {
+  width: 56px;
+  text-align: center;
+}
+#tar b {
+  display: block;
+  padding: 6px 0;
+  border-radius: 7px;
+  color: #fff;
+  font-weight: 600;
+}
+#tar small {
+  display: block;
+  color: var(--mut);
+  font-size: 12px;
+}
+#tar .me td:first-child {
+  font-weight: 700;
+}
+#tar .me small {
+  font-weight: 400;
+}
 td:last-child:not(:first-child),
 th:last-child {
   text-align: right;
@@ -865,6 +892,7 @@ th + th {
 <h2 style="margin:26px 4px 0">Bag om prognosen</h2>
 <details class="sec tx" open><summary>Kan det betale sig at vente?</summary><div id="wait"></div></details>
 <details class="sec"><summary>Hvor god er prognosen generelt?</summary><p class="m" id="acct" style="margin-top:8px"></p><table id="acc"></table></details>
+<details class="sec" id="tarsec" hidden><summary>Nettariffer i hele landet</summary><div class="seg full" id="tarseg" style="margin-top:12px"><button data-s="winter">Vinter</button><button data-s="summer">Sommer</button></div><p class="m" id="tarp" style="margin-top:10px"></p><table id="tar"></table><p class="m" style="margin-top:10px">Nettariffen er det, det koster at få strømmen frem til dig. Høj gælder resten af døgnet, også sent om aftenen. Listen er sorteret efter gennemsnittet over døgnet. Man kan ikke selv vælge netselskab, for det følger adressen. Energinets tariffer og elafgiften er ens for alle og ikke med her.</p><p class="m" style="margin-top:8px">Tallene hentes hver dag fra Energinet. Står der fx "sommer 2026", er de nye priser ikke meldt ud endnu.</p></details>
 <details class="sec"><summary>Hvad har modellen lært?</summary><p class="m" id="l" style="margin-top:8px"></p><table><thead><tr><th>Afprøvet</th><th>Resultat</th><th>Forbedring</th></tr></thead><tbody id="src"></tbody></table><p class="m" style="margin-top:8px">Tallene gælder kun beslutningstræerne. Et lille plus er ikke nok: en kilde skal give mindst 1 % og hjælpe i de fleste perioder. Står der "Fravalgt i træerne", kan LEAR stadig bruge kilden.</p></details>
 <details class="sec tx"><summary>Hvordan bliver prisen forudsagt?</summary>
 <p>Priserne for i dag og i morgen er rigtige priser fra elbørsen, når de er offentliggjort omkring kl. 13. Resten af ugen er et bedste bud fra to maskinlæringsmodeller, og i blæsevejr hjælper en tredje. De er trænet på timepriser siden januar 2024 og bliver trænet forfra ved hver prognose.</p>
@@ -2259,7 +2287,36 @@ const loadData = () =>
     draw();
   });
 }
+// Nettariffer i hele landet: tariff_overview() i forecast.py. Farven følger prisen og ikke kolonnen
+let tariffSeason = null;
+function drawTariffs() {
+  const all = data.tariffs || {};
+  $('tarsec').hidden = !(all.winter && all.summer);
+  if ($('tarsec').hidden) return;
+  const month = +dateKey(Date.now()).slice(5, 7),
+    season = tariffSeason || (month >= 4 && month <= 9 ? 'summer' : 'winter'),
+    rows = all[season].rows,
+    mine = rows.findIndex(r => r.g.includes(place.grid)),
+    color = x => (x < 15 ? '#2a7f4d' : x < 30 ? '#587a33' : x < 60 ? '#806b1f' : x < 100 ? '#99541a' : '#9e3329'),
+    line = (r, own) =>
+      `<tr${own || r == rows[mine] ? ' class="me"' : ''}><td>${r.n}${[own, r.note].filter(Boolean).length ? `<small>${[own, r.note].filter(Boolean).join(', ')}</small>` : ''}</td>${r.p.map(x => `<td><b style="background:${color(x)}">${Math.round(x)}</b></td>`).join('')}</tr>`;
+  document.querySelectorAll('#tarseg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s == season));
+  $('tarp').textContent = (season == 'winter' ? '1. oktober til 31. marts' : '1. april til 30. september') + ', øre/kWh med moms. Billigst øverst.';
+  $('tar').innerHTML =
+    '<thead><tr><th>Netselskab</th><th>Lav<br>00–06</th><th>Høj<br>dag</th><th>Spids<br>17–21</th></tr></thead><tbody>' +
+    (mine < 0 ? '' : line(rows[mine], `Dit netselskab, nr. ${mine + 1} af ${rows.length}`)) +
+    rows.map(r => line(r)).join('') +
+    '</tbody>';
+}
+document.querySelectorAll('#tarseg button').forEach(
+  b =>
+    (b.onclick = () => {
+      tariffSeason = b.dataset.s;
+      drawTariffs();
+    }),
+);
 function drawInfo() {
+  drawTariffs();
   const areaData = data.areas[place.area],
     firstForecastRow = areaData.nx || areaData.rows.find(r => !r[4]),
     forecastDay = firstForecastRow
