@@ -373,7 +373,12 @@ extension Window {
     /// Den hele time, perioden begynder i. Til grafen, som har én plads pr. time
     var hour: Date { dk.dateInterval(of: .hour, for: start)!.start }
     /// "13–17", eller "00.40–09.40", når man starter nu. De usynlige tegn om stregen sørger for, at tidsrummet ikke bliver delt på to linjer
-    var span: String { "\(clock(start))\u{2060}–\u{2060}\(clock(end))" }
+    var span: String { timeSpan(start, end) }
+}
+/// Midnat til sidst skrives "24", så "00–24" er hele døgnet. Lades der et helt døgn fra et andet tidspunkt, står det til sidst: "05–05 (24 t)"
+func timeSpan(_ start: Date, _ end: Date) -> String {
+    let to = clock(end), whole = end.timeIntervalSince(start) >= 86000
+    return "\(clock(start))\u{2060}–\u{2060}\(to == "00" ? "24" : to)" + (whole && to != "00" ? " (24 t)" : "")
 }
 
 extension String {

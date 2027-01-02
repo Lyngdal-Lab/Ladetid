@@ -312,6 +312,8 @@ final class Tryk: XCTestCase {
         let week = forecast { (26..<30).contains($0) ? 1 : (98..<102).contains($0) ? 0.5 : 2 }  // billigst dag 4, næstbilligst i nat
         XCTAssertEqual(Snapshot(week, place: Place(), at: at(0, 12))!.best?.start, at(4, 2)); XCTAssertEqual(Snapshot(week, place: due, at: at(0, 12))!.best?.start, at(1, 2))
         XCTAssertEqual(Snapshot(week, place: due, at: at(2, 7))!.best?.start, at(4, 2))
+        // Midnat til sidst er "24", og et helt døgn må ikke stå som "00–00"
+        XCTAssertEqual([timeSpan(at(1, 0), at(2, 0)), timeSpan(at(1, 20), at(2, 0)), timeSpan(at(1, 23), at(2, 5)), timeSpan(at(1, 5), at(2, 5))].map { $0.replacingOccurrences(of: "\u{2060}", with: "") }, ["00–24", "20–24", "23–05", "05–05 (24 t)"])
         // Nettarif: de almindelige tider, og et netselskab med egne tider, hvor den lave først begynder kl. 3 (TREFOR)
         let usual = Forecast.Grid(name: "", days: ["d": [1, 2, 3]])
         XCTAssertEqual([0, 5, 6, 16, 17, 20, 21, 23].map { usual.tariff("d", $0) }, [1, 1, 2, 2, 3, 3, 2, 2]); XCTAssertNil(usual.tariff("x", 0))

@@ -592,14 +592,14 @@ struct GraphCard: View {
     /// Kun når der er risiko. Højst to perioder, så linjen bliver kort
     var warning: String? {
         let b = s.riskBlocks.map { r in
-            "\(dayNameLong(s.hours[r.lowerBound].start, from: s.date)) kl. \(two(s.hours[r.lowerBound].hour))–\(two((s.hours[r.upperBound].hour + 1) % 24))"
+            "\(dayNameLong(s.hours[r.lowerBound].start, from: s.date)) kl. \(two(s.hours[r.lowerBound].hour))–\(two(s.hours[r.upperBound].hour + 1))"
         }
         if b.isEmpty { return nil }
         return "Risiko for over 4 kr " + b.prefix(2).joined(separator: " og ") + (b.count > 2 ? " og senere på ugen" : "") + ". Cirka hver anden advarsel holder stik."
     }
     /// Teksten over grafen, når en periode er valgt i tabellen
     func focusText(_ h: [Hour]) -> String {
-        let name = dayNameLong(h[0].start, from: s.date).capFirst, end = (h.last!.hour + 1) % 24
+        let name = dayNameLong(h[0].start, from: s.date).capFirst, end = h.last!.hour + 1
         return "\(name) kl. \(two(h[0].hour))–\(two(end)), " + (h.allSatisfy(\.known) ? "kendt pris" : "prognose, sandsynligvis \(kr(mean(h, \.lo)))–\(kr(mean(h, \.hi)))")
     }
     func mean(_ h: [Hour], _ k: KeyPath<Hour, Double>) -> Double { h.map { $0[keyPath: k] }.reduce(0, +) / Double(h.count) }

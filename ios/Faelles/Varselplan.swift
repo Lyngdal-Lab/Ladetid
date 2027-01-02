@@ -20,7 +20,7 @@ func notices(_ f: Forecast, place: Place, good: Bool, high: Bool, limit: Double,
     var out: [Notice] = []
     /// "i nat kl. 00–06", set fra det øjeblik, varslet kommer
     func when(_ start: Date, _ end: Date) -> String {
-        let fire = noticeTime(start), span = "\(two(dk.component(.hour, from: start)))–\(two(dk.component(.hour, from: end)))"
+        let fire = noticeTime(start), span = timeSpan(start, end).replacingOccurrences(of: "\u{2060}", with: "")
         let night = dk.component(.hour, from: start) < 6 || dk.component(.hour, from: start) >= 22
         return (night ? "i nat" : dk.isDate(start, inSameDayAs: fire) ? "i dag" : "i morgen") + " kl. " + span
     }

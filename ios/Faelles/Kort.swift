@@ -94,7 +94,7 @@ struct MediumCard: View {
             HStack(spacing: 0) {
                 if mode == .blocks {
                     ForEach(s.blocks) { b in
-                        column("\(two(dk.component(.hour, from: b.start)))–\(two(dk.component(.hour, from: b.end)))", b.price, known: b.known,
+                        column(timeSpan(b.start, b.end), b.price, known: b.known,
                                best: s.best.map { $0.start < b.end && b.start < $0.end } ?? false)
                     }
                 } else if mode == .hours {
