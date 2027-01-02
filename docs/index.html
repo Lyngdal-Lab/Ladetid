@@ -831,7 +831,7 @@ th + th {
 <p id="fres" class="m" role="status">Adressen sendes til Green Power Denmark for at finde netselskabet. Appen gemmer den ikke.</p></form>
 <div class="row"><label for="kw">Ladeeffekt</label><select id="kw"><optgroup label="1 fase"><option value="2.3">2,3 kW · 10 A</option><option value="3.7">3,7 kW · 16 A</option><option value="7.4">7,4 kW · 32 A</option></optgroup><optgroup label="3 faser"><option value="4.1">4,1 kW · 6 A</option><option value="5.5">5,5 kW · 8 A</option><option value="6.9">6,9 kW · 10 A</option><option value="11">11 kW · 16 A</option><option value="22">22 kW · 32 A</option></optgroup><option value="own">Skriv selv</option></select></div>
 <div class="row" id="ownrow" hidden><label for="own">Din effekt i kW<br><span class="m">Det, bilen eller laderen viser</span></label><input id="own" type="number" inputmode="decimal" min="1" max="50" step="any" placeholder="5,2"></div>
-<div class="row"><label for="sup">Elselskabets tillæg<br><span class="m">øre/kWh inkl. moms</span></label><input id="sup" type="number" inputmode="decimal" min="0" max="200" step="any" placeholder="0"></div>
+<div class="row"><label for="sup">Elselskabets tillæg<br><span class="m">øre/kWh inkl. moms. Nettariffen er allerede med</span></label><input id="sup" type="number" inputmode="decimal" min="0" max="200" step="any" placeholder="0"></div>
 <button id="done">Færdig</button><button id="del" hidden>Fjern stedet</button></section>
 <!-- Bedste tidspunkt at lade. Udfyldes af draw() -->
 <section class="hero"><p id="ex" hidden style="margin:0 0 10px"></p><p class="s" id="k">Bedste tidspunkt at lade</p><h1 id="h">&nbsp;</h1>
