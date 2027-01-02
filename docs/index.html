@@ -1875,7 +1875,7 @@ const settingTexts = () => {
   $('seth').textContent = saved.ok ? 'Indstillinger for ' + place.name : 'Velkommen til Ladetid';
   $('setm').textContent =
     (saved.ok ? '' : 'Vælg, hvor du bor, og hvordan du lader. ') +
-    'Netselskabet står på elregningen, eller find det med adressen. Valgene gemmes kun på denne telefon.';
+    'Netselskabet ejer ledningerne og er ikke det samme som dit elselskab, fx Andel Energi, Norlys eller OK. Det står på elregningen, eller find det med adressen. Valgene gemmes kun på denne telefon.';
   $('del').hidden = saved.list.length < 2;
   $('del').textContent = 'Fjern ' + place.name;
 };
