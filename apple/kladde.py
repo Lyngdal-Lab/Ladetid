@@ -77,3 +77,4 @@ print("TJEK:", w["data"]["attributes"]["versionString"], w["data"]["attributes"]
 # Version 1.2 lagt i kladden 30.12.2026
 # Version 1.3 lagt i kladden 1.1.2027
 # Version 1.4 lagt i kladden 1.1.2027
+# Version 1.5 lagt i kladden 2.1.2027

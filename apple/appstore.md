@@ -26,7 +26,7 @@ SE HELE UGEN
 Dagens priser er de rigtige priser fra elbørsen. Morgendagens priser kommer i løbet af eftermiddagen. Resten af ugen er en prognose, som blandt andet bygger på vejrudsigten og det forventede elforbrug.
 
 FIND DEN BILLIGSTE LADETID
-Vælg, hvor mange timer bilen skal lade, eller fra hvilken til hvilken procent, og hvornår den senest skal være klar. Så finder appen det billigste tidsrum. Har du ikke elbil, finder den det billigste tidspunkt til vask, opvask og tørretumbling.
+Vælg, hvor mange timer bilen skal lade, eller fra hvilken til hvilken procent, og hvornår den senest skal være klar. Så finder appen det billigste tidsrum. Søg din bil frem, så kender appen selv batteriets størrelse. Har du ikke elbil, finder den det billigste tidspunkt til vask, opvask og tørretumbling.
 
 DIN PRIS, IKKE KUN SPOTPRISEN
 Prisen er med moms, afgifter og dit netselskabs tarif. Skriv din adresse, så finder appen netselskabet. Du kan selv lægge elselskabets tillæg til. Abonnementer er ikke med.
@@ -54,7 +54,10 @@ FIND DIN BIL
 Skriv din bil under Steder, så finder appen selv batteriets størrelse. Der er over 250 elbilmodeller på listen, og det gør ikke noget, hvis du staver forkert. Nye modeller kommer på listen hver uge, og søgningen foregår på din telefon.
 
 BEDRE RÅD
-Appen foreslår kun at vente på en lavere pris, hvis der er nok at spare. Er det næste fredag og ikke i dag, står det nu tydeligt i widgetten.
+Appen foreslår kun at vente på en lavere pris, hvis der er nok at spare. Starter du opladningen nu, regner den fra lige nu og ikke fra timens begyndelse. Er det næste fredag og ikke i dag, står det nu tydeligt.
+
+HELE UGEN
+Bedste periode hver dag viser altid hele ugen, også når du har valgt, hvornår bilen skal være færdig.
 
 RAMTE DEN?
 Under Om prognosen kan du nu se, hvor meget appen ramte ved siden af hvert af de seneste 14 døgn, også de dårlige.
@@ -71,7 +74,7 @@ No login or sample files are needed.
 - On the first screen, type "Algade 1, 4500" and tap "Find", or choose any company in the "Netselskab" list, for example Cerius. Then tap "Kom i gang".
 - The front page shows the current price, a graph of the whole week and the cheapest time. Tap an hour in the graph for details, or pinch to zoom.
 - Choose the number of hours and the deadline ("Færdig senest").
-- Optional: tap the list icon at the bottom right, then the settings icon next to a place, and type a battery size, for example 75. The front page then shows a slider for the current and the wanted battery percentage. The app does not connect to the car.
+- Optional: tap the list icon at the bottom right, then the settings icon next to a place, and search for a car, for example "Tesla Model 3", or type a battery size, for example 75. The car list is bundled with the app and updated from GitHub Pages. The search runs on the device. The front page then shows a slider for the current and the wanted battery percentage. The app does not connect to the car.
 - Tap the place name to add or switch places.
 - "Om prognosen" shows forecast accuracy, data sources, help and the privacy policy.
 - Tap the bell at the bottom left to turn on local notifications: one before the cheapest charging time and one before high prices. They are scheduled on the device. Background App Refresh is only used to fetch new prices, so the notifications stay correct.
@@ -80,7 +83,7 @@ No login or sample files are needed.
 - Apple Watch: shows the price, the next 24 hours and the cheapest time for each day, plus watch face complications. Set up a place on the iPhone first. The places are then sent to the watch with WatchConnectivity, and the watch downloads the prices itself.
 
 EXTERNAL SERVICES
-- GitHub Pages: hosts the price and forecast file the app downloads.
+- GitHub Pages: hosts the price and forecast file and the list of car batteries the app downloads.
 - Green Power Denmark: finds the grid company, only if the user searches for an address.
 - Apple MapKit: suggests addresses while the user types in the address field.
 The forecast is calculated on GitHub by the developer's own statistical model, using data from Energinet, Open-Meteo, ECMWF, MET Norway, Energy-Charts, ENTSO-E, EDF and Instrat. The app uses no authentication, payment, advertising, analytics or generative AI services.
