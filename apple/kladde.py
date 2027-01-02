@@ -78,3 +78,4 @@ print("TJEK:", w["data"]["attributes"]["versionString"], w["data"]["attributes"]
 # Version 1.3 lagt i kladden 1.1.2027
 # Version 1.4 lagt i kladden 1.1.2027
 # Version 1.5 lagt i kladden 2.1.2027
+# Version 1.5 med TREFORs nye tider lagt i kladden 2.1.2027
