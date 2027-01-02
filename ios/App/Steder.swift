@@ -159,7 +159,7 @@ struct PlaceForm: View {
                         Text("øre/kWh").foregroundStyle(.secondary)
                     }
                 } header: { Text("Elselskabets tillæg") } footer: {
-                    Text("Står på din elregning eller i din aftale. Skriv det med moms, eller lad feltet stå på 0.")
+                    Text("Det, dit elselskab lægger oven i elprisen. Det står på elregningen eller i din aftale. Skriv det med moms, eller lad feltet stå på 0. Nettariffen (lav, høj og spids) er allerede regnet med.")
                 }
                 if !isNew, places.list.count > 1 {
                     Button("Slet stedet", role: .destructive) { places.remove(place.id); dismiss() }
