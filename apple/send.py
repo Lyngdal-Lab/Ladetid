@@ -32,3 +32,4 @@ print("SENDT:", r["data"]["attributes"].get("state"), r["data"]["attributes"].ge
 # Sendt efter Rasmus' ja: version 1.3 med iPad og Apple Watch, 1.1.2027
 # Sendt efter Rasmus' ønske i stedet for 1.3: version 1.4, 1.1.2027
 # Sendt efter Rasmus' ja: version 1.5, 2.1.2027
+# Sendt efter Rasmus' ønske i stedet for build 130: version 1.5 med TREFORs nye tider, 2.1.2027
