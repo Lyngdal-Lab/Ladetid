@@ -35,3 +35,10 @@ for x in (maybe(f"reviewSubmissions?filter[app]={a}&filter[platform]=IOS&limit=5
 # Læst 31-12 kl. 09
 
 # Sidst aflæst 02.01.2027, da 1.4 blev frigivet
+
+# Skærmbillederne i den nyeste version: antal færdige for hver skærmstørrelse
+v = maybe(f"apps/{a}/appStoreVersions?limit=1")["data"][0]
+for t in maybe(f"appStoreVersions/{v['id']}/appStoreVersionLocalizations")["data"]:
+    sets = maybe(f"appStoreVersionLocalizations/{t['id']}/appScreenshotSets")["data"]
+    print("TJEK billeder:", v["attributes"]["versionString"], {x["attributes"]["screenshotDisplayType"]: [p["attributes"]["assetDeliveryState"]["state"] for p in maybe(f"appScreenshotSets/{x['id']}/appScreenshots")["data"]].count("COMPLETE") for x in sets},
+          "| nyt:", len(t["attributes"].get("whatsNew") or ""), "tegn")
