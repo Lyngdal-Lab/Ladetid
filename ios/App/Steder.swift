@@ -358,7 +358,7 @@ struct GridFinder: View {
             }
             .pickerStyle(.navigationLink)
         } header: { Text("Netselskab") } footer: {
-            Text("Transporten af strøm koster forskelligt fra sted til sted. Apple finder adressen, og Green Power Denmark finder netselskabet. Adressen bliver ikke gemt i appen.")
+            Text("Netselskabet ejer ledningerne og er ikke det samme som dit elselskab, fx Andel Energi, Norlys eller OK. Transporten af strøm koster forskelligt fra sted til sted. Apple finder adressen, og Green Power Denmark finder netselskabet. Adressen bliver ikke gemt i appen.")
         }
     }
 
