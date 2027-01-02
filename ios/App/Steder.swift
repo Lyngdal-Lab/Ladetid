@@ -328,6 +328,7 @@ struct GridFinder: View {
     @State var address = ""
     @State var message = ""
     @State var busy = false
+    @State var nearby: [String] = []  // mulige netselskaber, når opslaget er nede
     @State var chosen = ""  // det forslag, der er trykket på. Det skal ikke give nye forslag
     @FocusState var typing: Bool
 
@@ -337,7 +338,7 @@ struct GridFinder: View {
                 TextField("Skriv din adresse", text: $address)
                     .textContentType(.fullStreetAddress).autocorrectionDisabled().submitLabel(.search)
                     .focused($typing).onSubmit { find() }.accessibilityIdentifier("adresse")
-                    .onChange(of: address) { _, t in if typing, t != chosen { message = ""; search.type(t) } }
+                    .onChange(of: address) { _, t in if typing, t != chosen { message = ""; nearby = []; search.type(t) } }
                 if busy { ProgressView() } else { Button("Find") { find() }.buttonStyle(.borderless).disabled(address.isEmpty) }
             }
             ForEach(Array(search.hits.enumerated()), id: \.offset) { i, h in
@@ -352,6 +353,14 @@ struct GridFinder: View {
                 .buttonStyle(.plain).accessibilityIdentifier("forslag-\(i)")
             }
             if !message.isEmpty { Text(message).accessibilityIdentifier("svar").font(.subheadline).foregroundStyle(.secondary) }
+            // Opslaget er nede: de mulige netselskaber ud fra postnummeret
+            ForEach(nearby, id: \.self) { id in
+                Button {
+                    grid = id; nearby = []
+                    message = "Valgt: \(forecast?.grids[id].map { plainName($0.name) } ?? ""). Det står på din elregning, hvis du er i tvivl."
+                } label: { Label(forecast?.grids[id].map { plainName($0.name) } ?? id, systemImage: "bolt.horizontal") }
+                .accessibilityIdentifier("muligt")
+            }
             Picker("Netselskab", selection: $grid) {
                 if forecast?.grids[grid] == nil { Text("Vælg").tag(grid) }
                 ForEach((forecast?.grids ?? [:]).sorted { $0.value.name < $1.value.name }, id: \.key) { Text($0.value.name).tag($0.key) }
@@ -366,7 +375,7 @@ struct GridFinder: View {
     func find(_ hit: MKLocalSearchCompletion? = nil) {
         let text = address
         typing = false  // tastaturet skal ikke dække for svaret
-        search.stop(); busy = true; message = ""
+        search.stop(); busy = true; message = ""; nearby = []
         if let hit { chosen = hit.title; address = hit.title }
         Task {
             message = await answer(hit, text); busy = false
@@ -378,30 +387,44 @@ struct GridFinder: View {
         if hit == nil, let a = splitAddress(text) {
             let r = await lookup(a)
             if r.found { return r.text }
+            if r.down { return fallback(String(a.suffix(4))) }
         }
         guard let a = await AddressSearch.resolve(hit, text: text) else {
             return "Adressen blev ikke fundet. Prøv med vej og by, eller vælg netselskabet i listen."
         }
         let clean = a.street.replacingOccurrences(of: #"[.,/\\]"#, with: " ", options: .regularExpression)
         let r = await lookup(clean + " " + a.zip)
+        if r.down { return fallback(a.zip) }
         return r.found ? r.text + " Fundet ud fra \(a.street), \(a.zip) \(a.city)." : r.text
     }
 
+    /// Når opslaget er nede: vælg ud fra postnummeret, eller vis de få mulige
+    func fallback(_ zip: String) -> String {
+        let ids = nearbyGrids(zip).filter { forecast?.grids[$0] != nil }
+        guard let first = ids.first, let g = forecast?.grids[first] else { return "Opslaget svarer ikke lige nu. Prøv igen, eller vælg netselskabet i listen." }
+        if ids.count == 1 {
+            grid = first
+            return "Opslaget svarer ikke lige nu. Ud fra postnummer \(zip) er det \(plainName(g.name)), og det er valgt. Tjek det på din elregning."
+        }
+        nearby = ids
+        return "Opslaget svarer ikke lige nu. I \(zip) er det som regel et af disse. Det rigtige står på din elregning."
+    }
+
     /// Slår adressen op og vælger netselskabet. text er svaret til brugeren
-    func lookup(_ a: String) async -> (found: Bool, text: String) {
-        var u = URLRequest(url: URL(string: "https://api.elnet.greenpowerdenmark.dk/api/supplierlookup/")!.appending(path: a), timeoutInterval: 20)
+    func lookup(_ a: String) async -> (found: Bool, text: String, down: Bool) {
+        var u = URLRequest(url: URL(string: "https://api.elnet.greenpowerdenmark.dk/api/supplierlookup/")!.appending(path: a), timeoutInterval: 10)
         u.setValue("Ladetid iPhone", forHTTPHeaderField: "User-Agent")
-        guard let (d, r) = try? await URLSession.shared.data(for: u), let code = (r as? HTTPURLResponse)?.statusCode, code == 200 || code == 404
-        else { return (false, "Opslaget svarer ikke lige nu. Prøv igen, eller vælg netselskabet i listen.") }
+        guard !Demo.has("-opslag-nede"), let (d, r) = try? await URLSession.shared.data(for: u), let code = (r as? HTTPURLResponse)?.statusCode, code == 200 || code == 404
+        else { return (false, "", true) }  // se fallback()
         guard let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any], let name = j["name"] as? String, !name.isEmpty
-        else { return (false, "Vi kunne ikke finde netselskabet for \(a). Vælg det i listen. Det står på din elregning.") }
+        else { return (false, "Vi kunne ikke finde netselskabet for \(a). Vælg det i listen. Det står på din elregning.", false) }
         let number = (j["def"] as? String) ?? (j["def"] as? Int).map { String(format: "%03d", $0) } ?? ""
         // Kendes nummeret ikke, prøves navnet, fx "Tarm Elværk Net" -> "Tarm Elværk"
         let grids = forecast?.grids ?? [:]
         guard let id = GRID_AREAS[number] ?? grids.first(where: { name.lowercased().hasPrefix($0.value.name.lowercased()) })?.key, let g = grids[id]
-        else { return (false, "Dit netselskab er \(name), men det er ikke i appens liste endnu.") }
+        else { return (false, "Dit netselskab er \(name), men det er ikke i appens liste endnu.", false) }
         grid = id
-        return (true, "Fundet: \(g.name), \(Place(grid: id).area == "DK1" ? "vest" : "øst") for Storebælt.")
+        return (true, "Fundet: \(g.name), \(Place(grid: id).area == "DK1" ? "vest" : "øst") for Storebælt.", false)
     }
 }
 

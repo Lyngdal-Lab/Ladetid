@@ -77,7 +77,7 @@ targets:
   LadetidTest:
     type: bundle.ui-testing
     platform: iOS
-    sources: [{path: Test, excludes: ['*.py']}, Faelles/Priser.swift, Faelles/Varselplan.swift, App/Bilsoeg.swift, App/biler.txt]   # så regnestykkerne og bilsøgningen kan prøves for sig
+    sources: [{path: Test, excludes: ['*.py']}, Faelles/Priser.swift, Faelles/Varselplan.swift, App/Bilsoeg.swift, App/biler.txt, App/Postnumre.swift, App/netselskaber.txt]   # så regnestykkerne og bilsøgningen kan prøves for sig
     settings: {base: {GENERATE_INFOPLIST_FILE: "YES"}}
     dependencies: [{target: Ladetid}]
 schemes:

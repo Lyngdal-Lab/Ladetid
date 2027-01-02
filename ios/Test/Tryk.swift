@@ -245,6 +245,22 @@ final class Tryk: XCTestCase {
         open(); XCTAssertEqual(own.value as? String, "5,2"); print("RESULTAT ladeeffekt: færdig")
     }
 
+    /// Opslaget af netselskab er nede: appen skal stadig kunne hjælpe
+    func testGReserve() {
+        app.launchArguments = ["-to-steder", "-opslag-nede"]
+        app.launch()
+        XCTAssert(app.buttons["Steder"].waitForExistence(timeout: 120), "Ingen forside")
+        app.buttons["Steder"].tap(); app.buttons["Tilføj sted"].firstMatch.tap(); sleep(3)
+        let f = app.textFields["adresse"].firstMatch, answer = app.staticTexts["svar"].firstMatch
+        type(f, "Store Torv 1, 3700"); app.buttons["Find"].firstMatch.tap()
+        XCTAssert(answer.waitForExistence(timeout: 60)); print("RESULTAT reserve 3700: \(answer.label)"); shot("k1-reserve")
+        XCTAssert(answer.label.contains("TREFOR Øst"))
+        f.tap(); f.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 30)); type(f, "Adelgade 44, 8660"); app.buttons["Find"].firstMatch.tap()
+        let hit = app.buttons.matching(identifier: "muligt").firstMatch
+        XCTAssert(hit.waitForExistence(timeout: 60)); shot("k2-reserve"); print("RESULTAT reserve 8660: \(hit.label)")
+        hit.tap(); sleep(2); shot("k3-reserve"); XCTAssert(answer.label.hasPrefix("Valgt: Dinel"), answer.label)
+    }
+
     /// Widgetten i de tre visninger. Dage skal altid have den stiplede streg
     func testFWidget() {
         for (k, a) in [["-demo", "-widget", "-dage"], ["-demo", "-widget", "-doegn"], ["-demo", "-widget"]].enumerated() {
@@ -345,6 +361,10 @@ final class Tryk: XCTestCase {
         XCTAssertEqual(Snapshot(week, place: due, at: at(2, 7))!.best?.start, at(4, 2))
         // Midnat til sidst er "24", og et helt døgn må ikke stå som "00–00"
         XCTAssertEqual([timeSpan(at(1, 0), at(2, 0)), timeSpan(at(1, 20), at(2, 0)), timeSpan(at(1, 23), at(2, 5)), timeSpan(at(1, 5), at(2, 5))].map { $0.replacingOccurrences(of: "\u{2060}", with: "") }, ["00–24", "20–24", "23–05", "05–05 (24 t)"])
+        // Netselskab ud fra postnummer, når opslaget er nede
+        XCTAssertEqual(nearbyGrids("3700"), ["5790000706686"]); XCTAssertEqual(nearbyGrids("2100"), ["5790000705689"])
+        XCTAssert(nearbyGrids("8660").contains("5790000610099")); XCTAssert(nearbyGrids("4500").contains("5790000705184"))
+        XCTAssertEqual(nearbyGrids("abc"), []); XCTAssertEqual(plainName("N1 (131)"), "N1"); XCTAssertEqual(plainName("TREFOR Øst (Bornholm)"), "TREFOR Øst (Bornholm)")
         // Widgettens streg skal stå ved den første prognose, og kun når der også er kendte priser før den
         struct K: Identifiable { let id: Int, known: Bool }
         func mark(_ k: [Bool]) -> Int? { firstForecast(k.enumerated().map { K(id: $0.offset, known: $0.element) }.prefix(7)) { $0.known } }
