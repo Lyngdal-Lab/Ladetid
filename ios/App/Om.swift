@@ -37,6 +37,7 @@ struct About: View {
                     Text("Gennemsnit fra en test med den nuværende model i \(place.area == "DK2" ? "Østdanmark" : "Vestdanmark") fra juni 2025 til december 2026, pr. kWh med moms. Målet er, at den rigtige pris ligger inden for usikkerheden 8 ud af 10 gange.")
                 }
                 Section {
+                    if !forecast.tariffs.isEmpty { NavigationLink("Nettariffer i hele landet") { Tariffs(overview: forecast.tariffs, own: place.grid, now: now) } }
                     NavigationLink("Sådan bliver prisen forudsagt") { Reading(title: "Sådan virker det", parts: HOW) }
                     NavigationLink("Det kan den ikke") { Reading(title: "Det kan den ikke", parts: LIMITS) }
                     NavigationLink("Kilder og licenser") { Sources() }

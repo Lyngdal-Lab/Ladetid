@@ -27,6 +27,11 @@ struct Forecast: Decodable {
             return d[h < 6 ? 0 : (17..<21).contains(h) ? 2 : 1]
         }
     }
+    /// Alle netselskabers tarif om vinteren eller sommeren, billigst øverst: p er [lav, høj, spids] i øre/kWh med moms, g er numrene
+    struct Overview: Decodable {
+        struct Row: Decodable { let n: String, g: [String], p: [Double], note: String }
+        let rows: [Row]
+    }
     struct Area: Decodable {
         let rows: [[Double]]  // [tid, spot, lav, høj, kendt, lidt vind] uden moms
         var review: [Review] = []
@@ -59,16 +64,18 @@ struct Forecast: Decodable {
     let fees: [String: Double]
     let grids: [String: Grid]
     var status = Status()
+    var tariffs: [String: Overview] = [:]  // "winter" og "summer"
 }
 
 // Priserne skal altid kunne læses. Bliver noget af det øvrige lavet om i data.json, mangler kun den del i appen
 extension Forecast {
-    enum Key: String, CodingKey { case updated, areas, fees, grids, status }
+    enum Key: String, CodingKey { case updated, areas, fees, grids, status, tariffs }
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: Key.self)
         self.init(updated: try c.decode(String.self, forKey: .updated), areas: try c.decode([String: Area].self, forKey: .areas),
                   fees: try c.decode([String: Double].self, forKey: .fees), grids: try c.decode([String: Grid].self, forKey: .grids),
-                  status: (try? c.decode(Status.self, forKey: .status)) ?? Status())
+                  status: (try? c.decode(Status.self, forKey: .status)) ?? Status(),
+                  tariffs: ((try? c.decode([String: Overview].self, forKey: .tariffs)) ?? [:]).filter { s in !s.value.rows.isEmpty && s.value.rows.allSatisfy { $0.p.count == 3 } })
     }
     /// Det, der skal lægges til spotprisen med moms i en bestemt time: afgifter, nettarif og tillæg. nil = ukendt dag
     func addition(_ place: Place, at t: Date) -> Double? {

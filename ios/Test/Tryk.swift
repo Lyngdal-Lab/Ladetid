@@ -336,6 +336,17 @@ final class Tryk: XCTestCase {
         XCTAssertEqual(Snapshot(week, place: due, at: at(2, 7))!.best?.start, at(4, 2))
         // Midnat til sidst er "24", og et helt døgn må ikke stå som "00–00"
         XCTAssertEqual([timeSpan(at(1, 0), at(2, 0)), timeSpan(at(1, 20), at(2, 0)), timeSpan(at(1, 23), at(2, 5)), timeSpan(at(1, 5), at(2, 5))].map { $0.replacingOccurrences(of: "\u{2060}", with: "") }, ["00–24", "20–24", "23–05", "05–05 (24 t)"])
+        // Skiftet 1. april: hver time får tariffen for sin egen dato, også i ugen med sommertid. Oversigten må ikke kunne vælte priserne
+        let rest = #""updated":"","areas":{},"fees":{"2027-03-27":0,"2027-03-28":0,"2027-03-31":0,"2027-04-01":0},"grids":{"g":{"name":"G","days":{"2027-03-27":[1,3,9],"2027-03-28":[1,3,9],"2027-03-31":[1,3,9],"2027-04-01":[1,2,4]}}}"#
+        let shift = try! JSONDecoder().decode(Forecast.self, from: Data("{\(rest),\"tariffs\":{\"winter\":5}}".utf8))
+        XCTAssert(shift.tariffs.isEmpty)
+        func local(_ m: Int, _ d: Int, _ h: Int) -> Double? {
+            shift.addition(Place(grid: "g"), at: dk.date(from: DateComponents(year: 2027, month: m, day: d, hour: h))!).map { $0 / 1.25 }
+        }
+        XCTAssertEqual([local(3, 31, 18), local(3, 31, 23), local(4, 1, 0), local(4, 1, 12), local(4, 1, 18)], [9, 3, 1, 2, 4])
+        XCTAssertEqual([local(3, 27, 5), local(3, 28, 1), local(3, 28, 3), local(3, 28, 6), local(3, 28, 17)], [1, 1, 1, 3, 9])
+        let good = try! JSONDecoder().decode(Forecast.self, from: Data("{\(rest),\"tariffs\":{\"winter\":{\"day\":\"\",\"rows\":[{\"n\":\"G\",\"g\":[\"g\"],\"p\":[1,2,3],\"avg\":2,\"note\":\"\"}]}}}".utf8))
+        XCTAssertEqual(good.tariffs["winter"]?.rows.first?.p, [1, 2, 3])
         // Nettarif: de almindelige tider, og et netselskab med egne tider, hvor den lave først begynder kl. 3 (TREFOR)
         let usual = Forecast.Grid(name: "", days: ["d": [1, 2, 3]])
         XCTAssertEqual([0, 5, 6, 16, 17, 20, 21, 23].map { usual.tariff("d", $0) }, [1, 1, 2, 2, 3, 3, 2, 2]); XCTAssertNil(usual.tariff("x", 0))
@@ -490,6 +501,17 @@ final class Tryk: XCTestCase {
             b.tap(); sleep(4); shot("c\(k + 4)-side")
             app.navigationBars.buttons.firstMatch.tap(); sleep(3)
         }
+        // Nettarifferne: eget selskab øverst, og skift mellem vinter og sommer
+        let all = app.buttons["Nettariffer i hele landet"].firstMatch
+        for _ in 0..<4 where !(all.exists && all.isHittable) { app.swipeUp(velocity: .slow); sleep(2) }
+        for _ in 0..<6 where !(all.exists && all.isHittable) { app.swipeDown(velocity: .slow); sleep(2) }
+        if all.exists {
+            all.tap(); sleep(3); app.buttons["Vinter"].firstMatch.tap(); sleep(2); shot("i1-vinter")
+            let own = app.descendants(matching: .any)["egen-tarif"].firstMatch, winter = own.label
+            app.buttons["Sommer"].firstMatch.tap(); sleep(2); shot("i2-sommer")
+            XCTAssert(own.exists && own.label != winter, own.label); print("RESULTAT nettarif: \(winter) | \(own.label)")
+            app.navigationBars.buttons.firstMatch.tap(); sleep(3)
+        } else { XCTFail("Mangler nettariffer") }
         let why = app.staticTexts["Hvorfor Ladetid?"].firstMatch
         for _ in 0..<4 where !why.exists { app.swipeUp(); sleep(2) }
         app.swipeUp(); sleep(3); shot("c9-hvorfor"); XCTAssert(why.exists, "Mangler Hvorfor Ladetid?")
