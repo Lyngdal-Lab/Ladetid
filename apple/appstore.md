@@ -54,10 +54,13 @@ FIND DIN BIL
 Skriv din bil under Steder, så finder appen selv batteriets størrelse. Der er over 250 elbilmodeller på listen, og det gør ikke noget, hvis du staver forkert. Nye modeller kommer på listen hver uge, og søgningen foregår på din telefon.
 
 BEDRE RÅD
-Appen foreslår kun at vente på en lavere pris, hvis der er nok at spare. Starter du opladningen nu, regner den fra lige nu og ikke fra timens begyndelse. Er det næste fredag og ikke i dag, står det nu tydeligt.
+Appen foreslår kun at vente på en lavere pris, hvis der er nok at spare. Starter du opladningen nu, regner den fra lige nu og ikke fra timens begyndelse. Er det næste fredag og ikke i dag, står det nu tydeligt. Et helt døgn står som 00–24.
 
 HELE UGEN
 Bedste periode hver dag viser altid hele ugen, også når du har valgt, hvornår bilen skal være færdig.
+
+NETTARIF
+Har du TREFOR som netselskab, regner appen nu med, at den billige nattarif først begynder kl. 3.
 
 RAMTE DEN?
 Under Om prognosen kan du nu se, hvor meget appen ramte ved siden af hvert af de seneste 14 døgn, også de dårlige.

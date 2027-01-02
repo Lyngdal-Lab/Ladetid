@@ -14,3 +14,4 @@ for _ in range(12):   # det tager Apple lidt tid
 print("EFTER:", version()["versionString"], version()["appStoreState"])
 # Trukket tilbage efter Rasmus' ønske: version 1.1, 30.12.2026
 # Trukket tilbage efter Rasmus' ønske, erstattes af 1.4: version 1.3, 1.1.2027
+# Trukket tilbage efter Rasmus' ønske: 1.5 build 130, 2.1.2027, for at få TREFORs nye tider med
